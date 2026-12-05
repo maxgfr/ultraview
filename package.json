@@ -62,7 +62,7 @@
     "esbuild": "0.28.1",
     "fflate": "^0.8.3",
     "preact": "^11.2.0",
-    "semantic-release": "^25.0.9",
+    "semantic-release": "^26.0.1",
     "tsup": "^8.5.1",
     "typescript": "^7.0.2",
     "vitest": "^4.1.11"
