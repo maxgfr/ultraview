@@ -60,7 +60,7 @@
     "@vitest/coverage-v8": "^4.1.11",
     "elkjs": "^0.12.2",
     "esbuild": "0.28.1",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "preact": "^11.2.0",
     "semantic-release": "^25.0.9",
     "tsup": "^8.5.1",
