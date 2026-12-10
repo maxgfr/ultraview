@@ -1,10 +1,10 @@
 {
-  "tag": "v7.16.9",
-  "engineVersion": "7.16.9",
+  "tag": "v7.16.10",
+  "engineVersion": "7.16.10",
   "sha256": {
-    "ultraindex-engine.mjs": "ce6a5ff2f24f94612b0d29a6c800c761d4746d35a6ef893722f52b2e6318bf98",
-    "ultraindex-engine.d.mts": "61ce9b20b5309d54dbcfac97947eef3cf631901cc3a7811d4ff7873b0c89322d"
+    "ultraindex-engine.mjs": "1b65d1b0b97e664a679c0f74a5feab85ba05c29a9732b23025d186822aa5f98d",
+    "ultraindex-engine.d.mts": "bd941dd0e63bd4632b812fce28930814e30731e5c04c1da6020940799fedab6f"
   },
-  "syncedAt": "2026-12-08T18:41:53.819Z",
-  "commit": "e753bd6ccfadb4719b58ed804ce82db7890c5718"
+  "syncedAt": "2026-12-10T22:59:47.001Z",
+  "commit": "a08e19ef6b5679d5fed4477814f162312eab1492"
 }

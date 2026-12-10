@@ -364,7 +364,7 @@ var UNNAMED_RECEIVER;
 var init_types = __esm({
   "src/types.ts"() {
     "use strict";
-    ENGINE_VERSION = "2.32.2";
+    ENGINE_VERSION = "2.32.3";
     SCHEMA_VERSION = 5;
     EXTRACTOR_VERSION = 24;
     UNNAMED_RECEIVER = "?";
@@ -29541,7 +29541,7 @@ ${HELP}`);
   }
 }
 init_text();
-var VERSION = "7.16.9";
+var VERSION = "7.16.10";
 var SCHEMA_VERSION2 = 5;
 var ENRICH_MARKER = "<!-- ui:enrich -->";
 function isEnrichedBody(body2) {
