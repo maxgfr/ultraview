@@ -27,10 +27,7 @@ export type Inline =
   | { t: "cite"; cite: CiteRef };
 
 export type Block =
-  | { t: "p"; c: Inline[] }
-  | { t: "h"; level: number; c: Inline[] }
-  | { t: "ul"; items: Inline[][] }
-  | { t: "ol"; start: number; items: Inline[][] };
+  { t: "p"; c: Inline[] } | { t: "h"; level: number; c: Inline[] } | { t: "ul"; items: Inline[][] } | { t: "ol"; start: number; items: Inline[][] };
 
 /**
  * A citation at the start of `s`, if one is there: the gates' grammar

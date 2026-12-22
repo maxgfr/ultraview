@@ -51,7 +51,7 @@
     "url": "https://github.com/maxgfr/ultraview"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.4",
+    "@biomejs/biome": "^2.6.11",
     "@maxgfr/webindex": "https://codeload.github.com/maxgfr/webindex/tar.gz/7b01d90fbcf8c49fb10461e4d9cc6c9445ecb029",
     "@semantic-release/changelog": "^7.0.0",
     "@semantic-release/exec": "^7.1.0",
@@ -60,7 +60,7 @@
     "@vitest/coverage-v8": "^4.1.11",
     "elkjs": "^0.12.2",
     "esbuild": "0.28.1",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "preact": "^11.2.0",
     "semantic-release": "^25.0.9",
     "tsup": "^8.5.1",

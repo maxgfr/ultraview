@@ -321,9 +321,7 @@ export function sseReader(): { push: (chunk: string) => SseFrame[]; end: () => S
 
 /** One frame of the chat stream, read; undefined for anything else. */
 export type ChatStreamEvent =
-  | { type: "progress"; text: string }
-  | { type: "turn"; thread: string; index: number; turn: ViewTurn }
-  | { type: "error"; message: string };
+  { type: "progress"; text: string } | { type: "turn"; thread: string; index: number; turn: ViewTurn } | { type: "error"; message: string };
 
 export function readChatFrame(f: SseFrame): ChatStreamEvent | undefined {
   let d: unknown;
