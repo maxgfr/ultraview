@@ -64,7 +64,7 @@
     "preact": "^11.2.0",
     "semantic-release": "^26.0.3",
     "tsup": "^8.5.1",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^4.1.11"
   },
   "pnpm": {
