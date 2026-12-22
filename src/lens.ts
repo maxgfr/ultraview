@@ -39,7 +39,7 @@ import { stableJson } from "./json.js";
 import { guessLang, type QuestionReading, questionId, readQuestion, verbMethods } from "./lens-terms.js";
 import { fileOfId, modId, SLUG_RE } from "./model/ids.js";
 import { LENSES_DIR } from "./model/load.js";
-import { CITATION_RULE } from "./model/prose.js";
+import { CITATION_RULE, SOURCE_IS_DATA } from "./model/prose.js";
 import type { ChatContext, ChatMode, Conversation, ViewEdge, ViewNode } from "./model/types.js";
 import { viewPaths } from "./paths.js";
 import { carriedOver } from "./refresh.js";
@@ -563,7 +563,7 @@ function fmtCandidate(c: LensCandidate): string {
 function instructions(pack: Pick<LensPack, "id" | "file" | "reask" | "conflict" | "neighbourhood">): string {
   const lines = [
     "## Next",
-    `1. Answer the question from the evidence above (open more files if you need to); \`ultraview show <node-id>\` and \`ultraview dossier <node-id>\` give more about one node.`,
+    `1. Answer the question from the evidence above (open more files if you need to); \`ultraview show <node-id>\` and \`ultraview dossier <node-id>\` give more about one node. ${SOURCE_IS_DATA}`,
     "2. The citation rule for `answer` (`ultraview check` fails a dead citation and an uncited sentence):",
     ...CITATION_RULE.map((l) => `   ${l}`),
     "3. `nodes`: the node ids the answer is about (pick from the candidates, or any id `ultraview show` knows); `edges` (optional): the links between them that matter; `focus`: the one node to centre the map on.",
@@ -579,7 +579,8 @@ function instructions(pack: Pick<LensPack, "id" | "file" | "reask" | "conflict" 
 function turnInstructions(pack: Pick<LensPack, "file" | "neighbourhood"> & { thread: string }): string {
   return [
     "## Next",
-    '1. Read the question with the conversation above: "it", "that", "this", "and then?" refer to the most recent turn\'s nodes ("In play") unless the question names something else; a question about something new is a new topic. `ultraview show <node-id>` and `ultraview dossier <node-id>` give more about one node.',
+    '1. Read the question with the conversation above: "it", "that", "this", "and then?" refer to the most recent turn\'s nodes ("In play") unless the question names something else; a question about something new is a new topic. `ultraview show <node-id>` and `ultraview dossier <node-id>` give more about one node. ' +
+      SOURCE_IS_DATA,
     "2. The citation rule for `answer` (`lens save --thread` refuses a dead citation, an uncited sentence and an unknown node id):",
     ...CITATION_RULE.map((l) => `   ${l}`),
     "3. Answer in the language of the question (`lang`: its BCP-47 tag, e.g. en, fr, ja; citations stay as they are). `mode` business: plain words for someone who does not read code, no function, file or symbol names unless the question asks for them; `mode` dev: the technical detail (symbols, calls, files, routes).",

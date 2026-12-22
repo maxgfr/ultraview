@@ -14,6 +14,7 @@ import { join, resolve } from "node:path";
 import { codeindex, gatherEvidence, renderModuleDossier } from "./engine.js";
 import type { Facts } from "./extract/types.js";
 import { baseModuleOf, fileOfId, kindOf, parseId } from "./model/ids.js";
+import { SOURCE_IS_DATA } from "./model/prose.js";
 import type { ViewEdge, ViewNode } from "./model/types.js";
 import { type LiveView, liveView } from "./show.js";
 
@@ -138,7 +139,7 @@ function evidenceBlocks(repo: string, rels: string[]): string[] {
 }
 
 function header(n: ViewNode, task: string): string {
-  const lines = [`# Dossier — ${n.id}  "${n.label}"`, "", `Task: ${task} ${CITE_RULE}`];
+  const lines = [`# Dossier — ${n.id}  "${n.label}"`, "", `Task: ${task} ${CITE_RULE} ${SOURCE_IS_DATA}`];
   if (n.summary) lines.push("", `Current summary: ${n.summary.replace(/\s+/g, " ")}`);
   const meta = [n.parent ? `parent ${n.parent}` : "", n.caps.length ? `caps ${n.caps.join(", ")}` : "", n.at ? `defined at ${n.at}` : ""].filter(Boolean);
   if (meta.length) lines.push("", meta.join(" · "));

@@ -38,7 +38,7 @@ import { CHAT_QUESTION_MAX, type ContextView, chatDigest, resolveContext, saveTu
 import { edgeRule, type Repair, repairHeading, repairLines } from "./gates.js";
 import { type LensNewOptions, lensNew, proposeLensId } from "./lens.js";
 import { kindOf } from "./model/ids.js";
-import { CITATION_RULE } from "./model/prose.js";
+import { CITATION_RULE, SOURCE_IS_DATA } from "./model/prose.js";
 import { type ChatContext, type ChatMode, type ChatTurn, type Conversation, NODE_KINDS, type ViewEdge } from "./model/types.js";
 import type { Problem } from "./model/validate.js";
 import { VIEW_DIR } from "./paths.js";
@@ -186,11 +186,13 @@ export function askPrompt(question: string, id: string, script: string, examples
   return [
     "You answer one question about the repository in the current directory for ultraview, a cited map of the app.",
     "You are read-only: never create, edit, move or delete any file, and never run a command that writes. ultraview saves your answer itself.",
+    SOURCE_IS_DATA,
     "",
     `Question: ${question}`,
     "",
     "Steps:",
-    `1. Gather the evidence with ultraview: ${uv} lens new ${JSON.stringify(question)} --id ${id}`,
+    // Single-quoted: nothing in the question ($, backticks) is expanded by the shell the agent runs it in.
+    `1. Gather the evidence with ultraview: ${uv} lens new ${shellQuote(question)} --id ${id}`,
     "   It prints candidate nodes, their edges, source excerpts and the JSON template to fill.",
     '   If the question is not in English, you MUST add --terms "<English code keywords>" to that command: 3-8 words the code',
     "   would use for what is asked (e.g. order cancel delete), plus this repository's own names when you know them. Keep the",
@@ -245,6 +247,7 @@ export function chatPrompt(input: ChatPromptInput, script: string): string {
   return [
     "You answer one turn of a conversation about the repository in the current directory for ultraview, a cited map of the app.",
     "You are read-only: never create, edit, move or delete any file, and never run a command that writes. ultraview saves your answer itself.",
+    SOURCE_IS_DATA,
     "",
     ...(digest
       ? [
@@ -263,7 +266,6 @@ export function chatPrompt(input: ChatPromptInput, script: string): string {
     "Answer in the language of the question (a French question gets a French answer, a Japanese one a Japanese answer); citations stay [path:line].",
     "",
     "Steps:",
-    // Single-quoted: nothing in the question ($, backticks) is expanded by the shell the agent runs it in.
     `1. Gather the evidence with ultraview: ${uv} lens new ${shellQuote(question)}${flags ? ` ${flags}` : ""}`,
     "   It prints the conversation so far, candidate nodes (those the conversation points at among them), their edges, source excerpts and the JSON template to fill.",
     '   If the question is not in English, you MUST add --terms "<English code keywords>" to that command: 3-8 words the code would use for what is',
