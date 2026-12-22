@@ -5,7 +5,8 @@ case under `cases/` and every chat scenario under `chats/` through the
 committed bundle, `scripts/ultraview.mjs`,
 against a temp copy of a fixture repo from `tests/fixtures/` (built with
 `--no-ast`, no network). It writes nothing in the repository and exits 1 when
-an assertion fails. CI runs it in the `build-test` job.
+an assertion fails, 2 on an option or a case id it does not know (it lists the
+ones it has). CI runs it in the `build-test` job.
 
 ## A case
 
@@ -36,7 +37,8 @@ an assertion fails. CI runs it in the `build-test` job.
 - **Good answer** (`answer.good.json`): `lens save` / `flow save` (a model is
   written as `.ultraview/model.json`), then `check`, must pass; the answer must
   hold every `expect.nodes` id and cite every file of `expect.cites`.
-- **Bad answer** (`answer.bad.json`): must stop at `bad.fails` (`save`,
+- **Bad answer** (`answer.bad.json`), saved as a first draft with the good one
+  removed: must stop at `bad.fails` (`save`,
   `check`, or `expect` for what the gates cannot see) with every
   `bad.reasons` string in the messages.
 

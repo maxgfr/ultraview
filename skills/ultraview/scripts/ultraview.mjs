@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 
 // src/cli.ts
-import { appendFileSync as appendFileSync2, existsSync as existsSync31, mkdirSync as mkdirSync12, readFileSync as readFileSync37, realpathSync as realpathSync8 } from "fs";
-import { relative as relative17, resolve as resolve33 } from "path";
+import { appendFileSync as appendFileSync2, readFileSync as readFileSync38, realpathSync as realpathSync11 } from "fs";
+import { relative as relative18, resolve as resolve34 } from "path";
 import { fileURLToPath as fileURLToPath5, pathToFileURL as pathToFileURL4 } from "url";
 
 // src/build.ts
-import { existsSync as existsSync18, mkdirSync as mkdirSync7, statSync as statSync15, writeFileSync as writeFileSync10 } from "fs";
-import { basename as basename11, resolve as resolve17 } from "path";
+import { existsSync as existsSync20, statSync as statSync16 } from "fs";
+import { basename as basename12, resolve as resolve18 } from "path";
 
 // src/vendor/ultraindex-engine.mjs
 import { spawnSync } from "child_process";
@@ -32218,7 +32218,7 @@ function prepareGrammars(opts = {}) {
 import { join as join41 } from "path";
 
 // src/json.ts
-import { mkdirSync as mkdirSync6, renameSync as renameSync7, writeFileSync as writeFileSync9 } from "fs";
+import { chmodSync as chmodSync2, existsSync as existsSync17, mkdirSync as mkdirSync6, realpathSync as realpathSync8, renameSync as renameSync7, rmSync as rmSync8, statSync as statSync15, writeFileSync as writeFileSync9 } from "fs";
 import { dirname as dirname13, resolve as resolve14 } from "path";
 function sortValue(value) {
   if (Array.isArray(value)) return value.map(sortValue);
@@ -32241,11 +32241,20 @@ function stableLine(value) {
 `;
 }
 function writeFileAtomic(path, text2) {
-  const abs = resolve14(path);
+  const link = resolve14(path);
+  const abs = existsSync17(link) ? realpathSync8(link) : link;
   mkdirSync6(dirname13(abs), { recursive: true });
-  const tmp = `${abs}.tmp-${process.pid}`;
-  writeFileSync9(tmp, text2);
-  renameSync7(tmp, abs);
+  const mode = existsSync17(abs) ? statSync15(abs).mode & 511 : void 0;
+  const tmp = `${abs}.${process.pid}.tmp`;
+  try {
+    rmSync8(tmp, { force: true });
+    writeFileSync9(tmp, text2, { flag: "wx", ...mode !== void 0 ? { mode } : {} });
+    if (mode !== void 0) chmodSync2(tmp, mode);
+    renameSync7(tmp, abs);
+  } catch (e) {
+    rmSync8(tmp, { force: true });
+    throw e;
+  }
 }
 
 // src/extract/context.ts
@@ -32888,11 +32897,11 @@ function joinRoutePath(prefix, path) {
   const joined = `${prefix.replace(/\/+$/, "")}${p}`.replace(/\/{2,}/g, "/");
   return joined || "/";
 }
-function applyMounts(facts, hints, framework, resolve34) {
+function applyMounts(facts, hints, framework, resolve35) {
   const parents = /* @__PURE__ */ new Map();
   for (const h of hints) {
     if (h.kind !== "mount" || h.framework !== framework) continue;
-    const child2 = resolve34(h);
+    const child2 = resolve35(h);
     if (!child2 || child2 === h.file) continue;
     const list = parents.get(child2) ?? [];
     list.push({ file: h.file, prefix: h.prefix });
@@ -35455,9 +35464,9 @@ var pythonMountLinker = {
   id: "python-mounts",
   link(facts, ctx) {
     const files = new Set(ctx.files);
-    const resolve34 = (h) => pyModuleFile(h.target, h.file, files);
+    const resolve35 = (h) => pyModuleFile(h.target, h.file, files);
     let out2 = facts;
-    for (const framework of ["django", "fastapi", "flask"]) out2 = applyMounts(out2, ctx.hints, framework, resolve34);
+    for (const framework of ["django", "fastapi", "flask"]) out2 = applyMounts(out2, ctx.hints, framework, resolve35);
     return out2;
   }
 };
@@ -35866,15 +35875,15 @@ function resolveLocalModule(ctx, fromRel, spec) {
   if (rel2 !== void 0) return tryTarget(rel2);
   if (!isLocalSpecifier(spec)) return void 0;
   const ws = workspaceDirOf(ctx, fromRel);
-  const join55 = (dir, p) => dir ? `${dir}/${p}` : p;
+  const join57 = (dir, p) => dir ? `${dir}/${p}` : p;
   let rest;
   let roots;
   if (spec.startsWith("$lib")) {
     rest = spec.slice(4).replace(/^\//, "");
-    roots = [join55(ws, "src/lib")];
+    roots = [join57(ws, "src/lib")];
   } else {
     rest = spec.replace(/^(?:@\/|~~?\/|#\/?)/, "");
-    roots = [join55(ws, "src"), ws, join55(ws, "app")];
+    roots = [join57(ws, "src"), ws, join57(ws, "app")];
   }
   for (const root of roots) {
     const hit = tryTarget(root ? rest ? `${root}/${rest}` : root : rest);
@@ -37815,8 +37824,8 @@ var jsMountLinker = {
   id: "js-mounts",
   link(facts, ctx) {
     const files = new Set(ctx.files);
-    const resolve34 = (h) => moduleFile(h.target, files);
-    return applyMounts(applyMounts(facts, ctx.hints, "hono", resolve34), ctx.hints, "fastify", resolve34);
+    const resolve35 = (h) => moduleFile(h.target, files);
+    return applyMounts(applyMounts(facts, ctx.hints, "hono", resolve35), ctx.hints, "fastify", resolve35);
   }
 };
 
@@ -38255,14 +38264,14 @@ function composeTrpcRoutes(hints) {
     byKey2.set(k, h);
     for (const e of h.exports) if (!byExport.has(key(h.file, e))) byExport.set(key(h.file, e), k);
   }
-  const resolve34 = (c2) => {
+  const resolve35 = (c2) => {
     const local = key(c2.module, c2.name);
     return byKey2.has(local) ? local : byExport.get(local);
   };
   const parents = /* @__PURE__ */ new Map();
   for (const [k, h] of byKey2) {
     for (const c2 of h.children) {
-      const child2 = resolve34(c2);
+      const child2 = resolve35(c2);
       if (!child2 || child2 === k) continue;
       const list = parents.get(child2) ?? [];
       list.push({ parent: k, prefix: c2.prefix });
@@ -38518,8 +38527,80 @@ function runExtractors(repo, files, readText3, opts = {}) {
   return normalizeFacts(facts);
 }
 
+// src/ignore.ts
+import { existsSync as existsSync18, readFileSync as readFileSync25, realpathSync as realpathSync9 } from "fs";
+import { basename as basename10, dirname as dirname14, join as join43, relative as relative13, resolve as resolve15 } from "path";
+
+// src/paths.ts
+import { join as join42 } from "path";
+var VIEW_DIR = ".ultraview";
+var INDEX_DIR_NAME = ".ultraindex";
+var GENERATED_FILES = ["facts.json", "view.json", "index.html", "hook.log", "ask.log", "conversations/*.draft.json"];
+function viewPaths(repo) {
+  const dir = join42(repo, VIEW_DIR);
+  return {
+    repo,
+    index: join42(repo, INDEX_DIR_NAME),
+    dir,
+    facts: join42(dir, "facts.json"),
+    view: join42(dir, "view.json"),
+    html: join42(dir, "index.html"),
+    model: join42(dir, "model.json"),
+    gitignore: join42(dir, ".gitignore"),
+    timeline: join42(dir, "timeline.jsonl"),
+    changes: join42(dir, "changes"),
+    hookLog: join42(dir, "hook.log")
+  };
+}
+
+// src/ignore.ts
+var HEADER2 = "# Written by `ultraview build`: regenerable files, never committed.";
+var RULES17 = GENERATED_FILES.map((f) => `/${f}`);
+var OURS = /* @__PURE__ */ new Set([...RULES17, ...GENERATED_FILES]);
+var GITIGNORE_BODY = `${HEADER2}
+${RULES17.join("\n")}
+`;
+function withGeneratedRules(text2) {
+  if (!text2) return GITIGNORE_BODY;
+  const lines = text2.split("\n");
+  const at = lines.findIndex((l) => l.trimEnd() === HEADER2);
+  if (at === -1) return GITIGNORE_BODY + text2;
+  let end = at + 1;
+  while (end < lines.length && OURS.has(lines[end].trimEnd())) end++;
+  return [...lines.slice(0, at), HEADER2, ...RULES17, ...end === lines.length ? [""] : lines.slice(end)].join("\n");
+}
+function ensureViewGitignore(repo) {
+  const abs = viewPaths(repo).gitignore;
+  const before = existsSync18(abs) ? readFileSync25(abs, "utf8") : "";
+  const after = withGeneratedRules(before);
+  if (after !== before) writeFileAtomic(abs, after);
+}
+function privacyOf(repo, file) {
+  const abs = join43(repo, file);
+  const [dir, rel2] = existsSync18(abs) ? [dirname14(realpathSync9(abs)), basename10(realpathSync9(abs))] : existsSync18(dirname14(abs)) ? [realpathSync9(dirname14(abs)), basename10(abs)] : [realpathSync9(repo), file];
+  if (!codeindex_engine_exports.isGitWorktree(dir)) return { state: "private" };
+  const git = (args2) => codeindex_engine_exports.sh("git", ["-C", dir, ...args2]);
+  if (git(["ls-files", "--error-unmatch", "--", `:(literal)${rel2}`]).ok) return { state: "tracked" };
+  const ignored = git(["check-ignore", "-q", "--", rel2]);
+  if (ignored.ok) return { state: "private" };
+  const where = git(["rev-parse", "--show-prefix", "--git-path", "info/exclude"]);
+  if (ignored.status !== 1 || !where.ok)
+    throw new Error(`git cannot tell whether ${file} is ignored: ${(ignored.stderr || where.stderr).trim().split("\n")[0]}`);
+  const [prefix = "", exclude2 = ""] = where.stdout.split("\n");
+  return { state: "exposed", file: resolve15(dir, exclude2), rule: `/${`${prefix}${rel2}`.replace(/[\\*?[\]!# ]/g, "\\$&")}` };
+}
+function excludeFromGit(p) {
+  const before = existsSync18(p.file) ? readFileSync25(p.file, "utf8") : "";
+  writeFileAtomic(p.file, `${before}${before && !before.endsWith("\n") ? "\n" : ""}${p.rule}
+`);
+}
+function excludeName(repo, p) {
+  const rel2 = relative13(realpathSync9(repo), p.file);
+  return rel2.startsWith("..") ? p.file : rel2;
+}
+
 // src/insights.ts
-import { resolve as resolve15 } from "path";
+import { resolve as resolve16 } from "path";
 
 // src/git.ts
 function headState(repo) {
@@ -38532,12 +38613,12 @@ function httpsRemote(url) {
   const u = url.trim();
   let host;
   let path;
-  const scp = /^(?:[^@/\s]+@)?([^:/\s]+):(?!\/)(.+)$/.exec(u);
-  const full = /^(?:https?|ssh|git|git\+ssh):\/\/(?:[^@/]*@)?([^/:]+)(?::\d+)?\/(.+)$/i.exec(u);
+  const scp = /^(?:[^/\s]+@)?([^:/@\s]+):(?!\/)(.+)$/.exec(u);
+  const full = /^(?:https?|ssh|git|git\+ssh):\/\/(?:[^/]*@)?([^/:@]+)(?::\d+)?\/(.+)$/i.exec(u);
   if (full) [, host, path] = full;
   else if (scp && !/^[a-z]:$/i.test(`${scp[1]}:`)) [, host, path] = scp;
   if (!host || !path) return void 0;
-  const clean = path.replace(/\/+$/, "").replace(/\.git$/, "");
+  const clean = path.replace(/[?#][\s\S]*$/, "").replace(/\/+$/, "").replace(/\.git$/, "");
   return clean ? `https://${host.toLowerCase()}/${clean}` : void 0;
 }
 function originRemote(repo) {
@@ -38640,28 +38721,6 @@ function fileOfId(id) {
   return p && (p.kind === "file" || p.kind === "sym") ? p.path : void 0;
 }
 
-// src/paths.ts
-import { join as join42 } from "path";
-var VIEW_DIR = ".ultraview";
-var INDEX_DIR_NAME = ".ultraindex";
-var GENERATED_FILES = ["facts.json", "view.json", "index.html", "hook.log", "ask.log", "conversations/*.draft.json"];
-function viewPaths(repo) {
-  const dir = join42(repo, VIEW_DIR);
-  return {
-    repo,
-    index: join42(repo, INDEX_DIR_NAME),
-    dir,
-    facts: join42(dir, "facts.json"),
-    view: join42(dir, "view.json"),
-    html: join42(dir, "index.html"),
-    model: join42(dir, "model.json"),
-    gitignore: join42(dir, ".gitignore"),
-    timeline: join42(dir, "timeline.jsonl"),
-    changes: join42(dir, "changes"),
-    hookLog: join42(dir, "hook.log")
-  };
-}
-
 // src/scan.ts
 function indexedScan(repo) {
   const index = viewPaths(repo).index;
@@ -38708,7 +38767,7 @@ function windowStart(date, months = CHURN_WINDOW_MONTHS) {
   return d.toISOString().slice(0, 10);
 }
 function repoHistory(repoArg, months = CHURN_WINDOW_MONTHS) {
-  const repo = resolve15(repoArg);
+  const repo = resolve16(repoArg);
   const head = headState(repo);
   if (!head) return { ok: false, churn: /* @__PURE__ */ new Map(), commits: 0 };
   const since = windowStart(head.date, months);
@@ -38868,7 +38927,7 @@ function literals(scan2) {
   });
 }
 function insightsOf(repoArg, ctx = {}) {
-  const repo = resolve15(repoArg);
+  const repo = resolve16(repoArg);
   const graph = ctx.graph ?? loadGraph(viewPaths(repo).index);
   if (!graph) throw new Error(`no ultraindex index at ${viewPaths(repo).index}: run \`ultraview build\` first`);
   let scan2 = ctx.scan;
@@ -39399,8 +39458,8 @@ function assembleView(inp) {
 
 // src/model/load.ts
 import { createHash as createHash4 } from "crypto";
-import { existsSync as existsSync17, readdirSync as readdirSync6, readFileSync as readFileSync25 } from "fs";
-import { basename as basename10, join as join43, resolve as resolve16 } from "path";
+import { existsSync as existsSync19, readdirSync as readdirSync6, readFileSync as readFileSync26 } from "fs";
+import { basename as basename11, join as join44, resolve as resolve17 } from "path";
 
 // src/model/validate.ts
 var str2 = (extra = {}) => ({ t: "string", ...extra });
@@ -39631,6 +39690,7 @@ function parseJson(text2) {
 }
 
 // src/model/load.ts
+var FACTS_FILE = `${VIEW_DIR}/facts.json`;
 var MODEL_FILE = `${VIEW_DIR}/model.json`;
 var FLOWS_DIR = `${VIEW_DIR}/flows`;
 var LENSES_DIR = `${VIEW_DIR}/lenses`;
@@ -39638,13 +39698,13 @@ var TIMELINE_FILE = `${VIEW_DIR}/timeline.jsonl`;
 var CHANGES_DIR = `${VIEW_DIR}/changes`;
 function fileSha256(abs) {
   try {
-    return createHash4("sha256").update(readFileSync25(abs)).digest("hex");
+    return createHash4("sha256").update(readFileSync26(abs)).digest("hex");
   } catch {
     return null;
   }
 }
 function readAgentJson(repo, rel2, validate, problems, stem4) {
-  const { value, problems: syntax } = parseJson(readFileSync25(join43(repo, rel2), "utf8"));
+  const { value, problems: syntax } = parseJson(readFileSync26(join44(repo, rel2), "utf8"));
   const found = syntax.length ? syntax : validate(value);
   const id = value?.id;
   if (!found.length && stem4 !== void 0 && id !== stem4) found.push({ path: "id", message: `"${String(id)}" must match the file name (${stem4}.json)` });
@@ -39652,20 +39712,20 @@ function readAgentJson(repo, rel2, validate, problems, stem4) {
   return found.length ? void 0 : value;
 }
 function readDir(repo, dirRel, validate, problems) {
-  const abs = join43(repo, dirRel);
-  if (!existsSync17(abs)) return [];
+  const abs = join44(repo, dirRel);
+  if (!existsSync19(abs)) return [];
   const out2 = [];
   for (const name2 of readdirSync6(abs).filter((n) => n.endsWith(".json")).sort()) {
-    const item = readAgentJson(repo, `${dirRel}/${name2}`, validate, problems, basename10(name2, ".json"));
+    const item = readAgentJson(repo, `${dirRel}/${name2}`, validate, problems, basename11(name2, ".json"));
     if (item) out2.push(item);
   }
   return out2;
 }
 function readTimeline(repo, problems = []) {
-  const abs = join43(repo, TIMELINE_FILE);
-  if (!existsSync17(abs)) return [];
+  const abs = join44(repo, TIMELINE_FILE);
+  if (!existsSync19(abs)) return [];
   const out2 = [];
-  readFileSync25(abs, "utf8").split("\n").forEach((line2, i2) => {
+  readFileSync26(abs, "utf8").split("\n").forEach((line2, i2) => {
     if (!line2.trim()) return;
     const { value, problems: syntax } = parseJson(line2);
     const found = syntax.length ? syntax : validateTimelineEntry(value);
@@ -39675,12 +39735,12 @@ function readTimeline(repo, problems = []) {
   return out2;
 }
 function changeIds(repo) {
-  const abs = join43(repo, CHANGES_DIR);
-  if (!existsSync17(abs)) return [];
-  return readdirSync6(abs).filter((n) => n.endsWith(".json")).map((n) => basename10(n, ".json")).sort();
+  const abs = join44(repo, CHANGES_DIR);
+  if (!existsSync19(abs)) return [];
+  return readdirSync6(abs).filter((n) => n.endsWith(".json")).map((n) => basename11(n, ".json")).sort();
 }
 function readChange(repo, id) {
-  const { value } = parseJson(readFileSync25(join43(repo, CHANGES_DIR, `${id}.json`), "utf8"));
+  const { value } = parseJson(readFileSync26(join44(repo, CHANGES_DIR, `${id}.json`), "utf8"));
   const c2 = value;
   return c2 && c2.schema === CHANGE_SCHEMA && c2.id === id && Array.isArray(c2.nodes) && c2.counts && c2.base && c2.head ? c2 : void 0;
 }
@@ -39700,7 +39760,7 @@ function readModuleProse(indexDir, graph) {
   for (const slug of [...enriched.keys()].sort()) {
     let text2;
     try {
-      text2 = readFileSync25(join43(dir, `${slug}.md`), "utf8");
+      text2 = readFileSync26(join44(dir, `${slug}.md`), "utf8");
     } catch {
       continue;
     }
@@ -39709,6 +39769,22 @@ function readModuleProse(indexDir, graph) {
   }
   return out2;
 }
+function readFacts(repo) {
+  const none = emptyFacts();
+  const abs = viewPaths(repo).facts;
+  if (!existsSync19(abs)) return { error: "missing: run `ultraview build`" };
+  let value;
+  try {
+    value = JSON.parse(readFileSync26(abs, "utf8"));
+  } catch (e) {
+    return { error: `unreadable (${e.message}): run \`ultraview build\` to write it again` };
+  }
+  const shape = value;
+  const lists = Object.entries(none).flatMap(([k, v]) => Array.isArray(v) ? [k] : []);
+  if (!shape || typeof shape !== "object" || Array.isArray(shape) || lists.some((k) => shape[k] !== void 0 && !Array.isArray(shape[k])))
+    return { error: "not a facts file: run `ultraview build` to write it again" };
+  return { facts: { ...none, ...shape } };
+}
 function loadViewInputs(repo, overrides = {}) {
   const paths = viewPaths(repo);
   const graph = overrides.graph ?? loadGraph(paths.index);
@@ -39716,27 +39792,25 @@ function loadViewInputs(repo, overrides = {}) {
   const problems = [];
   let facts = overrides.facts;
   if (!facts) {
-    facts = emptyFacts();
-    if (existsSync17(paths.facts)) {
-      const parsed2 = parseJson(readFileSync25(paths.facts, "utf8"));
-      if (!parsed2.problems.length) facts = { ...facts, ...parsed2.value };
-    }
+    const read = readFacts(repo);
+    if ("error" in read) throw new Error(`${FACTS_FILE} is ${read.error}`);
+    facts = read.facts;
   }
-  const hasModel = existsSync17(paths.model);
+  const hasModel = existsSync19(paths.model);
   const model = hasModel ? readAgentJson(repo, MODEL_FILE, validateModel, problems) : void 0;
   const flows = readDir(repo, FLOWS_DIR, validateFlow, problems);
   const lenses = readDir(repo, LENSES_DIR, validateLens, problems);
   const timeline = readTimeline(repo, problems);
   const currentHashes = /* @__PURE__ */ new Map();
   for (const item of [...flows, ...lenses]) {
-    for (const path of Object.keys(item.sources ?? {})) if (!currentHashes.has(path)) currentHashes.set(path, fileSha256(join43(repo, path)));
+    for (const path of Object.keys(item.sources ?? {})) if (!currentHashes.has(path)) currentHashes.set(path, fileSha256(join44(repo, path)));
   }
   const proseStale = (runStatus(paths.index)?.modules ?? []).filter((m) => m.prose === "stale").map((m) => m.slug);
   const workspaces = codeindex_engine_exports.detectWorkspaces(repo).packages.map((p) => ({ name: p.name, dir: p.dir }));
   return {
     inputs: {
-      repoName: basename10(repo),
-      root: resolve16(repo),
+      repoName: basename11(repo),
+      root: resolve17(repo),
       remote: originRemote(repo),
       commit: graph.commit ?? codeindex_engine_exports.headCommit(repo),
       graph,
@@ -39762,9 +39836,6 @@ function loadViewInputs(repo, overrides = {}) {
 // src/build.ts
 var VIEW_SIZE_WARN_BYTES = 15 * 1024 * 1024;
 var VIEW_EXCLUDE = `${VIEW_DIR}/**`;
-var GITIGNORE_BODY = `# Written by \`ultraview build\`: regenerable files, never committed.
-${GENERATED_FILES.join("\n")}
-`;
 function topModules(graph, n = 10) {
   return [...graph.modules].sort((a, b) => (b.pagerank ?? 0) - (a.pagerank ?? 0) || (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0)).slice(0, n).map((m) => ({ slug: m.slug, path: m.path, files: m.members.length, pagerank: m.pagerank ?? 0 }));
 }
@@ -39776,8 +39847,8 @@ function readSource(abs) {
   }
 }
 async function buildMap(opts) {
-  const repo = resolve17(opts.repo);
-  if (!existsSync18(repo) || !statSync15(repo).isDirectory()) throw new Error(`repo not found: ${repo}`);
+  const repo = resolve18(opts.repo);
+  if (!existsSync20(repo) || !statSync16(repo).isDirectory()) throw new Error(`repo not found: ${repo}`);
   const paths = viewPaths(repo);
   const grammars = { ast: false, notes: [] };
   if (opts.ast !== false) {
@@ -39807,21 +39878,20 @@ async function buildMap(opts) {
   const files = graph.files.filter((f) => !f.generated).map((f) => f.rel);
   const failures = [];
   const facts = runExtractors(repo, files, readSource, { onError: (f) => failures.push(f) });
-  mkdirSync7(paths.dir, { recursive: true });
-  writeFileSync10(paths.facts, stableJson(facts));
-  writeFileSync10(paths.gitignore, GITIGNORE_BODY);
+  ensureViewGitignore(repo);
+  writeFileAtomic(paths.facts, stableJson(facts));
   const history = repoHistory(repo);
   const insights = insightsOf(repo, { graph, history });
   const loaded2 = loadViewInputs(repo, { graph, facts, churn: history.churn, insights });
   const view = assembleView(loaded2.inputs);
   const viewText = stableJson(view);
-  writeFileSync10(paths.view, viewText);
+  writeFileAtomic(paths.view, viewText);
   const bytes = Buffer.byteLength(viewText);
   const ws = codeindex_engine_exports.detectWorkspaces(repo);
   const workspaces = ws.packages.map((p) => ({ name: p.name, dir: p.dir, kind: p.kind })).sort((a, b) => a.dir < b.dir ? -1 : a.dir > b.dir ? 1 : a.name < b.name ? -1 : 1);
   return {
     repo,
-    name: basename11(repo),
+    name: basename12(repo),
     index: {
       out: paths.index,
       files: graph.fileCount,
@@ -39835,7 +39905,7 @@ async function buildMap(opts) {
     topModules: topModules(graph),
     facts,
     failures,
-    hasModel: existsSync18(paths.model),
+    hasModel: existsSync20(paths.model),
     view: {
       nodes: view.nodes.length,
       edges: view.edges.length,
@@ -39849,8 +39919,8 @@ async function buildMap(opts) {
 }
 
 // src/changes.ts
-import { existsSync as existsSync20, readFileSync as readFileSync26 } from "fs";
-import { basename as basename12, join as join44, posix as posix9, relative as relative13, resolve as resolve19, sep as sep9 } from "path";
+import { existsSync as existsSync23, readFileSync as readFileSync27, rmSync as rmSync11 } from "fs";
+import { basename as basename14, join as join46, posix as posix9, relative as relative14, resolve as resolve20, sep as sep9 } from "path";
 
 // src/mermaid.ts
 var MERMAID_MAX_NODES = 40;
@@ -39908,9 +39978,64 @@ function mermaidFlowchart(pick, opts = {}) {
 `;
 }
 
+// src/staged.ts
+import { constants, copyFileSync, cpSync, existsSync as existsSync21, lstatSync as lstatSync5, mkdirSync as mkdirSync7, mkdtempSync as mkdtempSync4, realpathSync as realpathSync10, rmSync as rmSync9, writeFileSync as writeFileSync10 } from "fs";
+import { tmpdir as tmpdir2 } from "os";
+import { basename as basename13, dirname as dirname15, join as join45 } from "path";
+var isOurs = (p) => [VIEW_DIR, INDEX_DIR_NAME].some((d) => p === d || p.startsWith(`${d}/`));
+function listing(repo, args2) {
+  const r = codeindex_engine_exports.sh("git", ["-C", repo, ...args2]);
+  if (!r.ok) throw new Error(`git ${args2[0]} failed: ${r.stderr.trim().split("\n")[0] || `exit ${r.status}`}`);
+  return r.stdout.split("\0").filter((p) => p && !isOurs(p));
+}
+function stagedBlobs(repo) {
+  const out2 = /* @__PURE__ */ new Map();
+  for (const row2 of listing(repo, ["ls-files", "--stage", "-z"])) {
+    const m = /^(\d+) ([0-9a-f]+) (\d)\t([\s\S]+)$/.exec(row2);
+    if (m && !isOurs(m[4])) out2.set(m[4], m[2]);
+  }
+  return out2;
+}
+async function stagedTree(repo, opts = {}) {
+  const unstaged = new Set(listing(repo, ["diff", "--name-only", "--relative", "--no-renames", "--ignore-submodules", "-z"]));
+  if (!unstaged.size && !listing(repo, ["ls-files", "--others", "--exclude-standard", "-z"]).length) return { tree: repo, cleanup: () => {
+  } };
+  const paths = viewPaths(repo);
+  const root = mkdtempSync4(join45(realpathSync10(tmpdir2()), "ultraview-staged-"));
+  const cleanup = () => rmSync9(root, { recursive: true, force: true });
+  try {
+    const tree = join45(root, basename13(repo) || "repo");
+    mkdirSync7(tree);
+    const max = loadManifest(paths.index)?.scan?.maxBytes ?? 1024 * 1024;
+    for (const [rel2, blob] of stagedBlobs(repo)) {
+      const from = join45(repo, rel2);
+      const to = join45(tree, rel2);
+      const st = unstaged.has(rel2) ? void 0 : lstatSync5(from, { throwIfNoEntry: false });
+      if (st ? !st.isFile() || st.size > max : Number(codeindex_engine_exports.sh("git", ["-C", repo, "cat-file", "-s", blob]).stdout) > max) continue;
+      mkdirSync7(dirname15(to), { recursive: true });
+      if (st) copyFileSync(from, to, constants.COPYFILE_FICLONE);
+      else {
+        const text2 = fileAt(repo, "", rel2);
+        if (text2 === void 0) throw new Error(`cannot read the staged content of ${rel2} (an unresolved merge?)`);
+        writeFileSync10(to, text2);
+      }
+    }
+    if (indexExists(paths.index)) cpSync(paths.index, join45(tree, INDEX_DIR_NAME), { recursive: true });
+    if (existsSync21(paths.model)) {
+      mkdirSync7(join45(tree, VIEW_DIR));
+      copyFileSync(paths.model, join45(tree, VIEW_DIR, "model.json"));
+    }
+    await buildMap({ repo: tree, ...opts.ast !== void 0 ? { ast: opts.ast } : {} });
+    return { tree, cleanup };
+  } catch (e) {
+    cleanup();
+    throw e;
+  }
+}
+
 // src/timeline.ts
-import { appendFileSync, closeSync as closeSync3, existsSync as existsSync19, mkdirSync as mkdirSync8, openSync as openSync3, readSync as readSync2, statSync as statSync16 } from "fs";
-import { dirname as dirname14, resolve as resolve18 } from "path";
+import { appendFileSync, closeSync as closeSync3, existsSync as existsSync22, mkdirSync as mkdirSync8, openSync as openSync3, readSync as readSync2, rmSync as rmSync10, statSync as statSync17, truncateSync } from "fs";
+import { dirname as dirname16, resolve as resolve19 } from "path";
 
 // src/model/prose.ts
 var FENCE = /^\s*(```|~~~)/;
@@ -40050,6 +40175,18 @@ function answerProblems(a, ids, lineTable2, prefix = "") {
   });
   resolveId("focus", a.focus);
   out2.push(...proseProblems(`${prefix}answer`, a.answer, lineTable2));
+  return out2;
+}
+function flowProblems(f, ids, lineTable2) {
+  const out2 = [];
+  const resolveId = (path, id) => {
+    if (id !== void 0 && !ids.has(id)) out2.push({ path, message: unknownNode(id) });
+  };
+  resolveId("trigger", f.trigger);
+  f.steps.forEach((s, i2) => {
+    resolveId(`steps[${i2}].node`, s.node);
+    out2.push(...proseProblems(`steps[${i2}].note`, s.note, lineTable2));
+  });
   return out2;
 }
 function repairNodeId(value, ids) {
@@ -40226,10 +40363,11 @@ function edgeRule(around = []) {
 
 // src/timeline.ts
 function summaryProblems(text2, graph, path = "summary") {
-  return proseProblems(path, text2, graph && fileLineTable(graph));
+  if (!graph) return [{ path, message: "no ultraindex index to verify its citations against: run `ultraview build` first" }];
+  return proseProblems(path, text2, fileLineTable(graph));
 }
 function endsWithNewline(abs) {
-  const size = statSync16(abs).size;
+  const size = statSync17(abs).size;
   if (size === 0) return true;
   const fd = openSync3(abs, "r");
   try {
@@ -40243,10 +40381,20 @@ function endsWithNewline(abs) {
 function appendTimeline(repo, entry2) {
   const problems = validateTimelineEntry(entry2);
   if (problems.length) return problems;
-  const abs = viewPaths(resolve18(repo)).timeline;
-  mkdirSync8(dirname14(abs), { recursive: true });
-  const lead = existsSync19(abs) && !endsWithNewline(abs) ? "\n" : "";
-  appendFileSync(abs, lead + stableLine(entry2));
+  const abs = viewPaths(resolve19(repo)).timeline;
+  mkdirSync8(dirname16(abs), { recursive: true });
+  const lead = existsSync22(abs) && !endsWithNewline(abs) ? "\n" : "";
+  const size = existsSync22(abs) ? statSync17(abs).size : void 0;
+  try {
+    appendFileSync(abs, lead + stableLine(entry2));
+  } catch (e) {
+    try {
+      if (size !== void 0) truncateSync(abs, size);
+      else rmSync10(abs, { force: true });
+    } catch {
+    }
+    throw e;
+  }
   return [];
 }
 function parseItems(text2) {
@@ -40275,8 +40423,8 @@ function itemsFromFlags(seq) {
   return { items, problems };
 }
 function addTimelineEntry(repoArg, input, now = /* @__PURE__ */ new Date()) {
-  const repo = resolve18(repoArg);
-  if (!existsSync19(repo)) throw new Error(`repo not found: ${repo}`);
+  const repo = resolve19(repoArg);
+  if (!existsSync22(repo)) throw new Error(`repo not found: ${repo}`);
   const entry2 = {
     at: now.toISOString(),
     source: input.source ?? "agent",
@@ -40347,23 +40495,24 @@ function readDiff(repo, mode, base, head) {
 }
 function contentHash(repo, rel2) {
   try {
-    return codeindex_engine_exports.sha1(readFileSync26(join44(repo, rel2)));
+    return codeindex_engine_exports.sha1(readFileSync27(join46(repo, rel2)));
   } catch {
     return "";
   }
 }
 function readGitDiff(repoArg, opts = {}) {
-  const repo = resolve19(repoArg);
+  const repo = resolve20(repoArg);
   if (!codeindex_engine_exports.isGitWorktree(repo)) throw new Error(`diff needs a git repository: ${repo} is not inside one`);
   const mode = diffModeOf(opts);
   const head = headState(repo);
   const diff = readDiff(repo, mode, opts.base, head);
   const dirty = mode === "base" ? readDiff(repo, "worktree", void 0, head).files.length > 0 : diff.files.length > 0;
+  const staged = mode === "staged" ? stagedBlobs(repo) : void 0;
   const files = [...diff.files].sort((a, b) => cmp7(a.path, b.path)).map((f) => [
     f.path,
     f.status,
     f.oldPath ?? "",
-    f.status === "deleted" ? "" : contentHash(repo, f.path),
+    f.status === "deleted" ? "" : staged ? staged.get(f.path) ?? "" : contentHash(repo, f.path),
     (diff.hunks.get(f.path) ?? []).map((h) => `${h.start}-${h.end}`).join(",")
   ]);
   const fingerprint = codeindex_engine_exports.sha1(JSON.stringify({ mode, base: diff.base.mergeBase, head: head?.sha ?? "", files }));
@@ -40371,7 +40520,7 @@ function readGitDiff(repoArg, opts = {}) {
 }
 function mapIsStale(repo) {
   const paths = viewPaths(repo);
-  return !indexExists(paths.index) || !existsSync20(paths.facts) || runCheck(paths.index, repo).stale;
+  return !indexExists(paths.index) || "error" in readFacts(repo) || runCheck(paths.index, repo).stale;
 }
 function factIndex(facts) {
   const out2 = /* @__PURE__ */ new Map();
@@ -40401,7 +40550,7 @@ function readSource2(abs) {
     return void 0;
   }
 }
-function baseFacts(repo, graph, delta, sha2) {
+function baseFacts(repo, tree, graph, delta, sha2) {
   const fromGit = /* @__PURE__ */ new Set();
   const notInBase = /* @__PURE__ */ new Set();
   for (const c2 of delta.changes) {
@@ -40413,10 +40562,10 @@ function baseFacts(repo, graph, delta, sha2) {
   }
   const files = [.../* @__PURE__ */ new Set([...graph.files.filter((f) => !f.generated && !notInBase.has(f.rel)).map((f) => f.rel), ...fromGit])].sort(cmp7);
   const read = (abs) => {
-    const rel2 = relative13(repo, abs).split(sep9).join("/");
+    const rel2 = relative14(tree, abs).split(sep9).join("/");
     return fromGit.has(rel2) ? fileAt(repo, sha2, rel2) : readSource2(abs);
   };
-  return runExtractors(repo, files, read);
+  return runExtractors(tree, files, read);
 }
 var DIRECT = /* @__PURE__ */ new Set(["added", "changed", "removed"]);
 var STATUS_RANK = { added: 0, removed: 0, changed: 1, impacted: 2 };
@@ -40424,15 +40573,16 @@ var zeroCounts = () => ({ added: 0, changed: 0, removed: 0, impacted: 0 });
 function stampOf(d) {
   return d.toISOString().replace(/\.\d+Z$/, "").replace(/[-:]/g, "").replace("T", "-");
 }
-function changeSetOf(repoArg, git, opts = {}) {
-  const repo = resolve19(repoArg);
+function changeSetOf(repoArg, git, opts = {}, treeArg = repoArg) {
+  const repo = resolve20(repoArg);
+  const tree = resolve20(treeArg);
   const depth = opts.depth ?? DIFF_DEPTH;
-  const loaded2 = loadViewInputs(repo);
+  const loaded2 = loadViewInputs(tree);
   const { view } = assembleWithNotes(loaded2.inputs);
   const { graph, symbols, facts, model, workspaces } = loaded2.inputs;
   const byId = new Map(view.nodes.map((n) => [n.id, n]));
   const notes = [];
-  const delta = withEntries(codeindex_engine_exports.deltaOfDiff(git.diff, graph, symbols, { scan: indexedScan(repo), depth }));
+  const delta = withEntries(codeindex_engine_exports.deltaOfDiff(git.diff, graph, symbols, { scan: indexedScan(tree), depth }));
   const nodes = /* @__PURE__ */ new Map();
   const put = (n) => {
     const prev = nodes.get(n.id);
@@ -40451,7 +40601,7 @@ function changeSetOf(repoArg, git, opts = {}) {
     if (!byId.has(sys)) goneContainers.set(sys, { label: rules.systems.find((s) => s.id === sys)?.label ?? UNASSIGNED_LABEL });
     return id;
   };
-  const wasIndexed = indexedPath(repo);
+  const wasIndexed = indexedPath(tree);
   const direct = /* @__PURE__ */ new Map();
   for (const c2 of delta.changes) {
     const status = c2.status === "deleted" ? "removed" : c2.status === "added" ? "added" : "changed";
@@ -40462,7 +40612,7 @@ function changeSetOf(repoArg, git, opts = {}) {
     put({
       id,
       kind: "file",
-      label: n?.label ?? basename12(c2.path),
+      label: n?.label ?? basename14(c2.path),
       status,
       parent: n?.parent ?? removedParent(c2.path),
       ...c2.linesAdded !== void 0 ? { linesAdded: c2.linesAdded } : {},
@@ -40503,11 +40653,11 @@ function changeSetOf(repoArg, git, opts = {}) {
     let old;
     if (direct.size > BASE_FACTS_MAX_FILES)
       notes.push(`${direct.size} changed files: base facts not re-extracted, removed routes / screens / entities / jobs are not reported`);
-    else old = factIndex(baseFacts(repo, graph, delta, git.diff.base.mergeBase));
+    else old = factIndex(baseFacts(repo, tree, graph, delta, git.diff.base.mergeBase));
     const sources = /* @__PURE__ */ new Map();
     const sourceOf2 = (rel2) => {
       if (!sources.has(rel2)) {
-        const text2 = readSource2(join44(repo, rel2));
+        const text2 = readSource2(join46(tree, rel2));
         sources.set(rel2, text2 === void 0 ? void 0 : { extent: extentFinder(rel2, text2), quiet: blankOrCommentOnly(rel2, text2) });
       }
       return sources.get(rel2);
@@ -40618,10 +40768,16 @@ function indexedPath(repo) {
   return (rel2) => (!include2 || include2(rel2)) && !exclude2?.(rel2);
 }
 async function computeDiff(repoArg, opts = {}, read) {
-  const repo = resolve19(repoArg);
+  const repo = resolve20(repoArg);
   const git = read ?? readGitDiff(repo, opts);
   if (opts.refresh !== false && mapIsStale(repo)) await buildMap({ repo, ast: opts.ast });
-  return changeSetOf(repo, git, opts);
+  if (git.mode !== "staged") return changeSetOf(repo, git, opts);
+  const { tree, cleanup } = await stagedTree(repo, { ast: opts.ast });
+  try {
+    return changeSetOf(repo, git, opts, tree);
+  } finally {
+    cleanup();
+  }
 }
 var directCount = (c2) => c2.added + c2.changed + c2.removed;
 function labelsOf(change, kind, direct) {
@@ -40656,10 +40812,10 @@ function timelineItems(change) {
 }
 function refreshViewChanges(repo) {
   const abs = viewPaths(repo).view;
-  if (!existsSync20(abs)) return;
+  if (!existsSync23(abs)) return;
   let view;
   try {
-    view = JSON.parse(readFileSync26(abs, "utf8"));
+    view = JSON.parse(readFileSync27(abs, "utf8"));
   } catch {
     return;
   }
@@ -40667,15 +40823,22 @@ function refreshViewChanges(repo) {
   view.timeline = timelineNewestFirst(readTimeline(repo));
   writeFileAtomic(abs, stableJson(view));
 }
+function recordedAs(repo, fingerprint) {
+  const last = latestChange(repo);
+  if (last?.fingerprint !== fingerprint) return void 0;
+  return { id: last.id, complete: readTimeline(repo).some((e) => e.change === last.id) };
+}
 function recordChange(repoArg, change, opts = {}) {
-  const repo = resolve19(repoArg);
+  const repo = resolve20(repoArg);
   if (opts.summary !== void 0) {
     const errors = summaryProblems(opts.summary, loadGraph(viewPaths(repo).index));
     if (errors.length) return { ok: false, errors };
   }
-  const dir = join44(repo, CHANGES_DIR);
-  let id = change.id;
-  for (let i2 = 2; existsSync20(join44(dir, `${id}.json`)); i2++) id = `${change.id}-${i2}`;
+  const dir = join46(repo, CHANGES_DIR);
+  const half = recordedAs(repo, change.fingerprint);
+  const finishing = !!half && !half.complete;
+  let id = finishing ? half.id : change.id;
+  if (!finishing) for (let i2 = 2; existsSync23(join46(dir, `${id}.json`)); i2++) id = `${change.id}-${i2}`;
   const recorded = { ...change, id };
   const entry2 = {
     at: recorded.at,
@@ -40692,14 +40855,18 @@ function recordChange(repoArg, change, opts = {}) {
   const invalid = validateTimelineEntry(entry2);
   if (invalid.length) return { ok: false, errors: invalid };
   const file = `${CHANGES_DIR}/${id}.json`;
-  writeFileAtomic(join44(repo, file), stableJson(recorded));
-  const problems = appendTimeline(repo, entry2);
-  if (problems.length) return { ok: false, file, errors: problems };
+  writeFileAtomic(join46(repo, file), stableJson(recorded));
+  try {
+    appendTimeline(repo, entry2);
+  } catch (e) {
+    if (!finishing) rmSync11(join46(repo, file), { force: true });
+    throw new Error(`the timeline could not be written, nothing was recorded: ${e.message}`);
+  }
   refreshViewChanges(repo);
   return { ok: true, file, entry: entry2, errors: [] };
 }
 function unrecordedChanges(repoArg) {
-  const repo = resolve19(repoArg);
+  const repo = resolve20(repoArg);
   const last = latestChange(repo);
   if (!last) return void 0;
   try {
@@ -40841,12 +41008,12 @@ function formatChange(change) {
 }
 
 // src/check.ts
-import { existsSync as existsSync23, readFileSync as readFileSync30 } from "fs";
-import { join as join47, resolve as resolve24 } from "path";
+import { existsSync as existsSync26, readFileSync as readFileSync31 } from "fs";
+import { join as join49, resolve as resolve25 } from "path";
 
 // src/chat.ts
-import { existsSync as existsSync22, readdirSync as readdirSync7, readFileSync as readFileSync29 } from "fs";
-import { join as join46, resolve as resolve23 } from "path";
+import { existsSync as existsSync25, readdirSync as readdirSync7, readFileSync as readFileSync30 } from "fs";
+import { join as join48, resolve as resolve24 } from "path";
 
 // src/lens-terms.ts
 var SYNONYM_WEIGHT = 0.6;
@@ -41305,8 +41472,8 @@ function questionId(question, opts) {
 }
 
 // src/refresh.ts
-import { readFileSync as readFileSync27, renameSync as renameSync8, writeFileSync as writeFileSync11 } from "fs";
-import { resolve as resolve20 } from "path";
+import { readFileSync as readFileSync28 } from "fs";
+import { resolve as resolve21 } from "path";
 function carriedOver(viewText) {
   if (viewText === void 0) return {};
   let prev;
@@ -41326,13 +41493,13 @@ function carriedOver(viewText) {
 }
 function readText2(abs) {
   try {
-    return readFileSync27(abs, "utf8");
+    return readFileSync28(abs, "utf8");
   } catch {
     return void 0;
   }
 }
 function freshView(repoArg) {
-  const repo = resolve20(repoArg);
+  const repo = resolve21(repoArg);
   const loaded2 = loadViewInputs(repo, carriedOver(readText2(viewPaths(repo).view)));
   const assembled = assembleWithNotes(loaded2.inputs);
   const view = assembled.view;
@@ -41340,13 +41507,11 @@ function freshView(repoArg) {
 }
 function writeView(file, text2) {
   if (readText2(file) === text2) return false;
-  const tmp = `${file}.${process.pid}.tmp`;
-  writeFileSync11(tmp, text2);
-  renameSync8(tmp, file);
+  writeFileAtomic(file, text2);
   return true;
 }
 function indexStaleness(repoArg) {
-  const repo = resolve20(repoArg);
+  const repo = resolve21(repoArg);
   const r = runCheck(viewPaths(repo).index, repo);
   return {
     index: r.stale,
@@ -41358,15 +41523,15 @@ function indexStaleness(repoArg) {
 }
 
 // src/save.ts
-import { existsSync as existsSync21, mkdirSync as mkdirSync9, readFileSync as readFileSync28, statSync as statSync17, writeFileSync as writeFileSync12 } from "fs";
-import { dirname as dirname15, join as join45, relative as relative14, resolve as resolve22, sep as sep10 } from "path";
+import { existsSync as existsSync24, readFileSync as readFileSync29, statSync as statSync18 } from "fs";
+import { join as join47, relative as relative15, resolve as resolve23, sep as sep10 } from "path";
 
 // src/show.ts
-import { resolve as resolve21 } from "path";
+import { resolve as resolve22 } from "path";
 var CARD_EDGES = 10;
 var CARD_LIST = 20;
 function liveView(repo) {
-  const loaded2 = loadViewInputs(resolve21(repo));
+  const loaded2 = loadViewInputs(resolve22(repo));
   const assembled = assembleWithNotes(loaded2.inputs);
   return { ...assembled, loaded: loaded2, byId: new Map(assembled.view.nodes.map((n) => [n.id, n])) };
 }
@@ -41475,6 +41640,7 @@ var LENS = {
   prose: (l) => [{ path: "answer", text: l.answer }],
   identity: (l) => l.question,
   noun: "question",
+  problems: answerProblems,
   repair: true
 };
 var FLOW = {
@@ -41483,6 +41649,7 @@ var FLOW = {
   prose: (f) => f.steps.map((s, i2) => ({ path: `steps[${i2}].note`, text: s.note })),
   identity: (f) => f.title,
   noun: "title",
+  problems: flowProblems,
   repair: false
 };
 function liveIds(repo) {
@@ -41516,27 +41683,27 @@ function prepare(kind, repo, input, ids = liveIds(repo)) {
   for (const { path, text: text2 } of kind.prose(item)) {
     if (lineTable2) for (const message of deadCitations(text2, lineTable2)) errors.push({ path, message });
     for (const c2 of parseCitations(text2)) {
-      const abs = resolve22(repo, c2.path);
+      const abs = resolve23(repo, c2.path);
       const inside = abs.startsWith(repo + sep10);
-      if (!inside || !existsSync21(abs) || !statSync17(abs).isFile()) {
-        if (inside && !c2.path.includes("/") && !existsSync21(abs)) continue;
+      if (!inside || !existsSync24(abs) || !statSync18(abs).isFile()) {
+        if (inside && !c2.path.includes("/") && !existsSync24(abs)) continue;
         errors.push({ path, message: `cites ${c2.path}, which is not a file in the repo` });
         continue;
       }
-      cited.add(relative14(repo, abs).split(sep10).join("/"));
+      cited.add(relative15(repo, abs).split(sep10).join("/"));
     }
   }
   if (errors.length) return { item, sources: {}, repairs, errors };
   const sources = {};
-  for (const rel2 of [...cited].sort()) sources[rel2] = fileSha256(join45(repo, rel2));
+  for (const rel2 of [...cited].sort()) sources[rel2] = fileSha256(join47(repo, rel2));
   return { item, sources, repairs, errors: [] };
 }
 function prepareLens(repoArg, input, ids) {
-  const repo = resolve22(repoArg);
+  const repo = resolve23(repoArg);
   return prepare(LENS, repo, input, ids ?? liveIds(repo));
 }
 function save(kind, repoArg, input, opts) {
-  const repo = resolve22(repoArg);
+  const repo = resolve23(repoArg);
   const prepared = prepare(kind, repo, input);
   const { repairs } = prepared;
   const fail = (errors, extra = {}) => ({ ok: false, sources: {}, replaced: false, repairs, errors, ...extra });
@@ -41545,10 +41712,10 @@ function save(kind, repoArg, input, opts) {
   const file = `${kind.dir}/${item.id}.json`;
   if (prepared.errors.length) return fail(prepared.errors, { file, id: item.id });
   const sources = prepared.sources;
-  const abs = join45(repo, file);
+  const abs = join47(repo, file);
   let replaced = false;
-  if (existsSync21(abs)) {
-    const prev = parseJson(readFileSync28(abs, "utf8")).value;
+  if (existsSync24(abs)) {
+    const prev = parseJson(readFileSync29(abs, "utf8")).value;
     const prevIdentity = prev && kind.validate(prev).length === 0 ? kind.identity(prev) : void 0;
     if (prevIdentity !== void 0 && prevIdentity !== kind.identity(item) && !opts.force) {
       return fail(
@@ -41558,8 +41725,13 @@ function save(kind, repoArg, input, opts) {
     }
     replaced = true;
   }
-  mkdirSync9(dirname15(abs), { recursive: true });
-  writeFileSync12(abs, stableJson({ ...item, sources }));
+  if (replaced || opts.gated) {
+    const graph = loadGraph(viewPaths(repo).index);
+    if (!graph) return fail([{ path: "", message: "no ultraindex index to check it against: run `ultraview build` first" }], { file, id: item.id });
+    const problems = kind.problems(item, new Set(liveView(repo).byId.keys()), fileLineTable(graph));
+    if (problems.length) return fail(problems, { file, id: item.id });
+  }
+  writeFileAtomic(abs, stableJson({ ...item, sources }));
   return { ok: true, file, id: item.id, sources, replaced, repairs, errors: [] };
 }
 function saveLens(repo, input, opts = {}) {
@@ -41596,9 +41768,9 @@ function assertId(id) {
 }
 function readConversation(repoArg, id) {
   assertId(id);
-  const abs = join46(resolve23(repoArg), conversationFile(id));
-  if (!existsSync22(abs)) return void 0;
-  const { value, problems } = parseJson(readFileSync29(abs, "utf8"));
+  const abs = join48(resolve24(repoArg), conversationFile(id));
+  if (!existsSync25(abs)) return void 0;
+  const { value, problems } = parseJson(readFileSync30(abs, "utf8"));
   const found = problems.length ? problems : validateConversation(value);
   if (!found.length && value.id !== id)
     found.push({ path: "id", message: `"${value.id}" must match the file name (${id}.json)` });
@@ -41611,8 +41783,8 @@ function loadConversation(repo, id) {
   return r.conversation;
 }
 function conversationIds(repoArg) {
-  const dir = join46(resolve23(repoArg), CONVERSATIONS_DIR);
-  if (!existsSync22(dir)) return [];
+  const dir = join48(resolve24(repoArg), CONVERSATIONS_DIR);
+  if (!existsSync25(dir)) return [];
   return readdirSync7(dir).filter((n) => n.endsWith(".json") && isChatId(n.slice(0, -".json".length))).map((n) => n.slice(0, -".json".length)).sort();
 }
 function loadConversations(repo) {
@@ -41626,16 +41798,16 @@ function loadConversations(repo) {
   return { conversations, problems };
 }
 function staleTurns(repoArg, c2) {
-  const repo = resolve23(repoArg);
+  const repo = resolve24(repoArg);
   const out2 = [];
   c2.turns.forEach((t, i2) => {
-    if (Object.entries(t.sources).some(([rel2, sha2]) => fileSha256(join46(repo, rel2)) !== sha2)) out2.push(i2);
+    if (Object.entries(t.sources).some(([rel2, sha2]) => fileSha256(join48(repo, rel2)) !== sha2)) out2.push(i2);
   });
   return out2;
 }
 var updatedAt = (c2) => c2.turns.at(-1)?.at ?? c2.createdAt;
 function chatList(repoArg) {
-  const repo = resolve23(repoArg);
+  const repo = resolve24(repoArg);
   const { conversations, problems } = loadConversations(repo);
   const list = conversations.map((c2) => ({ id: c2.id, title: c2.title, turns: c2.turns.length, updatedAt: updatedAt(c2), stale: staleTurns(repo, c2).length })).sort((a, b) => cmp9(b.updatedAt, a.updatedAt) || cmp9(a.id, b.id));
   return { conversations: list, invalid: problems };
@@ -41663,14 +41835,14 @@ function checkTitle(title) {
   return t;
 }
 function chatNew(repoArg, opts = {}) {
-  const repo = resolve23(repoArg);
+  const repo = resolve24(repoArg);
   const title = checkTitle(opts.title);
   if (typeof title !== "string") throw new Error(title.error);
   const id = opts.id ?? proposeChatId(repo, title);
   assertId(id);
-  if (existsSync22(join46(repo, conversationFile(id)))) throw new Error(`${conversationFile(id)} already exists`);
+  if (existsSync25(join48(repo, conversationFile(id)))) throw new Error(`${conversationFile(id)} already exists`);
   const c2 = { id, title, createdAt: (opts.now ?? /* @__PURE__ */ new Date()).toISOString(), turns: [] };
-  writeFileAtomic(join46(repo, conversationFile(id)), stableJson(c2));
+  writeFileAtomic(join48(repo, conversationFile(id)), stableJson(c2));
   return c2;
 }
 function checkContext(v) {
@@ -41779,7 +41951,7 @@ function chatDigest(c2, budget = DIGEST_BUDGET) {
 var TURN_KEYS = /* @__PURE__ */ new Set(["lang", "mode", "followUps", "context"]);
 var LENS_KEYS = /* @__PURE__ */ new Set(["schema", "id", "question", "answer", "nodes", "edges", "focus"]);
 function saveTurn(repoArg, input, opts = {}) {
-  const repo = resolve23(repoArg);
+  const repo = resolve24(repoArg);
   const source = opts.source ?? "agent";
   let value = input;
   if (typeof input === "string") {
@@ -41878,16 +42050,16 @@ function saveTurn(repoArg, input, opts = {}) {
     ...conv.turns.length === 0 && conv.title === DEFAULT_CHAT_TITLE ? { title: cut(oneLine(lens.question), CHAT_TITLE_MAX) } : {},
     turns: [...conv.turns, turn]
   } : { id: thread, title: typeof title === "string" ? title : DEFAULT_CHAT_TITLE, createdAt: turn.at, turns: [turn] };
-  if (created && existsSync22(join46(repo, file))) return fail([{ path: "id", message: `${file} already exists` }]);
-  writeFileAtomic(join46(repo, file), stableJson(next));
+  if (created && existsSync25(join48(repo, file))) return fail([{ path: "id", message: `${file} already exists` }]);
+  writeFileAtomic(join48(repo, file), stableJson(next));
   return { ok: true, thread, file, index, created, turn, repairs, errors: [] };
 }
 function contextView(repoArg) {
-  const repo = resolve23(repoArg);
+  const repo = resolve24(repoArg);
   const live = liveView(repo);
   let viewText;
   try {
-    viewText = readFileSync29(viewPaths(repo).view, "utf8");
+    viewText = readFileSync30(viewPaths(repo).view, "utf8");
   } catch {
     viewText = void 0;
   }
@@ -41896,7 +42068,7 @@ function contextView(repoArg) {
 var EMBED_CHATS_MAX = 50;
 var EMBED_CHATS_BYTES = 512 * 1024;
 function embeddedConversations(repoArg) {
-  const repo = resolve23(repoArg);
+  const repo = resolve24(repoArg);
   const { conversations } = loadConversations(repo);
   const sorted = conversations.sort((a, b) => cmp9(updatedAt(b), updatedAt(a)) || cmp9(a.id, b.id));
   const out2 = [];
@@ -41912,7 +42084,7 @@ function embeddedConversations(repoArg) {
   return out2;
 }
 function promoteTurn(repoArg, id, n, opts) {
-  const repo = resolve23(repoArg);
+  const repo = resolve24(repoArg);
   const c2 = loadConversation(repo, id);
   const t = c2.turns[n - 1];
   if (!Number.isInteger(n) || !t) throw new Error(`${id} has no turn ${n} (it holds ${c2.turns.length}; turns count from 1)`);
@@ -41962,8 +42134,8 @@ function formatIssue(i2) {
 }
 var pct = (x) => `${(x * 100).toFixed(1)}%`;
 function checkMap(repoArg, opts = {}) {
-  const repo = resolve24(repoArg);
-  if (!existsSync23(repo)) throw new Error(`repo not found: ${repo}`);
+  const repo = resolve25(repoArg);
+  if (!existsSync26(repo)) throw new Error(`repo not found: ${repo}`);
   const paths = viewPaths(repo);
   const errors = [];
   const warnings = [];
@@ -41990,9 +42162,10 @@ function checkMap(repoArg, opts = {}) {
       message: `index is stale (${idx.changed.length} changed, ${idx.added.length} added, ${idx.removed.length} removed): run \`ultraview build\`, then check again`
     });
   }
-  if (!existsSync23(paths.facts)) errors.push({ file: ".ultraview/facts.json", path: "", message: "missing: run `ultraview build`" });
-  if (!existsSync23(paths.model)) errors.push({ file: MODEL_FILE, path: "", message: "missing: write it (systems first, then capabilities)" });
-  const loaded2 = loadViewInputs(repo);
+  const facts = readFacts(repo);
+  if ("error" in facts) errors.push({ file: FACTS_FILE, path: "", message: facts.error });
+  if (!existsSync26(paths.model)) errors.push({ file: MODEL_FILE, path: "", message: "missing: write it (systems first, then capabilities)" });
+  const loaded2 = loadViewInputs(repo, { facts: "facts" in facts ? facts.facts : emptyFacts() });
   errors.push(...loaded2.problems);
   const assembled = assembleWithNotes(loaded2.inputs);
   view = assembled.view;
@@ -42004,7 +42177,7 @@ function checkMap(repoArg, opts = {}) {
   };
   const sources = /* @__PURE__ */ new Map();
   const readCited = (rel2) => {
-    if (!sources.has(rel2)) sources.set(rel2, lineTable2.has(rel2) && existsSync23(join47(repo, rel2)) ? readFileSync30(join47(repo, rel2), "utf8") : void 0);
+    if (!sources.has(rel2)) sources.set(rel2, lineTable2.has(rel2) && existsSync26(join49(repo, rel2)) ? readFileSync31(join49(repo, rel2), "utf8") : void 0);
     return sources.get(rel2);
   };
   const weak = (file, path, text2) => {
@@ -42060,10 +42233,9 @@ function checkMap(repoArg, opts = {}) {
   }
   for (const f of flows) {
     const file = `${FLOWS_DIR}/${f.id}.json`;
-    resolveId(file, "trigger", f.trigger);
+    for (const p of flowProblems(f, ids, lineTable2)) errors.push({ file, ...p });
     f.steps.forEach((s, i2) => {
-      resolveId(file, `steps[${i2}].node`, s.node);
-      prose(file, `steps[${i2}].note`, s.note);
+      weak(file, `steps[${i2}].note`, s.note);
     });
     if (!f.sources) warnings.push({ file, path: "sources", message: "not stamped: save it with `ultraview flow save`" });
   }
@@ -42073,6 +42245,9 @@ function checkMap(repoArg, opts = {}) {
     weak(file, "answer", l.answer);
     if (!l.sources) warnings.push({ file, path: "sources", message: "not stamped: save it with `ultraview lens save`" });
   }
+  for (const id of changeIds(repo))
+    if (!readChange(repo, id))
+      warnings.push({ file: `${CHANGES_DIR}/${id}.json`, path: "", message: "not a change set this version can read: the map and the history leave it out" });
   const chats = loadConversations(repo);
   errors.push(...chats.problems);
   for (const c2 of chats.conversations) {
@@ -42126,7 +42301,7 @@ function checkMap(repoArg, opts = {}) {
 }
 
 // src/dossier.ts
-import { join as join48, resolve as resolve25 } from "path";
+import { join as join50, resolve as resolve26 } from "path";
 var DOSSIER_BUDGET = 6e3;
 var CHARS_PER_TOKEN4 = 4;
 var KEY_FILES = 8;
@@ -42138,7 +42313,7 @@ var cmp10 = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 var CITE_RULE = "Every sentence you write cites the file it rests on as `[path:line]` (or `[path:start-end]`); `ultraview check` fails a dead citation and an uncited sentence.";
 function readLines(repo, rel2) {
   try {
-    return codeindex_engine_exports.readText(join48(repo, rel2)).split(/\r?\n/);
+    return codeindex_engine_exports.readText(join50(repo, rel2)).split(/\r?\n/);
   } catch {
     return void 0;
   }
@@ -42351,7 +42526,7 @@ ${extra}
 }
 
 // src/export.ts
-import { resolve as resolve26 } from "path";
+import { resolve as resolve27 } from "path";
 var EXPORT_LEVELS = ["cap", "sys", "mod"];
 var BRIEF_INSIGHTS = 10;
 var LEVEL_EXTRAS = { cap: ["ext", "entity"], sys: ["ext"], mod: ["ext"] };
@@ -42583,7 +42758,7 @@ function exportBrief(view) {
 `;
 }
 function exportView(repoArg, opts = {}) {
-  const repo = resolve26(repoArg);
+  const repo = resolve27(repoArg);
   const graph = loadGraph(viewPaths(repo).index);
   if (!graph) throw new Error(`no ultraindex index at ${viewPaths(repo).index}: run \`ultraview build\` first`);
   const insights = opts.insights ? insightsOf(repo, { graph }) : [];
@@ -42591,8 +42766,8 @@ function exportView(repoArg, opts = {}) {
 }
 
 // src/hook.ts
-import { existsSync as existsSync24, readFileSync as readFileSync31 } from "fs";
-import { join as join49, resolve as resolve27 } from "path";
+import { existsSync as existsSync27, readFileSync as readFileSync32 } from "fs";
+import { join as join51, resolve as resolve28 } from "path";
 var HOOK_AGENTS = ["claude"];
 var LOCAL_SETTINGS_FILE = ".claude/settings.local.json";
 var SHARED_SETTINGS_FILE = ".claude/settings.json";
@@ -42707,9 +42882,9 @@ function oursIn(stop2) {
   return out2;
 }
 function readSettings(repo, file) {
-  const abs = join49(repo, file);
-  if (!existsSync24(abs)) return { file, abs, before: "", unit: "  " };
-  const before = readFileSync31(abs, "utf8");
+  const abs = join51(repo, file);
+  if (!existsSync27(abs)) return { file, abs, before: "", unit: "  " };
+  const before = readFileSync32(abs, "utf8");
   let value;
   try {
     value = JSON.parse(before);
@@ -42754,17 +42929,33 @@ var failed2 = (error, dryRun, file = LOCAL_SETTINGS_FILE) => ({
   diff: "",
   errors: [error]
 });
+function keepPrivate(repo, dryRun) {
+  const p = privacyOf(repo, LOCAL_SETTINGS_FILE);
+  if (p.state === "private") return {};
+  if (p.state === "tracked")
+    return {
+      warning: `${LOCAL_SETTINGS_FILE} is tracked by git, so this personal hook would be committed with it: \`git rm --cached ${LOCAL_SETTINGS_FILE}\` stops that`
+    };
+  if (!dryRun) excludeFromGit(p);
+  return { excluded: excludeName(repo, p) };
+}
 function installHook(repoArg, script, opts = {}) {
   const dryRun = !!opts.dryRun;
   const file = opts.shared ? SHARED_SETTINGS_FILE : LOCAL_SETTINGS_FILE;
   const bad = checkAgent(opts.agent);
   if (bad) return failed2(bad, dryRun, file);
-  const repo = resolve27(repoArg);
-  if (!existsSync24(repo)) return failed2(`repo not found: ${repo}`, dryRun, file);
+  const repo = resolve28(repoArg);
+  if (!existsSync27(repo)) return failed2(`repo not found: ${repo}`, dryRun, file);
   const s = readSettings(repo, file);
   if ("error" in s) return failed2(s.error, dryRun, file);
-  const command = hookCommand(resolve27(script));
-  const warned = (r) => opts.shared && r.ok ? { ...r, warning: sharedWarning(resolve27(script)) } : r;
+  const command = hookCommand(resolve28(script));
+  let notes;
+  try {
+    notes = opts.shared ? { warning: sharedWarning(resolve28(script)) } : keepPrivate(repo, dryRun);
+  } catch (e) {
+    return failed2(`cannot keep ${file} out of git (${e.message}): add it to a .gitignore first, nothing was changed`, dryRun, file);
+  }
+  const warned = (r) => r.ok ? { ...r, ...notes } : r;
   const group = { hooks: [{ type: "command", command, timeout: HOOK_TIMEOUT_SECONDS }] };
   const pretty = (v) => JSON.stringify(v, null, s.unit);
   if (!s.before) return warned(finish(s, `${pretty({ hooks: { Stop: [group] } })}
@@ -42817,7 +43008,7 @@ function uninstallHook(repoArg, opts = {}) {
   const dryRun = !!opts.dryRun;
   const bad = checkAgent(opts.agent);
   if (bad) return failed2(bad, dryRun);
-  const repo = resolve27(repoArg);
+  const repo = resolve28(repoArg);
   const results = SETTINGS_FILES.map((f) => uninstallFrom(repo, f, dryRun));
   const bad2 = results.find((r) => !r.ok);
   if (bad2) return bad2;
@@ -42828,17 +43019,17 @@ function uninstallHook(repoArg, opts = {}) {
 
 // src/render.ts
 import { spawn as spawn2 } from "child_process";
-import { existsSync as existsSync25, mkdirSync as mkdirSync10, readFileSync as readFileSync32, renameSync as renameSync9, writeFileSync as writeFileSync13 } from "fs";
-import { dirname as dirname16, join as join50, relative as relative15, resolve as resolve28 } from "path";
+import { existsSync as existsSync28, readFileSync as readFileSync33 } from "fs";
+import { dirname as dirname17, join as join52, relative as relative16, resolve as resolve29 } from "path";
 import { fileURLToPath as fileURLToPath3 } from "url";
 var DATA_TAG = '<script type="application/json" id="ultraview-data">';
 var ENV_TAG = '<script type="application/json" id="ultraview-env">';
 var CHATS_TAG = '<script type="application/json" id="ultraview-chats">';
 function viewerTemplatePath() {
-  const here = dirname16(fileURLToPath3(import.meta.url));
-  const candidates = [join50(here, "../assets/viewer.html"), join50(here, "../skills/ultraview/assets/viewer.html")];
-  const found = candidates.find((c2) => existsSync25(c2));
-  if (!found) throw new Error(`viewer not found (looked in ${candidates.map((c2) => relative15(process.cwd(), c2) || c2).join(", ")}): run \`pnpm run build\``);
+  const here = dirname17(fileURLToPath3(import.meta.url));
+  const candidates = [join52(here, "../assets/viewer.html"), join52(here, "../skills/ultraview/assets/viewer.html")];
+  const found = candidates.find((c2) => existsSync28(c2));
+  if (!found) throw new Error(`viewer not found (looked in ${candidates.map((c2) => relative16(process.cwd(), c2) || c2).join(", ")}): run \`pnpm run build\``);
   return found;
 }
 function scriptJson(value) {
@@ -42857,10 +43048,10 @@ function renderHtml(template, view, env, chats) {
   return chats?.length && html.includes(CHATS_TAG) ? fill(html, CHATS_TAG, scriptJson(chats)) : html;
 }
 function renderMap(opts) {
-  const repo = resolve28(opts.repo);
+  const repo = resolve29(opts.repo);
   const paths = viewPaths(repo);
-  const missing = !indexExists(paths.index) ? paths.index : !existsSync25(paths.facts) ? paths.facts : void 0;
-  if (missing) throw new Error(`no ${relative15(process.cwd(), missing) || missing}: run \`ultraview build\` first`);
+  const missing = !indexExists(paths.index) ? paths.index : !existsSync28(paths.facts) ? paths.facts : void 0;
+  if (missing) throw new Error(`no ${relative16(process.cwd(), missing) || missing}: run \`ultraview build\` first`);
   const viewText = freshView(repo).text;
   const updated = writeView(paths.view, viewText);
   const view = JSON.parse(viewText);
@@ -42870,14 +43061,11 @@ function renderMap(opts) {
   } catch {
   }
   const templatePath = opts.template ?? viewerTemplatePath();
-  const template = readFileSync32(templatePath, "utf8");
+  const template = readFileSync33(templatePath, "utf8");
   const chats = embeddedConversations(repo);
   const html = renderHtml(template, view, { root: repo }, chats);
-  const out2 = resolve28(opts.out ?? paths.html);
-  mkdirSync10(dirname16(out2), { recursive: true });
-  const tmp = `${out2}.${process.pid}.tmp`;
-  writeFileSync13(tmp, html);
-  renameSync9(tmp, out2);
+  const out2 = resolve29(opts.out ?? paths.html);
+  writeFileAtomic(out2, html);
   return {
     repo,
     out: out2,
@@ -42915,14 +43103,14 @@ function openFile(file, platform = process.platform) {
 
 // src/ask.ts
 import { spawn as spawn3 } from "child_process";
-import { accessSync as accessSync2, closeSync as closeSync4, constants, existsSync as existsSync27, mkdirSync as mkdirSync11, mkdtempSync as mkdtempSync4, openSync as openSync4, readFileSync as readFileSync34, rmSync as rmSync8, statSync as statSync19, writeSync } from "fs";
-import { tmpdir as tmpdir2 } from "os";
-import { delimiter, dirname as dirname17, join as join52, resolve as resolve30 } from "path";
+import { accessSync as accessSync2, closeSync as closeSync4, constants as constants2, existsSync as existsSync30, mkdtempSync as mkdtempSync5, openSync as openSync4, readFileSync as readFileSync35, rmSync as rmSync12, statSync as statSync20, writeSync } from "fs";
+import { tmpdir as tmpdir3 } from "os";
+import { delimiter, dirname as dirname18, join as join54, resolve as resolve31 } from "path";
 import { fileURLToPath as fileURLToPath4 } from "url";
 
 // src/lens.ts
-import { existsSync as existsSync26, readdirSync as readdirSync8, readFileSync as readFileSync33, statSync as statSync18 } from "fs";
-import { join as join51, resolve as resolve29 } from "path";
+import { existsSync as existsSync29, readdirSync as readdirSync8, readFileSync as readFileSync34, statSync as statSync19 } from "fs";
+import { join as join53, resolve as resolve30 } from "path";
 var LENS_BUDGET = 6e3;
 var CHARS_PER_TOKEN5 = 4;
 var FIND_K = 6;
@@ -42934,13 +43122,13 @@ var AROUND = 8;
 var ID_MAX = 48;
 var cmp12 = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 function savedQuestions(repo) {
-  const dir = join51(repo, LENSES_DIR);
+  const dir = join53(repo, LENSES_DIR);
   const out2 = /* @__PURE__ */ new Map();
-  if (!existsSync26(dir)) return out2;
+  if (!existsSync29(dir)) return out2;
   for (const name2 of readdirSync8(dir).filter((n) => n.endsWith(".json")).sort()) {
     let question;
     try {
-      const v = JSON.parse(readFileSync33(join51(dir, name2), "utf8"));
+      const v = JSON.parse(readFileSync34(join53(dir, name2), "utf8"));
       if (typeof v.question === "string") question = v.question;
     } catch {
     }
@@ -42952,7 +43140,7 @@ function questionSlug(question, terms) {
   return questionId(question, { prefix: "lens", max: ID_MAX, terms });
 }
 function proposeLensId(repo, question, terms) {
-  const saved = savedQuestions(resolve29(repo));
+  const saved = savedQuestions(resolve30(repo));
   for (const [id, q] of saved) if (q === question) return { id, reask: true };
   const base = questionSlug(question, terms);
   for (let n = 1; ; n++) {
@@ -42997,7 +43185,7 @@ function detailText(repo, n, files) {
     if (!files.has(rel2)) {
       let text3;
       try {
-        text3 = codeindex_engine_exports.readText(join51(repo, rel2));
+        text3 = codeindex_engine_exports.readText(join53(repo, rel2));
       } catch {
         text3 = void 0;
       }
@@ -43179,7 +43367,7 @@ function numbered(lines, from, to) {
 }
 function readLines2(repo, rel2) {
   try {
-    return codeindex_engine_exports.readText(join51(repo, rel2)).split(/\r?\n/);
+    return codeindex_engine_exports.readText(join53(repo, rel2)).split(/\r?\n/);
   } catch {
     return void 0;
   }
@@ -43257,7 +43445,7 @@ function turnInstructions(pack) {
   ].join("\n");
 }
 function lensNew(repoArg, question, opts = {}) {
-  const repo = resolve29(repoArg);
+  const repo = resolve30(repoArg);
   const q = question.trim();
   if (!q) throw new Error("the question is empty");
   if (opts.id !== void 0 && !SLUG_RE.test(opts.id)) throw new Error(`--id must be a slug (lowercase letters, digits, dashes): ${opts.id}`);
@@ -43269,7 +43457,7 @@ function lensNew(repoArg, question, opts = {}) {
   if (opts.context && Object.keys(opts.context).length) {
     let viewText;
     try {
-      viewText = readFileSync33(viewPaths(repo).view, "utf8");
+      viewText = readFileSync34(viewPaths(repo).view, "utf8");
     } catch {
       viewText = void 0;
     }
@@ -43390,13 +43578,13 @@ function lensNew(repoArg, question, opts = {}) {
   };
 }
 function lensList(repoArg) {
-  const repo = resolve29(repoArg);
+  const repo = resolve30(repoArg);
   const live = liveView(repo);
   const stale = new Set(live.view.stale.lenses);
   const lenses = live.view.lenses.map((l) => {
     let saved;
     try {
-      saved = statSync18(join51(repo, LENSES_DIR, `${l.id}.json`)).mtime.toISOString();
+      saved = statSync19(join53(repo, LENSES_DIR, `${l.id}.json`)).mtime.toISOString();
     } catch {
       saved = void 0;
     }
@@ -43439,10 +43627,10 @@ function findOnPath(name2, pathEnv, platform = process.platform) {
   for (const dir of (pathEnv ?? "").split(platform === "win32" ? ";" : delimiter)) {
     if (!dir) continue;
     for (const ext of exts) {
-      const abs = join52(dir, name2 + ext);
+      const abs = join54(dir, name2 + ext);
       try {
-        if (!statSync19(abs).isFile()) continue;
-        if (platform !== "win32") accessSync2(abs, constants.X_OK);
+        if (!statSync20(abs).isFile()) continue;
+        if (platform !== "win32") accessSync2(abs, constants2.X_OK);
         return abs;
       } catch {
       }
@@ -43462,7 +43650,7 @@ function resolveAskAgent(mode, pathEnv, platform = process.platform) {
 function ultraviewScript() {
   const here = fileURLToPath4(import.meta.url);
   if (here.endsWith(".mjs")) return here;
-  return resolve30(dirname17(here), "../scripts/ultraview.mjs");
+  return resolve31(dirname18(here), "../scripts/ultraview.mjs");
 }
 function scriptCommand(script) {
   return /^[A-Za-z0-9_./:\\-]+$/.test(script) ? `node ${script}` : `node "${script}"`;
@@ -43604,7 +43792,7 @@ function agentInvocation(agent, ctx) {
       ]
     };
   }
-  const lastMessageFile = join52(ctx.tmpDir, "last-message.txt");
+  const lastMessageFile = join54(ctx.tmpDir, "last-message.txt");
   return {
     cmd: agent.path,
     args: [
@@ -43742,12 +43930,16 @@ function correctionPrompt(prompt, previous, problems) {
   ].join("\n");
 }
 async function runAgent(req, label, prompt, fail, accept) {
-  const repo = resolve30(req.repo);
+  const repo = resolve31(req.repo);
   const { agent } = req;
-  const tmpDir = mkdtempSync4(join52(tmpdir2(), "ultraview-ask-"));
+  try {
+    ensureViewGitignore(repo);
+  } catch (e) {
+    return fail(`cannot write under ${VIEW_DIR}: ${e.message}`);
+  }
+  const tmpDir = mkdtempSync5(join54(tmpdir3(), "ultraview-ask-"));
   const inv = agentInvocation(agent, { script: ultraviewScript(), repo, tmpDir, ...req.model ? { model: req.model } : {} });
-  mkdirSync11(join52(repo, VIEW_DIR), { recursive: true });
-  const log = openAskLog(join52(repo, ASK_LOG));
+  const log = openAskLog(join54(repo, ASK_LOG));
   const cmdLine = [inv.cmd, ...inv.args].map((a) => /\s/.test(a) ? JSON.stringify(a) : a).join(" ");
   log.write(`=== ${(/* @__PURE__ */ new Date()).toISOString()} ${label} (${agent.name})
 question: ${req.question}
@@ -43769,7 +43961,7 @@ $ ${cmdLine}
 `
       );
       req.onProgress?.("retrying", { problems: o.problems.length });
-      if (inv.lastMessageFile) rmSync8(inv.lastMessageFile, { force: true });
+      if (inv.lastMessageFile) rmSync12(inv.lastMessageFile, { force: true });
       const second = await runOnce(req, inv, log, correctionPrompt(prompt, first.reply, o.problems), left, timeoutMs, fail, accept);
       o = second.outcome.ok || second.outcome.problems?.length ? second.outcome : { ...second.outcome, problems: o.problems };
     } else log.write(`--- no time left for a correction round (${Math.max(0, Math.round(left / 1e3))} s)
@@ -43779,7 +43971,7 @@ $ ${cmdLine}
 
 `);
   log.close();
-  rmSync8(tmpDir, { recursive: true, force: true });
+  rmSync12(tmpDir, { recursive: true, force: true });
   return o;
 }
 function runOnce(req, inv, log, input, ms, totalMs, fail, accept) {
@@ -43804,7 +43996,7 @@ ${repairLines(outcome2.repairs).join("\n")}
     };
     let child2;
     try {
-      child2 = spawn3(inv.cmd, inv.args, { cwd: resolve30(req.repo), env: agentEnv(req.env), stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+      child2 = spawn3(inv.cmd, inv.args, { cwd: resolve31(req.repo), env: agentEnv(req.env), stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
     } catch (e) {
       finish2(fail(`cannot start ${agent.name}: ${e.message}`));
       return;
@@ -43847,7 +44039,7 @@ ${repairLines(outcome2.repairs).join("\n")}
       }
       req.onProgress?.("validating", { bytes });
       let reply = out2;
-      if (inv.lastMessageFile && existsSync27(inv.lastMessageFile)) reply = readFileSync34(inv.lastMessageFile, "utf8");
+      if (inv.lastMessageFile && existsSync30(inv.lastMessageFile)) reply = readFileSync35(inv.lastMessageFile, "utf8");
       const json2 = extractLensJson(reply);
       if (!json2) {
         finish2(fail(`${agent.name} replied without a JSON object (see ${ASK_LOG})`));
@@ -43864,7 +44056,7 @@ ${repairLines(outcome2.repairs).join("\n")}
   });
 }
 async function askAgent(req, id = askLensId(req.repo, req.question)) {
-  const repo = resolve30(req.repo);
+  const repo = resolve31(req.repo);
   const { question } = req;
   const base = { id, question };
   await nextTurn();
@@ -43876,7 +44068,7 @@ async function askAgent(req, id = askLensId(req.repo, req.question)) {
     (error, problems) => ({ ...base, ok: false, error, ...problems ? { problems } : {} }),
     (lens) => {
       const { sources: _ignored, ...rest } = lens;
-      const r = saveLens(repo, { schema: 1, ...rest, id, question });
+      const r = saveLens(repo, { schema: 1, ...rest, id, question }, { gated: true });
       const repairs = r.repairs.length ? { repairs: r.repairs } : {};
       if (!r.ok) return { ...base, ok: false, error: "the answer did not pass `lens save`", problems: r.errors, ...repairs };
       return { ...base, ok: true, file: r.file, replaced: r.replaced, sources: r.sources, ...repairs };
@@ -43884,7 +44076,7 @@ async function askAgent(req, id = askLensId(req.repo, req.question)) {
   );
 }
 async function chatAgent(req) {
-  const repo = resolve30(req.repo);
+  const repo = resolve31(req.repo);
   const thread = req.thread?.id ?? req.newThread;
   if (!thread) return { ok: false, thread: "", error: "internal: no thread id" };
   let context;
@@ -43925,8 +44117,8 @@ async function chatAgent(req) {
 }
 
 // src/explain.ts
-import { existsSync as existsSync28, readFileSync as readFileSync35, statSync as statSync20 } from "fs";
-import { join as join53, posix as posix10 } from "path";
+import { existsSync as existsSync31, readFileSync as readFileSync36, statSync as statSync21 } from "fs";
+import { join as join55, posix as posix10 } from "path";
 
 // src/explain-strings.ts
 var en = {
@@ -44085,8 +44277,8 @@ var siteCache;
 function loadFileCalls(root) {
   if (!root) return /* @__PURE__ */ new Map();
   const index = viewPaths(root).index;
-  const file = join53(index, "cache.json");
-  const key = existsSync28(file) ? `${file}:${statSync20(file).mtimeMs}` : "none";
+  const file = join55(index, "cache.json");
+  const key = existsSync31(file) ? `${file}:${statSync21(file).mtimeMs}` : "none";
   if (siteCache?.key === key) return siteCache.sites;
   const sites = /* @__PURE__ */ new Map();
   for (const [rel2, entry2] of loadCache(index) ?? []) {
@@ -44180,7 +44372,7 @@ function loadManifests(root, nodes) {
     if (base !== "package.json" && base !== "pyproject.toml") continue;
     let text2;
     try {
-      text2 = readFileSync35(join53(root, rel2), "utf8");
+      text2 = readFileSync36(join55(root, rel2), "utf8");
     } catch {
       continue;
     }
@@ -45025,10 +45217,10 @@ function formatExplanation(x) {
 }
 
 // src/serve.ts
-import { existsSync as existsSync29, readdirSync as readdirSync9, readFileSync as readFileSync36, statSync as statSync21, watch } from "fs";
+import { existsSync as existsSync32, readdirSync as readdirSync9, readFileSync as readFileSync37, statSync as statSync22, watch } from "fs";
 import { createServer } from "http";
 import { isIP } from "net";
-import { dirname as dirname18, join as join54, relative as relative16, resolve as resolve31, sep as sep11 } from "path";
+import { dirname as dirname19, join as join56, relative as relative17, resolve as resolve32, sep as sep11 } from "path";
 var SERVE_PORT = 4178;
 var SERVE_HOST = "127.0.0.1";
 var SERVE_DEBOUNCE_MS = 150;
@@ -45116,8 +45308,8 @@ function searchNodes(view, q, n = SEARCH_NODES) {
   }));
 }
 async function startServe(opts) {
-  const repo = resolve31(opts.repo);
-  if (!existsSync29(repo) || !statSync21(repo).isDirectory()) throw new Error(`repo not found: ${repo}`);
+  const repo = resolve32(opts.repo);
+  if (!existsSync32(repo) || !statSync22(repo).isDirectory()) throw new Error(`repo not found: ${repo}`);
   const paths = viewPaths(repo);
   if (!indexExists(paths.index)) throw new Error("no ultraindex index: run `ultraview build` first");
   const host = opts.host ?? SERVE_HOST;
@@ -45132,7 +45324,7 @@ async function startServe(opts) {
   if (askModelError) throw new Error(askModelError);
   const askModel = opts.askModel;
   const agent = resolveAskAgent(opts.ask ?? "auto", env.PATH ?? env.Path);
-  const template = readFileSync36(opts.template ?? viewerTemplatePath(), "utf8");
+  const template = readFileSync37(opts.template ?? viewerTemplatePath(), "utf8");
   let state = { ...freshView(repo), version: 1 };
   writeView(paths.view, state.text);
   let html;
@@ -45148,10 +45340,10 @@ data: ${JSON.stringify(data)}
     for (const c2 of clients) c2.write(": ping\n\n");
   }, opts.heartbeatMs ?? HEARTBEAT_MS);
   heartbeat.unref();
-  const chatDir = join54(paths.dir, CHAT_DIR);
+  const chatDir = join56(paths.dir, CHAT_DIR);
   const chatStamp = (id) => {
     try {
-      return readFileSync36(join54(chatDir, `${id}.json`), "utf8");
+      return readFileSync37(join56(chatDir, `${id}.json`), "utf8");
     } catch {
       return void 0;
     }
@@ -45212,23 +45404,23 @@ data: ${JSON.stringify(data)}
     const parts2 = [];
     const stamp = (abs, name2) => {
       try {
-        const st = statSync21(abs);
+        const st = statSync22(abs);
         parts2.push(`${name2}:${st.size}:${st.mtimeMs}`);
       } catch {
       }
     };
-    for (const f of ["model.json", "facts.json", "timeline.jsonl"]) stamp(join54(paths.dir, f), f);
+    for (const f of ["model.json", "facts.json", "timeline.jsonl"]) stamp(join56(paths.dir, f), f);
     for (const d of AGENT_DIRS) {
-      const abs = join54(paths.dir, d);
+      const abs = join56(paths.dir, d);
       let names = [];
       try {
         names = readdirSync9(abs).sort();
       } catch {
         continue;
       }
-      for (const n of names) stamp(join54(abs, n), `${d}/${n}`);
+      for (const n of names) stamp(join56(abs, n), `${d}/${n}`);
     }
-    for (const f of ["graph.json", "manifest.json"]) stamp(join54(paths.index, f), `index/${f}`);
+    for (const f of ["graph.json", "manifest.json"]) stamp(join56(paths.index, f), `index/${f}`);
     return parts2.join("\n");
   };
   let signature = agentSignature();
@@ -45242,7 +45434,7 @@ data: ${JSON.stringify(data)}
     }
     for (const n of names) {
       try {
-        const st = statSync21(join54(chatDir, n));
+        const st = statSync22(join56(chatDir, n));
         parts2.push(`${n}:${st.size}:${st.mtimeMs}`);
       } catch {
       }
@@ -45304,18 +45496,18 @@ data: ${JSON.stringify(data)}
       const name2 = file.split(/[\\/]/).pop();
       if (IGNORED_VIEW_FILES.has(name2) || name2.endsWith(".tmp")) return;
       if (AGENT_DIRS.includes(name2)) {
-        const sub = join54(paths.dir, name2);
-        if (existsSync29(sub)) watchDir(sub, false, onViewDirEvent);
+        const sub = join56(paths.dir, name2);
+        if (existsSync32(sub)) watchDir(sub, false, onViewDirEvent);
       }
       if (name2 === CHAT_DIR) {
-        if (existsSync29(chatDir)) watchDir(chatDir, false, onChatDirEvent);
+        if (existsSync32(chatDir)) watchDir(chatDir, false, onChatDirEvent);
         scheduleChats();
         return;
       }
       if (name2 === "view.json") {
         let disk;
         try {
-          disk = readFileSync36(paths.view, "utf8");
+          disk = readFileSync37(paths.view, "utf8");
         } catch {
           disk = void 0;
         }
@@ -45329,8 +45521,8 @@ data: ${JSON.stringify(data)}
     scheduleChats();
   }
   if (!watchDir(paths.dir, false, onViewDirEvent)) warn(`cannot watch ${paths.dir}: live updates are off`);
-  if (existsSync29(chatDir)) watchDir(chatDir, false, onChatDirEvent);
-  for (const d of AGENT_DIRS) if (existsSync29(join54(paths.dir, d))) watchDir(join54(paths.dir, d), false, onViewDirEvent);
+  if (existsSync32(chatDir)) watchDir(chatDir, false, onChatDirEvent);
+  for (const d of AGENT_DIRS) if (existsSync32(join56(paths.dir, d))) watchDir(join56(paths.dir, d), false, onViewDirEvent);
   watchDir(paths.index, false, () => {
     scheduleRefresh();
     scheduleCheck();
@@ -45343,12 +45535,12 @@ data: ${JSON.stringify(data)}
   });
   if (!watchedRecursively) {
     const dirs = /* @__PURE__ */ new Set([repo]);
-    for (const f of state.loaded.inputs.graph.files) dirs.add(dirname18(join54(repo, f.rel)));
+    for (const f of state.loaded.inputs.graph.files) dirs.add(dirname19(join56(repo, f.rel)));
     if (dirs.size <= WATCH_DIRS_MAX) {
       for (const d of [...dirs].sort())
         watchDir(d, false, (file) => {
           if (file === null) return scheduleCheck();
-          const rel2 = relative16(repo, join54(d, file)).split(sep11).join("/");
+          const rel2 = relative17(repo, join56(d, file)).split(sep11).join("/");
           if (isSource(rel2)) scheduleCheck();
         });
     } else {
@@ -45358,8 +45550,8 @@ data: ${JSON.stringify(data)}
   }
   let symCache;
   const symbolGraph = () => {
-    const graphFile = join54(paths.index, "graph.json");
-    const key = existsSync29(graphFile) ? String(statSync21(graphFile).mtimeMs) : "none";
+    const graphFile = join56(paths.index, "graph.json");
+    const key = existsSync32(graphFile) ? String(statSync22(graphFile).mtimeMs) : "none";
     if (symCache?.key === key) return symCache.graph;
     const scan2 = loadManifest(paths.index)?.scan;
     const s = codeindex_engine_exports.scanRepo(repo, {
@@ -45814,8 +46006,8 @@ function formatBuildSummary(r) {
 }
 
 // src/status.ts
-import { existsSync as existsSync30 } from "fs";
-import { resolve as resolve32 } from "path";
+import { existsSync as existsSync33 } from "fs";
+import { resolve as resolve33 } from "path";
 var build = (s) => `run \`ultraview build --repo ${s.paths.repo}\``;
 var noIndex = (s) => s.index.exists ? void 0 : { situation: "no-index", reasons: ["no ultraindex index at .ultraindex/"], worklist: [build(s)] };
 var indexStale = (s) => {
@@ -45823,6 +46015,7 @@ var indexStale = (s) => {
   if (s.index.errors.length) reasons.push(...s.index.errors);
   if (s.index.stale) reasons.push(`index is stale: ${s.index.changed} changed, ${s.index.added} added, ${s.index.removed} removed file(s)`);
   if (!s.facts.exists) reasons.push("no .ultraview/facts.json yet");
+  else if (s.facts.error) reasons.push(`.ultraview/facts.json is ${s.facts.error}`);
   return reasons.length ? { situation: "index-stale", reasons, worklist: [build(s)] } : void 0;
 };
 var noModel = (s) => s.model.exists ? void 0 : {
@@ -45875,16 +46068,20 @@ function indexState(paths) {
     errors: check.errors
   };
 }
+function factsState(repo, paths) {
+  const read = readFacts(repo);
+  return { exists: existsSync33(paths.facts), ..."error" in read && existsSync33(paths.facts) ? { error: read.error } : {} };
+}
 function readStatus(repoArg, probes = PROBES) {
-  const repo = resolve32(repoArg);
-  if (!existsSync30(repo)) throw new Error(`repo not found: ${repo}`);
+  const repo = resolve33(repoArg);
+  if (!existsSync33(repo)) throw new Error(`repo not found: ${repo}`);
   const paths = viewPaths(repo);
   let report;
   const inputs = {
     paths,
     index: indexState(paths),
-    facts: { exists: existsSync30(paths.facts) },
-    model: { exists: existsSync30(paths.model) },
+    facts: factsState(repo, paths),
+    model: { exists: existsSync33(paths.model) },
     check: () => report ??= checkMap(repo)
   };
   let hit = { situation: "ready", reasons: ["index fresh, model checks clean, nothing stale"], worklist: [] };
@@ -45973,7 +46170,9 @@ Commands:
   lens list          Saved lenses: id, question, node count, stale flag.
   lens save <file>   Validate a lens (one saved question and its cited
                      answer), stamp the hashes of the files it cites, write
-                     .ultraview/lenses/<id>.json.
+                     .ultraview/lenses/<id>.json. Saving over an answer already
+                     there needs what \`check\` asks (node ids resolve, every
+                     sentence cited): refused, the saved one is kept.
   lens save <file> --thread <id>
                      Validate one turn the same way (plus node ids, every
                      sentence cited, lang, mode, 3 follow-ups) and append it
@@ -46000,8 +46199,9 @@ Commands:
                      changed / removed / impacted (blast radius), with
                      per-module risk and imports broken by a removal. Against
                      --base <ref> (default: origin/HEAD, origin/main, main\u2026),
-                     --staged (staged vs HEAD) or --worktree (staged, unstaged
-                     and untracked vs HEAD). Rebuilds the map first when it is
+                     --staged (staged vs HEAD, as staged: later edits are left
+                     out) or --worktree (staged, unstaged and untracked vs
+                     HEAD). Rebuilds the map first when it is
                      stale. --record writes .ultraview/changes/<id>.json and
                      appends a timeline entry; --markdown prints a PR summary
                      with a Mermaid diagram of the impacted modules.
@@ -46009,10 +46209,12 @@ Commands:
                      --title, --summary (every sentence cites [path:line]),
                      optional --request, --source, and items as repeated
                      --ref <node-id> [--change new|changed|removed] [--note \u2026]
-                     or --items '<json array>'. Refused when invalid.
+                     or --items '<json array>'. Refused when invalid, or when
+                     there is no index to check its citations against (build).
   hook install       Opt-in: add a Claude Code Stop hook to
-                     <repo>/.claude/settings.local.json (personal, not
-                     committed) that records every agent turn (diff --worktree
+                     <repo>/.claude/settings.local.json (personal: ignored by
+                     git, through .git/info/exclude when no rule does it yet)
+                     that records every agent turn (diff --worktree
                      --record, silent, never fails the turn). --shared writes
                      the committed .claude/settings.json instead (warns: the
                      command holds this machine's absolute path). Other keys
@@ -46112,7 +46314,8 @@ Options:
   -v, --version  Show the version
 
 Exit codes: 0 ok, 1 failure (check failed, save / record / timeline entry
-refused), 2 usage error or unknown node id. diff --hook always exits 0.
+refused), 2 usage error, unknown node id or an option the command does not take
+(nothing is read or written). diff --hook always exits 0.
 `;
 var COMMANDS = [
   "build",
@@ -46198,6 +46401,38 @@ var ARITY = {
   explain: { min: 1, max: 1, usage: "explain <node-id> [--mode business|dev] [--lang <xx>]" },
   chat: { min: 1, max: 3, usage: "chat new [--title <t>] | chat list | chat show <id> | chat promote <id> <turn> [--lens-id <slug>]" }
 };
+var COMMAND_FLAGS2 = {
+  build: ["no-ast"],
+  status: [],
+  check: ["strict"],
+  dossier: ["budget"],
+  show: [],
+  explain: ["mode", "lang"],
+  "lens new": ["budget", "id", "terms", "thread", "context"],
+  "lens list": [],
+  "lens save": ["force", "thread"],
+  "flow save": ["force"],
+  "chat new": ["title"],
+  "chat list": [],
+  "chat show": [],
+  "chat promote": ["lens-id", "force"],
+  render: ["out", "open"],
+  diff: ["base", "staged", "worktree", "depth", "record", "source", "title", "summary", "request", "markdown", "quiet", "hook", "no-ast"],
+  "timeline add": ["title", "summary", "request", "source", "ref", "change", "note", "items"],
+  "hook install": ["agent", "dry-run", "shared"],
+  "hook uninstall": ["agent", "dry-run"],
+  insights: [],
+  export: ["mermaid", "svg", "md", "level", "lens", "flow", "out"],
+  serve: ["port", "host", "ask", "ask-model", "open"]
+};
+function unsupportedFlag(p) {
+  const command = p.command;
+  const name2 = COMMAND_FLAGS2[command] ? command : `${command} ${p.positional[0]}`;
+  const allowed = COMMAND_FLAGS2[name2];
+  if (!allowed) return void 0;
+  const bad = [...Object.keys(p.values), ...p.bools].find((f) => f !== "repo" && f !== "json" && !allowed.includes(f));
+  return bad === void 0 ? void 0 : `${name2} does not take --${bad} (it takes ${[...allowed, "repo", "json"].map((f) => `--${f}`).join(", ")}): nothing was done`;
+}
 var processIo = {
   out: (s) => process.stdout.write(s),
   err: (s) => process.stderr.write(s)
@@ -46330,7 +46565,7 @@ async function cmdDossier(p, io) {
       return EXIT_USAGE;
     }
   }
-  const repo = resolve33(p.values.repo ?? ".");
+  const repo = resolve34(p.values.repo ?? ".");
   const live = liveView(repo);
   const text2 = renderNodeDossier(live, repo, id, { budget });
   if (text2 === void 0) return unknownId(p, io, id, similarIds(live.view, id));
@@ -46346,7 +46581,7 @@ async function cmdSave(p, io, what) {
   }
   let text2;
   try {
-    text2 = readFileSync37(resolve33(file), "utf8");
+    text2 = readFileSync38(resolve34(file), "utf8");
   } catch (e) {
     io.err(`ultraview: cannot read ${file}: ${e.message}
 `);
@@ -46377,7 +46612,7 @@ async function cmdRender(p, io) {
   if (p.bools.has("json")) io.out(json({ ...r, ...opened !== void 0 ? { opened } : {} }));
   else {
     const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
-    const shown = relative17(process.cwd(), r.out);
+    const shown = relative18(process.cwd(), r.out);
     io.out(`rendered   ${shown && !shown.startsWith("..") ? shown : r.out} (${kb(r.bytes)}: view ${kb(r.viewBytes)} + viewer ${kb(r.viewerBytes)})
 `);
     if (r.stale) io.out("note       the index is stale: source files changed since the last build; run `ultraview build` to map them\n");
@@ -46421,8 +46656,8 @@ async function runDiff(p, io, repo, hook) {
   const opts = { base: p.values.base, staged, worktree, depth, ast: !p.bools.has("no-ast") };
   const git = readGitDiff(repo, opts);
   if (record3) {
-    const last = latestChange(repo);
-    const skipped = !git.diff.files.length ? "nothing changed" : last?.fingerprint === git.fingerprint ? `already recorded as ${last.id}` : void 0;
+    const last = recordedAs(repo, git.fingerprint);
+    const skipped = !git.diff.files.length ? "nothing changed" : last?.complete ? `already recorded as ${last.id}` : void 0;
     if (skipped) {
       if (asJson) io.out(json({ recorded: false, reason: skipped }));
       else if (!quiet) io.out(`diff       ${skipped}: nothing recorded
@@ -46456,7 +46691,7 @@ ${problemLines(recorded.errors)}
   return EXIT_OK;
 }
 async function cmdDiff(p, io) {
-  const repo = resolve33(p.values.repo ?? ".");
+  const repo = resolve34(p.values.repo ?? ".");
   if (!p.bools.has("hook")) return runDiff(p, io, repo, false);
   const pull = process.env.CODEINDEX_NO_GRAMMARS_PULL;
   process.env.CODEINDEX_NO_GRAMMARS_PULL = "1";
@@ -46474,7 +46709,7 @@ async function cmdDiff(p, io) {
   if (errs.length) {
     try {
       const log = viewPaths(repo).hookLog;
-      if (!existsSync31(viewPaths(repo).dir)) mkdirSync12(viewPaths(repo).dir, { recursive: true });
+      ensureViewGitignore(repo);
       appendFileSync2(log, errs.map((e) => `${(/* @__PURE__ */ new Date()).toISOString()} ${e.replace(/^ultraview: /, "")}`).join(""));
     } catch {
     }
@@ -46508,7 +46743,7 @@ ${problemLines(r.errors)}
 function scriptPath() {
   const self = fileURLToPath5(import.meta.url);
   try {
-    return realpathSync8(self);
+    return realpathSync11(self);
   } catch {
     return self;
   }
@@ -46527,7 +46762,8 @@ async function cmdHook(p, io) {
     io.out(
       `hook       ${r.dryRun ? "(dry run) would be " : ""}${verb}: ${r.files.length ? r.files.join(", ") : r.file}${r.command ? `
 command    ${r.command}` : ""}
-${r.dryRun && r.diff ? r.diff : ""}`
+${r.excluded ? `private    ${r.file} ${r.dryRun ? "would be " : ""}added to ${r.excluded} (this clone only), so git never offers to commit it
+` : ""}${r.dryRun && r.diff ? r.diff : ""}`
     );
   }
   if (r.warning) io.err(`ultraview: warning: ${r.warning}
@@ -46561,7 +46797,7 @@ async function cmdExport(p, io) {
   const content = format === "md" ? exportBrief(view) : format === "svg" ? exportSvg(view, opts) : exportMermaid(view, opts);
   if (p.values.out !== void 0) {
     writeFileAtomic(p.values.out, content);
-    io.out(p.bools.has("json") ? json({ format, file: resolve33(p.values.out) }) : `wrote      ${p.values.out}
+    io.out(p.bools.has("json") ? json({ format, file: resolve34(p.values.out) }) : `wrote      ${p.values.out}
 `);
   } else io.out(p.bools.has("json") ? json({ format, content }) : content);
   return EXIT_OK;
@@ -46633,7 +46869,7 @@ async function cmdLens(p, io) {
 async function cmdSaveTurn(p, io, file, thread) {
   let text2;
   try {
-    text2 = readFileSync37(resolve33(file), "utf8");
+    text2 = readFileSync38(resolve34(file), "utf8");
   } catch (e) {
     io.err(`ultraview: cannot read ${file}: ${e.message}
 `);
@@ -46798,6 +47034,8 @@ async function main(argv, io = processIo) {
 `);
     return EXIT_USAGE;
   }
+  const unsupported = unsupportedFlag(p);
+  if (unsupported) return usage(io, unsupported);
   try {
     switch (p.command) {
       case "build":
@@ -46843,7 +47081,7 @@ async function main(argv, io = processIo) {
 }
 function startedAsProgram() {
   try {
-    return !!process.argv[1] && pathToFileURL4(realpathSync8(process.argv[1])).href === import.meta.url;
+    return !!process.argv[1] && pathToFileURL4(realpathSync11(process.argv[1])).href === import.meta.url;
   } catch {
     return false;
   }
@@ -46869,6 +47107,7 @@ if (startedAsProgram()) {
 export {
   BOOL_FLAGS,
   COMMANDS,
+  COMMAND_FLAGS2 as COMMAND_FLAGS,
   EXIT_FAILURE,
   EXIT_OK,
   EXIT_USAGE,

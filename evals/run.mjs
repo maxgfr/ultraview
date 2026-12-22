@@ -30,7 +30,8 @@
 //            context >= CHAT_CONTEXT_MIN.
 //
 // Usage: node evals/run.mjs [--case <id>] [--verbose]. Writes nothing in the
-// repository; exits 1 when any assertion fails.
+// repository; exits 1 when any assertion fails or nothing was asserted, 2 for
+// an unknown case (a case of cases/ or a scenario of chats/) or option.
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -42,8 +43,29 @@ const bundle = join(root, "scripts", "ultraview.mjs");
 const casesDir = join(root, "evals", "cases");
 const chatsDir = join(root, "evals", "chats");
 const args = process.argv.slice(2);
-const only = args.includes("--case") ? args[args.indexOf("--case") + 1] : undefined;
-const verbose = args.includes("--verbose");
+let only;
+let verbose = false;
+const usage = (message) => {
+  process.stderr.write(`evals: ${message}\n`);
+  process.exit(2);
+};
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === "--verbose") verbose = true;
+  else if (args[i] === "--case" && args[i + 1] && !args[i + 1].startsWith("--")) only = args[++i];
+  else usage(args[i] === "--case" ? "--case needs a case id" : `unknown argument: ${args[i]}`);
+}
+const allNames = readdirSync(casesDir)
+  .filter((n) => existsSync(join(casesDir, n, "case.json")))
+  .sort();
+const allChats = existsSync(chatsDir)
+  ? readdirSync(chatsDir)
+      .filter((n) => n.endsWith(".json"))
+      .sort()
+  : [];
+const names = allNames.filter((n) => only === undefined || n === only);
+const chatNames = allChats.filter((n) => only === undefined || n === `${only}.json`);
+if (!names.length && !chatNames.length)
+  usage(`no case ${only === undefined ? "at all" : `"${only}"`} (known: ${[...allNames, ...allChats.map((n) => n.slice(0, -5))].join(", ")})`);
 const env = { ...process.env, CODEINDEX_NO_GRAMMARS_PULL: "1" };
 process.env.CODEINDEX_NO_GRAMMARS_PULL = "1";
 /** Languages whose recall without terms is gated per case (the others need `--terms`). */
@@ -137,9 +159,6 @@ function gate(c, repo, file) {
   return { stage: messages.length ? "expect" : "pass", messages, value };
 }
 
-const names = readdirSync(casesDir)
-  .filter((n) => existsSync(join(casesDir, n, "case.json")) && (!only || n === only))
-  .sort();
 for (const name of names) {
   const dir = join(casesDir, name);
   const c = JSON.parse(readFileSync(join(dir, "case.json"), "utf8"));
@@ -181,6 +200,8 @@ for (const name of names) {
     }
     const bad = join(dir, "answer.bad.json");
     if (existsSync(bad)) {
+      // On its own: over the good answer just saved, `save` would already refuse it with `check`'s reasons.
+      for (const d of ["lenses", "flows"]) rmSync(join(repo, ".ultraview", d), { recursive: true, force: true });
       const b = gate(c, repo, bad);
       const missing = c.bad.reasons.filter((r) => !b.messages.some((m) => m.includes(r)));
       record(
@@ -196,11 +217,6 @@ for (const name of names) {
 
 // --- chat: multi-turn scenarios through `lens new --thread` ---------------------------
 const chatRows = [];
-const chatNames = existsSync(chatsDir)
-  ? readdirSync(chatsDir)
-      .filter((n) => n.endsWith(".json") && (!only || n === `${only}.json`))
-      .sort()
-  : [];
 const builtFixtures = new Map();
 try {
   for (const name of chatNames) {
@@ -322,4 +338,4 @@ if (english.total) {
 }
 const failed = results.filter((r) => !r.ok).length;
 process.stdout.write(`\n${results.length - failed}/${results.length} passed\n`);
-process.exit(failed ? 1 : 0);
+process.exit(failed || !results.length ? 1 : 0);
