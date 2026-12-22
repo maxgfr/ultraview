@@ -7,16 +7,17 @@
 // Never prints, never exits: the result comes back as a value and the CLI
 // decides what to say (src/cli.ts, src/summary.ts).
 
-import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { codeindex, type Graph, loadManifest, prepareGrammars, runBuild } from "./engine.js";
 import { type ExtractorFailure, type Facts, runExtractors } from "./extract/index.js";
+import { ensureViewGitignore } from "./ignore.js";
 import { insightsOf, repoHistory } from "./insights.js";
-import { stableJson } from "./json.js";
+import { stableJson, writeFileAtomic } from "./json.js";
 import { assembleView } from "./model/assemble.js";
 import { type FileProblem, loadViewInputs } from "./model/load.js";
 import type { ViewCoverage } from "./model/types.js";
-import { GENERATED_FILES, VIEW_DIR, viewPaths } from "./paths.js";
+import { VIEW_DIR, viewPaths } from "./paths.js";
 
 export interface MapBuildOptions {
   repo: string;
@@ -80,8 +81,6 @@ export const VIEW_SIZE_WARN_BYTES = 15 * 1024 * 1024;
 /** Our own files never enter the index: model edits must not make it stale. */
 const VIEW_EXCLUDE = `${VIEW_DIR}/**`;
 
-export const GITIGNORE_BODY = `# Written by \`ultraview build\`: regenerable files, never committed.\n${GENERATED_FILES.join("\n")}\n`;
-
 /** Top modules by PageRank (ties by slug), from the graph ultraindex just wrote. */
 export function topModules(graph: Graph, n = 10): ModuleRank[] {
   return [...graph.modules]
@@ -138,16 +137,15 @@ export async function buildMap(opts: MapBuildOptions): Promise<MapBuildResult> {
   const failures: ExtractorFailure[] = [];
   const facts = runExtractors(repo, files, readSource, { onError: (f) => failures.push(f) });
 
-  mkdirSync(paths.dir, { recursive: true });
-  writeFileSync(paths.facts, stableJson(facts));
-  writeFileSync(paths.gitignore, GITIGNORE_BODY);
+  ensureViewGitignore(repo);
+  writeFileAtomic(paths.facts, stableJson(facts));
 
   const history = repoHistory(repo);
   const insights = insightsOf(repo, { graph, history });
   const loaded = loadViewInputs(repo, { graph, facts, churn: history.churn, insights });
   const view = assembleView(loaded.inputs);
   const viewText = stableJson(view);
-  writeFileSync(paths.view, viewText);
+  writeFileAtomic(paths.view, viewText);
   const bytes = Buffer.byteLength(viewText);
 
   const ws = codeindex.detectWorkspaces(repo);

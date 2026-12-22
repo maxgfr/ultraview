@@ -154,8 +154,12 @@ suite on every push.
 | `timeline.jsonl`, `changes/` | `diff --record`, `timeline add` | yes: the history |
 | `facts.json`, `view.json`, `index.html`, `hook.log`, `ask.log`, `conversations/*.draft.json` | the CLI (drafts: the agent) | no (`.ultraview/.gitignore`) |
 
-Nothing committed holds a machine-local path. Outside `.ultraview/`, only
-`hook install` writes, when you ask: `.claude/settings.local.json`.
+Nothing committed holds a machine-local path. Every command that writes one of
+the private files (`build`, `serve --ask`, the hook) first brings the rules of
+`.ultraview/.gitignore` up to date; lines you added there stay. Outside
+`.ultraview/`, only `hook install` writes, when you ask:
+`.claude/settings.local.json`, and, when git does not ignore that file yet, a
+rule for it in this clone's `.git/info/exclude`.
 
 ## Handing it to agents
 

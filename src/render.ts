@@ -17,11 +17,12 @@
 // leaves it empty, its pages read them live.
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { embeddedConversations } from "./chat.js";
 import { indexExists } from "./engine.js";
+import { writeFileAtomic } from "./json.js";
 import { viewPaths } from "./paths.js";
 import { freshView, indexStaleness, writeView } from "./refresh.js";
 
@@ -101,10 +102,7 @@ export function renderMap(opts: RenderOptions): RenderResult {
   const chats = embeddedConversations(repo);
   const html = renderHtml(template, view, { root: repo }, chats);
   const out = resolve(opts.out ?? paths.html);
-  mkdirSync(dirname(out), { recursive: true });
-  const tmp = `${out}.${process.pid}.tmp`;
-  writeFileSync(tmp, html);
-  renameSync(tmp, out);
+  writeFileAtomic(out, html);
   return {
     repo,
     out,

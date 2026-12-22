@@ -2,7 +2,7 @@
 // (docs/design.md §7). Situations, in routing order — the first that holds wins:
 //
 //   no-index          no ultraindex index yet                → build
-//   index-stale       sources changed since the index, or facts.json missing → build
+//   index-stale       sources changed since the index, or facts.json missing or corrupt → build
 //   no-model          .ultraview/model.json absent          → write the model
 //   model-incomplete  `check` fails: schema, ids, citations or coverage → fix the model
 //   stale-views       `check` passes but warns: lenses / conversation turns / flows / prose went stale → re-ask
@@ -18,6 +18,7 @@ import { resolve } from "node:path";
 import { unrecordedChanges } from "./changes.js";
 import { type CheckReport, checkMap, formatIssue } from "./check.js";
 import { indexExists, runCheck } from "./engine.js";
+import { readFacts } from "./model/load.js";
 import { viewPaths, type ViewPaths } from "./paths.js";
 
 export const SITUATIONS = ["no-index", "index-stale", "no-model", "model-incomplete", "stale-views", "ready"] as const;
@@ -40,7 +41,7 @@ export interface StatusReport {
   /** What to do next, in order. */
   worklist: string[];
   index: IndexState;
-  facts: { exists: boolean };
+  facts: { exists: boolean; error?: string };
   model: { exists: boolean };
   /** The check gate's verdict, when status ran it: counts, coverage, and what went stale (lenses, conversation turns, flows, prose). */
   check?: { ok: boolean; errors: number; warnings: number; coverage: CheckReport["coverage"]; stale: CheckReport["stale"] };
@@ -52,7 +53,7 @@ export interface StatusReport {
 export interface StatusInputs {
   paths: ViewPaths;
   index: IndexState;
-  facts: { exists: boolean };
+  facts: { exists: boolean; error?: string };
   model: { exists: boolean };
   /** The check gate's report, computed on first use (only once the index is fresh and a model exists). */
   check: () => CheckReport;
@@ -75,6 +76,7 @@ const indexStale: Probe = (s) => {
   if (s.index.errors.length) reasons.push(...s.index.errors);
   if (s.index.stale) reasons.push(`index is stale: ${s.index.changed} changed, ${s.index.added} added, ${s.index.removed} removed file(s)`);
   if (!s.facts.exists) reasons.push("no .ultraview/facts.json yet");
+  else if (s.facts.error) reasons.push(`.ultraview/facts.json is ${s.facts.error}`);
   return reasons.length ? { situation: "index-stale", reasons, worklist: [build(s)] } : undefined;
 };
 
@@ -143,6 +145,11 @@ function indexState(paths: ViewPaths): IndexState {
   };
 }
 
+function factsState(repo: string, paths: ViewPaths): StatusReport["facts"] {
+  const read = readFacts(repo);
+  return { exists: existsSync(paths.facts), ...("error" in read && existsSync(paths.facts) ? { error: read.error } : {}) };
+}
+
 export function readStatus(repoArg: string, probes: readonly Probe[] = PROBES): StatusReport {
   const repo = resolve(repoArg);
   if (!existsSync(repo)) throw new Error(`repo not found: ${repo}`);
@@ -151,7 +158,7 @@ export function readStatus(repoArg: string, probes: readonly Probe[] = PROBES): 
   const inputs: StatusInputs = {
     paths,
     index: indexState(paths),
-    facts: { exists: existsSync(paths.facts) },
+    facts: factsState(repo, paths),
     model: { exists: existsSync(paths.model) },
     check: () => (report ??= checkMap(repo)),
   };

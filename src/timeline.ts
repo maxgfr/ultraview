@@ -3,7 +3,7 @@
 // when it fails; the file is never rewritten. `timeline add` writes a narrated
 // entry (agent task, PR, manual note); `diff --record` writes one per change set.
 
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readSync, statSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readSync, rmSync, statSync, truncateSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileLineTable, type Graph, loadGraph } from "./engine.js";
 import { proseProblems } from "./gates.js";
@@ -14,9 +14,14 @@ import type { ChangeKind, TimelineEntry, TimelineItem, TimelineSource } from "./
 import { type Problem, parseJson, validateTimelineEntry } from "./model/validate.js";
 import { viewPaths } from "./paths.js";
 
-/** Cited-prose problems of `text`: dead citations (against the index's line table, when there is one) and uncited sentences. */
+/**
+ * Cited-prose problems of `text`: dead citations (against the index's line
+ * table) and uncited sentences. Without an index nothing proves a citation, and
+ * a timeline line is never rewritten: that is a problem too.
+ */
 export function summaryProblems(text: string, graph: Graph | undefined, path = "summary"): Problem[] {
-  return proseProblems(path, text, graph && fileLineTable(graph));
+  if (!graph) return [{ path, message: "no ultraindex index to verify its citations against: run `ultraview build` first" }];
+  return proseProblems(path, text, fileLineTable(graph));
 }
 
 function endsWithNewline(abs: string): boolean {
@@ -43,7 +48,19 @@ export function appendTimeline(repo: string, entry: TimelineEntry): Problem[] {
   const abs = viewPaths(resolve(repo)).timeline;
   mkdirSync(dirname(abs), { recursive: true });
   const lead = existsSync(abs) && !endsWithNewline(abs) ? "\n" : "";
-  appendFileSync(abs, lead + stableLine(entry));
+  const size = existsSync(abs) ? statSync(abs).size : undefined;
+  try {
+    appendFileSync(abs, lead + stableLine(entry));
+  } catch (e) {
+    // Half a line (a full disk) would break the next one: back to what it was.
+    try {
+      if (size !== undefined) truncateSync(abs, size);
+      else rmSync(abs, { force: true });
+    } catch {
+      // the append's own error is the one to report
+    }
+    throw e;
+  }
   return [];
 }
 

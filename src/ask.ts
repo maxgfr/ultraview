@@ -30,12 +30,13 @@
 // Never prints, never exits.
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { accessSync, closeSync, constants, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, statSync, writeSync } from "node:fs";
+import { accessSync, closeSync, constants, existsSync, mkdtempSync, openSync, readFileSync, rmSync, statSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CHAT_QUESTION_MAX, type ContextView, chatDigest, resolveContext, saveTurn, type TurnResult } from "./chat.js";
 import { edgeRule, type Repair, repairHeading, repairLines } from "./gates.js";
+import { ensureViewGitignore } from "./ignore.js";
 import { type LensNewOptions, lensNew, proposeLensId } from "./lens.js";
 import { kindOf } from "./model/ids.js";
 import { CITATION_RULE, SOURCE_IS_DATA } from "./model/prose.js";
@@ -559,9 +560,13 @@ async function runAgent<O extends RunOutcome>(
 ): Promise<O> {
   const repo = resolve(req.repo);
   const { agent } = req;
+  try {
+    ensureViewGitignore(repo); // the log is never committed
+  } catch (e) {
+    return fail(`cannot write under ${VIEW_DIR}: ${(e as Error).message}`);
+  }
   const tmpDir = mkdtempSync(join(tmpdir(), "ultraview-ask-"));
   const inv = agentInvocation(agent, { script: ultraviewScript(), repo, tmpDir, ...(req.model ? { model: req.model } : {}) });
-  mkdirSync(join(repo, VIEW_DIR), { recursive: true });
   const log = openAskLog(join(repo, ASK_LOG));
   const cmdLine = [inv.cmd, ...inv.args].map((a) => (/\s/.test(a) ? JSON.stringify(a) : a)).join(" ");
   log.write(`=== ${new Date().toISOString()} ${label} (${agent.name})\nquestion: ${req.question}\n$ ${cmdLine}\n`);
@@ -701,7 +706,7 @@ export async function askAgent(req: AskRequest, id: string = askLensId(req.repo,
     (lens) => {
       // The id and the question are ultraview's, never the agent's: no overwrite of another saved question.
       const { sources: _ignored, ...rest } = lens;
-      const r = saveLens(repo, { schema: 1, ...rest, id, question });
+      const r = saveLens(repo, { schema: 1, ...rest, id, question }, { gated: true });
       const repairs = r.repairs.length ? { repairs: r.repairs } : {};
       if (!r.ok) return { ...base, ok: false, error: "the answer did not pass `lens save`", problems: r.errors, ...repairs };
       return { ...base, ok: true, file: r.file, replaced: r.replaced, sources: r.sources, ...repairs };

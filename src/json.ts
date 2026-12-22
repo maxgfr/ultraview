@@ -1,4 +1,4 @@
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 // Byte-stable JSON for every generated file: object keys sorted recursively,
@@ -28,11 +28,25 @@ export function stableLine(value: unknown): string {
   return `${JSON.stringify(sortValue(value))}\n`;
 }
 
-/** Write via a temp file + rename, so a reader never sees half a file. */
+/**
+ * Write via a temp file + rename, so a reader never sees half a file and a
+ * failed write leaves the previous one. An existing file keeps its permissions
+ * (a private 0600 file is never readable by others, not even for a moment) and,
+ * when it is a symbolic link, stays one: the file it points to is replaced.
+ */
 export function writeFileAtomic(path: string, text: string): void {
-  const abs = resolve(path);
+  const link = resolve(path);
+  const abs = existsSync(link) ? realpathSync(link) : link;
   mkdirSync(dirname(abs), { recursive: true });
-  const tmp = `${abs}.tmp-${process.pid}`;
-  writeFileSync(tmp, text);
-  renameSync(tmp, abs);
+  const mode = existsSync(abs) ? statSync(abs).mode & 0o777 : undefined;
+  const tmp = `${abs}.${process.pid}.tmp`;
+  try {
+    rmSync(tmp, { force: true });
+    writeFileSync(tmp, text, { flag: "wx", ...(mode !== undefined ? { mode } : {}) });
+    if (mode !== undefined) chmodSync(tmp, mode);
+    renameSync(tmp, abs);
+  } catch (e) {
+    rmSync(tmp, { force: true });
+    throw e;
+  }
 }

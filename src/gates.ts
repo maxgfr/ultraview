@@ -120,6 +120,20 @@ export function answerProblems(
   return out;
 }
 
+/** The gates a saved flow passes beyond `flow save`: its trigger and step nodes resolve, every step note is cited prose. */
+export function flowProblems(f: { trigger?: string; steps: { node: string; note: string }[] }, ids: ReadonlySet<string>, lineTable?: LineTable): Problem[] {
+  const out: Problem[] = [];
+  const resolveId = (path: string, id: string | undefined) => {
+    if (id !== undefined && !ids.has(id)) out.push({ path, message: unknownNode(id) });
+  };
+  resolveId("trigger", f.trigger);
+  f.steps.forEach((s, i) => {
+    resolveId(`steps[${i}].node`, s.node);
+    out.push(...proseProblems(`steps[${i}].note`, s.note, lineTable));
+  });
+  return out;
+}
+
 /**
  * One change made before the gates: a value rewritten (`to`: a node id given
  * its prefix, an edge kind given its canonical name), or a key or a whole edge

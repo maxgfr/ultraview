@@ -6,6 +6,9 @@
 // `sources` is never trusted from the input: it is recomputed on every save.
 // Saving a DIFFERENT question (lens) or title (flow) under an existing id is
 // refused unless `force` — an id is a deep link (`#lens=<id>`) someone may hold.
+// A save that would REPLACE a file, or that no one reads before it lands (the
+// Ask bridge: `gated`), first passes the gates `check` applies: a saved answer
+// is never lost to one `check` refuses.
 //
 // Before a lens's gates, the node ids it names are repaired and its edges
 // cleaned up (src/gates.ts `repairAnswer`: `src-diff` → `mod:src-diff` when
@@ -14,11 +17,11 @@
 // in the result's `repairs`. A lens and a conversation turn (`prepareLens`)
 // share this one place.
 
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { join, relative, resolve, sep } from "node:path";
 import { fileLineTable, loadGraph, parseCitations } from "./engine.js";
-import { deadCitations, type Repair, repairAnswer } from "./gates.js";
-import { stableJson } from "./json.js";
+import { answerProblems, deadCitations, flowProblems, type Repair, repairAnswer } from "./gates.js";
+import { stableJson, writeFileAtomic } from "./json.js";
 import { FLOWS_DIR, fileSha256, LENSES_DIR } from "./model/load.js";
 import type { Flow, Lens, SourceHashes } from "./model/types.js";
 import { type Problem, parseJson, validateFlow, validateLens } from "./model/validate.js";
@@ -28,6 +31,8 @@ import { liveView } from "./show.js";
 export interface SaveOptions {
   /** Overwrite a different question / title saved under the same id. */
   force?: boolean;
+  /** Pass `check`'s gates (node ids resolve, every sentence cites) even when nothing is replaced. */
+  gated?: boolean;
 }
 
 export interface SaveResult {
@@ -54,6 +59,8 @@ interface Kind<T> {
   /** What makes two saves "the same view" (lens question, flow title). */
   identity: (item: T) => string;
   noun: string;
+  /** What `check` refuses in it, beyond the gates of a save. */
+  problems: (item: T, ids: ReadonlySet<string>, lineTable: ReturnType<typeof fileLineTable>) => Problem[];
   /** Repair the node ids and edges it names before the gates (a lens). */
   repair: boolean;
 }
@@ -64,6 +71,7 @@ const LENS: Kind<Lens> = {
   prose: (l) => [{ path: "answer", text: l.answer }],
   identity: (l) => l.question,
   noun: "question",
+  problems: answerProblems,
   repair: true,
 };
 
@@ -73,6 +81,7 @@ const FLOW: Kind<Flow> = {
   prose: (f) => f.steps.map((s, i) => ({ path: `steps[${i}].note`, text: s.note })),
   identity: (f) => f.title,
   noun: "title",
+  problems: flowProblems,
   repair: false,
 };
 
@@ -178,9 +187,14 @@ function save<T extends { id: string; sources?: SourceHashes }>(kind: Kind<T>, r
     }
     replaced = true;
   }
+  if (replaced || opts.gated) {
+    const graph = loadGraph(viewPaths(repo).index);
+    if (!graph) return fail([{ path: "", message: "no ultraindex index to check it against: run `ultraview build` first" }], { file, id: item.id });
+    const problems = kind.problems(item, new Set(liveView(repo).byId.keys()), fileLineTable(graph));
+    if (problems.length) return fail(problems, { file, id: item.id });
+  }
 
-  mkdirSync(dirname(abs), { recursive: true });
-  writeFileSync(abs, stableJson({ ...item, sources }));
+  writeFileAtomic(abs, stableJson({ ...item, sources }));
   return { ok: true, file, id: item.id, sources, replaced, repairs, errors: [] };
 }
 

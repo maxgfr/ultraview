@@ -21,11 +21,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { checkCitations, fileLineTable, indexExists, runCheck } from "./engine.js";
+import { emptyFacts } from "./extract/index.js";
 import { assembleWithNotes } from "./model/assemble.js";
-import { FLOWS_DIR, LENSES_DIR, loadViewInputs, MODEL_FILE, TIMELINE_FILE } from "./model/load.js";
+import { CHANGES_DIR, changeIds, FACTS_FILE, FLOWS_DIR, LENSES_DIR, loadViewInputs, MODEL_FILE, readChange, readFacts, TIMELINE_FILE } from "./model/load.js";
 import type { ViewCoverage, ViewStale } from "./model/types.js";
 import { conversationFile, loadConversations, staleTurns } from "./chat.js";
-import { answerProblems, proseProblems, unknownNode, weakCitations } from "./gates.js";
+import { answerProblems, flowProblems, proseProblems, unknownNode, weakCitations } from "./gates.js";
 import { viewPaths } from "./paths.js";
 
 /** Share of code files the systems must hold. Fixed on purpose: a map is only as good as its coverage. */
@@ -102,10 +103,12 @@ export function checkMap(repoArg: string, opts: CheckMapOptions = {}): CheckRepo
       message: `index is stale (${idx.changed.length} changed, ${idx.added.length} added, ${idx.removed.length} removed): run \`ultraview build\`, then check again`,
     });
   }
-  if (!existsSync(paths.facts)) errors.push({ file: ".ultraview/facts.json", path: "", message: "missing: run `ultraview build`" });
+  const facts = readFacts(repo);
+  if ("error" in facts) errors.push({ file: FACTS_FILE, path: "", message: facts.error });
   if (!existsSync(paths.model)) errors.push({ file: MODEL_FILE, path: "", message: "missing: write it (systems first, then capabilities)" });
 
-  const loaded = loadViewInputs(repo);
+  // Without facts the other gates still run: the error above fails the check.
+  const loaded = loadViewInputs(repo, { facts: "facts" in facts ? facts.facts : emptyFacts() });
   errors.push(...loaded.problems);
   const assembled = assembleWithNotes(loaded.inputs);
   view = assembled.view;
@@ -177,10 +180,9 @@ export function checkMap(repoArg: string, opts: CheckMapOptions = {}): CheckRepo
 
   for (const f of flows) {
     const file = `${FLOWS_DIR}/${f.id}.json`;
-    resolveId(file, "trigger", f.trigger);
+    for (const p of flowProblems(f, ids, lineTable)) errors.push({ file, ...p });
     f.steps.forEach((s, i) => {
-      resolveId(file, `steps[${i}].node`, s.node);
-      prose(file, `steps[${i}].note`, s.note);
+      weak(file, `steps[${i}].note`, s.note);
     });
     if (!f.sources) warnings.push({ file, path: "sources", message: "not stamped: save it with `ultraview flow save`" });
   }
@@ -190,6 +192,9 @@ export function checkMap(repoArg: string, opts: CheckMapOptions = {}): CheckRepo
     weak(file, "answer", l.answer);
     if (!l.sources) warnings.push({ file, path: "sources", message: "not stamped: save it with `ultraview lens save`" });
   }
+  for (const id of changeIds(repo))
+    if (!readChange(repo, id))
+      warnings.push({ file: `${CHANGES_DIR}/${id}.json`, path: "", message: "not a change set this version can read: the map and the history leave it out" });
   const chats = loadConversations(repo);
   errors.push(...chats.problems);
   for (const c of chats.conversations) {

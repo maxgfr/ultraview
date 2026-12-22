@@ -53,7 +53,8 @@ result.
   conversation turn, a timeline line or a recorded change set. Re-ask a stale lens under its own
   id; a mistaken timeline entry gets a correcting entry.
 - **I4 Nothing outside `.ultraview/`.** The one exception is `hook install`,
-  run only when the user asks: it writes `.claude/settings.local.json`
+  run only when the user asks: it writes `.claude/settings.local.json` and, if
+  git does not ignore that file, a rule in `.git/info/exclude`
   (`--shared`: the committed `.claude/settings.json`). Never commit
   `.ultraview/index.html`, `facts.json` or `view.json`.
 - **I5 Plain words.** Labels say what a thing is for ("Main server",
@@ -212,7 +213,7 @@ Details: [writing](references/writing.md).
 - `explain <node-id> [--mode business|dev] [--lang <xx>]` — an instant, cited answer about one node from proven facts only (no agent); `escalate: true` means the facts are thin.
 - `dossier <node-id> [--budget <n>]` — the evidence to write about one node.
 - `lens new "<question>" [--terms "<English keywords>"] [--id <slug>] [--budget <n>]` — the evidence pack for a question; `--terms` whenever it is not in English.
-- `lens save <file> [--force]` / `flow save <file> [--force]` — validate, stamp `sources`, store.
+- `lens save <file> [--force]` / `flow save <file> [--force]` — validate, stamp `sources`, store; replacing a saved one also takes what `check` asks.
 - `lens list` — saved questions, with their stale flag.
 - `chat new [--title <t>]` / `chat list` / `chat show <id>` — conversations; `lens new "<q>" --thread <id> [--context '<json>']` and `lens save <draft> --thread <id>` add a turn.
 - `chat promote <id> <turn> [--lens-id <slug>] [--force]` — one turn as a lens.
@@ -226,7 +227,8 @@ Details: [writing](references/writing.md).
 - `export --mermaid|--svg|--md [--level cap|sys|mod] [--lens <id>] [--flow <id>] [--out <file>]`.
 
 `ultraview --help` is the full surface. Exit codes: 0 ok, 1 a failed gate or a
-refused write, 2 usage error or unknown node id.
+refused write, 2 usage error, unknown node id or an option the command does not
+take.
 
 ## Will not
 

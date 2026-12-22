@@ -41,6 +41,7 @@ export interface LoadOverrides {
   insights?: Insight[];
 }
 
+export const FACTS_FILE = `${VIEW_DIR}/facts.json`;
 export const MODEL_FILE = `${VIEW_DIR}/model.json`;
 export const FLOWS_DIR = `${VIEW_DIR}/flows`;
 export const LENSES_DIR = `${VIEW_DIR}/lenses`;
@@ -142,7 +143,29 @@ function readModuleProse(indexDir: string, graph: Graph): Map<string, string> {
   return out;
 }
 
-/** Load everything `assembleView` needs. Throws when there is no index. */
+/**
+ * facts.json as `build` wrote it. Missing, unreadable or of another shape, the
+ * routes, screens, entities… of the map would silently be gone: an error, which
+ * one command repairs. A family an older version did not write is empty.
+ */
+export function readFacts(repo: string): { facts: Facts } | { error: string } {
+  const none = emptyFacts();
+  const abs = viewPaths(repo).facts;
+  if (!existsSync(abs)) return { error: "missing: run `ultraview build`" };
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(abs, "utf8"));
+  } catch (e) {
+    return { error: `unreadable (${(e as Error).message}): run \`ultraview build\` to write it again` };
+  }
+  const shape = value as Record<string, unknown> | null;
+  const lists = Object.entries(none).flatMap(([k, v]) => (Array.isArray(v) ? [k] : []));
+  if (!shape || typeof shape !== "object" || Array.isArray(shape) || lists.some((k) => shape[k] !== undefined && !Array.isArray(shape[k])))
+    return { error: "not a facts file: run `ultraview build` to write it again" };
+  return { facts: { ...none, ...(shape as Partial<Facts>) } };
+}
+
+/** Load everything `assembleView` needs. Throws when there is no index, or no usable facts.json. */
 export function loadViewInputs(repo: string, overrides: LoadOverrides = {}): LoadedInputs {
   const paths = viewPaths(repo);
   const graph = overrides.graph ?? loadGraph(paths.index);
@@ -151,11 +174,9 @@ export function loadViewInputs(repo: string, overrides: LoadOverrides = {}): Loa
 
   let facts = overrides.facts;
   if (!facts) {
-    facts = emptyFacts();
-    if (existsSync(paths.facts)) {
-      const parsed = parseJson(readFileSync(paths.facts, "utf8"));
-      if (!parsed.problems.length) facts = { ...facts, ...(parsed.value as Facts) };
-    }
+    const read = readFacts(repo);
+    if ("error" in read) throw new Error(`${FACTS_FILE} is ${read.error}`);
+    facts = read.facts;
   }
 
   const hasModel = existsSync(paths.model);

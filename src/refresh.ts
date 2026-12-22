@@ -7,10 +7,10 @@
 // carried over from the view.json it wrote, so a re-assembly with nothing new
 // to show gives back the same bytes. Never prints, never exits.
 
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { runCheck } from "./engine.js";
-import { stableJson } from "./json.js";
+import { stableJson, writeFileAtomic } from "./json.js";
 import { type AssembleResult, assembleWithNotes } from "./model/assemble.js";
 import { type LoadedInputs, type LoadOverrides, loadViewInputs } from "./model/load.js";
 import { type Insight, VIEW_SCHEMA, type ViewModel, type ViewNode } from "./model/types.js";
@@ -62,7 +62,7 @@ function readText(abs: string): string | undefined {
   }
 }
 
-/** The view re-assembled from the current agent files (throws when there is no index). */
+/** The view re-assembled from the current agent files (throws when there is no index, or no usable facts.json). */
 export function freshView(repoArg: string): FreshView {
   const repo = resolve(repoArg);
   const loaded = loadViewInputs(repo, carriedOver(readText(viewPaths(repo).view)));
@@ -74,9 +74,7 @@ export function freshView(repoArg: string): FreshView {
 /** Write view.json atomically, only when its bytes change; true when it was written. */
 export function writeView(file: string, text: string): boolean {
   if (readText(file) === text) return false;
-  const tmp = `${file}.${process.pid}.tmp`;
-  writeFileSync(tmp, text);
-  renameSync(tmp, file);
+  writeFileAtomic(file, text);
   return true;
 }
 

@@ -4,19 +4,19 @@
 // src/hook.ts, src/insights.ts, src/export.ts, src/chat.ts) whose result this file renders,
 // as plain text for an agent or as JSON with --json.
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { appendFileSync, readFileSync, realpathSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildMap } from "./build.js";
-import { changeMarkdown, computeDiff, formatChange, readGitDiff, recordChange } from "./changes.js";
+import { changeMarkdown, computeDiff, formatChange, readGitDiff, recordChange, recordedAs } from "./changes.js";
 import { type CheckReport, checkMap, formatIssue } from "./check.js";
 import { DOSSIER_BUDGET, renderNodeDossier } from "./dossier.js";
 import { codeindex, indexExists, ULTRAINDEX_VERSION } from "./engine.js";
 import { EXPORT_LEVELS, type ExportLevel, exportBrief, exportMermaid, exportSvg, exportView } from "./export.js";
 import { type HookResult, installHook, uninstallHook } from "./hook.js";
+import { ensureViewGitignore } from "./ignore.js";
 import { insightsOf } from "./insights.js";
 import { writeFileAtomic } from "./json.js";
-import { latestChange } from "./model/load.js";
 import { TIMELINE_SOURCES, type TimelineItem, type TimelineSource } from "./model/types.js";
 import type { Problem } from "./model/validate.js";
 import { viewPaths } from "./paths.js";
@@ -96,7 +96,9 @@ Commands:
   lens list          Saved lenses: id, question, node count, stale flag.
   lens save <file>   Validate a lens (one saved question and its cited
                      answer), stamp the hashes of the files it cites, write
-                     .ultraview/lenses/<id>.json.
+                     .ultraview/lenses/<id>.json. Saving over an answer already
+                     there needs what \`check\` asks (node ids resolve, every
+                     sentence cited): refused, the saved one is kept.
   lens save <file> --thread <id>
                      Validate one turn the same way (plus node ids, every
                      sentence cited, lang, mode, 3 follow-ups) and append it
@@ -123,8 +125,9 @@ Commands:
                      changed / removed / impacted (blast radius), with
                      per-module risk and imports broken by a removal. Against
                      --base <ref> (default: origin/HEAD, origin/main, main…),
-                     --staged (staged vs HEAD) or --worktree (staged, unstaged
-                     and untracked vs HEAD). Rebuilds the map first when it is
+                     --staged (staged vs HEAD, as staged: later edits are left
+                     out) or --worktree (staged, unstaged and untracked vs
+                     HEAD). Rebuilds the map first when it is
                      stale. --record writes .ultraview/changes/<id>.json and
                      appends a timeline entry; --markdown prints a PR summary
                      with a Mermaid diagram of the impacted modules.
@@ -132,10 +135,12 @@ Commands:
                      --title, --summary (every sentence cites [path:line]),
                      optional --request, --source, and items as repeated
                      --ref <node-id> [--change new|changed|removed] [--note …]
-                     or --items '<json array>'. Refused when invalid.
+                     or --items '<json array>'. Refused when invalid, or when
+                     there is no index to check its citations against (build).
   hook install       Opt-in: add a Claude Code Stop hook to
-                     <repo>/.claude/settings.local.json (personal, not
-                     committed) that records every agent turn (diff --worktree
+                     <repo>/.claude/settings.local.json (personal: ignored by
+                     git, through .git/info/exclude when no rule does it yet)
+                     that records every agent turn (diff --worktree
                      --record, silent, never fails the turn). --shared writes
                      the committed .claude/settings.json instead (warns: the
                      command holds this machine's absolute path). Other keys
@@ -235,7 +240,8 @@ Options:
   -v, --version  Show the version
 
 Exit codes: 0 ok, 1 failure (check failed, save / record / timeline entry
-refused), 2 usage error or unknown node id. diff --hook always exits 0.
+refused), 2 usage error, unknown node id or an option the command does not take
+(nothing is read or written). diff --hook always exits 0.
 `;
 
 export const COMMANDS = [
@@ -324,6 +330,48 @@ const ARITY: Record<string, { min: number; max: number; usage: string }> = {
   explain: { min: 1, max: 1, usage: "explain <node-id> [--mode business|dev] [--lang <xx>]" },
   chat: { min: 1, max: 3, usage: "chat new [--title <t>] | chat list | chat show <id> | chat promote <id> <turn> [--lens-id <slug>]" },
 };
+
+/**
+ * The options each command (or command and action) reads, besides `--repo` and
+ * `--json`. Any other is refused before the command starts: an ignored
+ * `--dry-run` or `--out` would write where the user asked not to.
+ */
+export const COMMAND_FLAGS: Record<string, readonly string[]> = {
+  build: ["no-ast"],
+  status: [],
+  check: ["strict"],
+  dossier: ["budget"],
+  show: [],
+  explain: ["mode", "lang"],
+  "lens new": ["budget", "id", "terms", "thread", "context"],
+  "lens list": [],
+  "lens save": ["force", "thread"],
+  "flow save": ["force"],
+  "chat new": ["title"],
+  "chat list": [],
+  "chat show": [],
+  "chat promote": ["lens-id", "force"],
+  render: ["out", "open"],
+  diff: ["base", "staged", "worktree", "depth", "record", "source", "title", "summary", "request", "markdown", "quiet", "hook", "no-ast"],
+  "timeline add": ["title", "summary", "request", "source", "ref", "change", "note", "items"],
+  "hook install": ["agent", "dry-run", "shared"],
+  "hook uninstall": ["agent", "dry-run"],
+  insights: [],
+  export: ["mermaid", "svg", "md", "level", "lens", "flow", "out"],
+  serve: ["port", "host", "ask", "ask-model", "open"],
+};
+
+/** The first option given that the command does not read, as a usage message. An unknown action is left to its command. */
+function unsupportedFlag(p: Parsed): string | undefined {
+  const command = p.command as string;
+  const name = COMMAND_FLAGS[command] ? command : `${command} ${p.positional[0]}`;
+  const allowed = COMMAND_FLAGS[name];
+  if (!allowed) return undefined;
+  const bad = [...Object.keys(p.values), ...p.bools].find((f) => f !== "repo" && f !== "json" && !allowed.includes(f));
+  return bad === undefined
+    ? undefined
+    : `${name} does not take --${bad} (it takes ${[...allowed, "repo", "json"].map((f) => `--${f}`).join(", ")}): nothing was done`;
+}
 
 export interface Io {
   out: (s: string) => void;
@@ -572,8 +620,8 @@ async function runDiff(p: Parsed, io: Io, repo: string, hook: boolean): Promise<
   const git = readGitDiff(repo, opts);
   if (record) {
     // Nothing (new) to record: an empty diff, or the same one as the last change set.
-    const last = latestChange(repo);
-    const skipped = !git.diff.files.length ? "nothing changed" : last?.fingerprint === git.fingerprint ? `already recorded as ${last.id}` : undefined;
+    const last = recordedAs(repo, git.fingerprint);
+    const skipped = !git.diff.files.length ? "nothing changed" : last?.complete ? `already recorded as ${last.id}` : undefined;
     if (skipped) {
       if (asJson) io.out(json({ recorded: false, reason: skipped }));
       else if (!quiet) io.out(`diff       ${skipped}: nothing recorded\n`);
@@ -622,7 +670,7 @@ async function cmdDiff(p: Parsed, io: Io): Promise<number> {
   if (errs.length) {
     try {
       const log = viewPaths(repo).hookLog;
-      if (!existsSync(viewPaths(repo).dir)) mkdirSync(viewPaths(repo).dir, { recursive: true });
+      ensureViewGitignore(repo);
       appendFileSync(log, errs.map((e) => `${new Date().toISOString()} ${e.replace(/^ultraview: /, "")}`).join(""));
     } catch {
       // Nowhere to log: still never fail the agent's turn.
@@ -676,7 +724,7 @@ async function cmdHook(p: Parsed, io: Io): Promise<number> {
   else {
     const verb = { installed: "installed", updated: "updated", unchanged: "already installed", removed: "removed", absent: "not installed" }[r.action];
     io.out(
-      `hook       ${r.dryRun ? "(dry run) would be " : ""}${verb}: ${r.files.length ? r.files.join(", ") : r.file}${r.command ? `\ncommand    ${r.command}` : ""}\n${r.dryRun && r.diff ? r.diff : ""}`,
+      `hook       ${r.dryRun ? "(dry run) would be " : ""}${verb}: ${r.files.length ? r.files.join(", ") : r.file}${r.command ? `\ncommand    ${r.command}` : ""}\n${r.excluded ? `private    ${r.file} ${r.dryRun ? "would be " : ""}added to ${r.excluded} (this clone only), so git never offers to commit it\n` : ""}${r.dryRun && r.diff ? r.diff : ""}`,
     );
   }
   if (r.warning) io.err(`ultraview: warning: ${r.warning}\n`);
@@ -933,6 +981,8 @@ export async function main(argv: readonly string[], io: Io = processIo): Promise
     io.err(`ultraview: missing argument (usage: ultraview ${arity.usage})\n`);
     return EXIT_USAGE;
   }
+  const unsupported = unsupportedFlag(p);
+  if (unsupported) return usage(io, unsupported);
   try {
     switch (p.command) {
       case "build":

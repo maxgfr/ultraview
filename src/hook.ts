@@ -17,6 +17,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { excludeFromGit, excludeName, privacyOf } from "./ignore.js";
 import { writeFileAtomic } from "./json.js";
 
 export const HOOK_AGENTS = ["claude"] as const;
@@ -70,8 +71,10 @@ export interface HookResult {
   /** Line diff of the settings file (empty when nothing changes). */
   diff: string;
   command?: string;
-  /** install with `shared`: the machine-local path warning. */
+  /** install with `shared`: the machine-local path warning; without: the personal file is tracked by git. */
   warning?: string;
+  /** install: the git exclude file that keeps the personal settings out of commits, when a rule was missing (or, with dryRun, would be added). */
+  excluded?: string;
   errors: string[];
 }
 
@@ -267,10 +270,28 @@ const failed = (error: string, dryRun: boolean, file: string = LOCAL_SETTINGS_FI
 });
 
 /**
+ * Keep the personal settings out of commits: unless git already ignores the
+ * file, a rule goes into this clone's exclude file. Before the settings are
+ * written, so they are never committable, and left there by uninstall. Throws
+ * when git cannot tell or the rule cannot be written.
+ */
+function keepPrivate(repo: string, dryRun: boolean): Pick<HookResult, "excluded" | "warning"> {
+  const p = privacyOf(repo, LOCAL_SETTINGS_FILE);
+  if (p.state === "private") return {};
+  if (p.state === "tracked")
+    return {
+      warning: `${LOCAL_SETTINGS_FILE} is tracked by git, so this personal hook would be committed with it: \`git rm --cached ${LOCAL_SETTINGS_FILE}\` stops that`,
+    };
+  if (!dryRun) excludeFromGit(p);
+  return { excluded: excludeName(repo, p) };
+}
+
+/**
  * Add (or update) our Stop hook; `script` is the absolute path of the
  * ultraview.mjs the hook runs. Into the personal `settings.local.json` by
  * default; `shared` writes the committed `settings.json` and warns that the
- * command holds a path only valid on this machine.
+ * command holds a path only valid on this machine. The personal file is kept
+ * out of git (`keepPrivate`).
  */
 export function installHook(repoArg: string, script: string, opts: HookOptions = {}): HookResult {
   const dryRun = !!opts.dryRun;
@@ -282,7 +303,13 @@ export function installHook(repoArg: string, script: string, opts: HookOptions =
   const s = readSettings(repo, file);
   if ("error" in s) return failed(s.error, dryRun, file);
   const command = hookCommand(resolve(script));
-  const warned = (r: HookResult): HookResult => (opts.shared && r.ok ? { ...r, warning: sharedWarning(resolve(script)) } : r);
+  let notes: Pick<HookResult, "excluded" | "warning">;
+  try {
+    notes = opts.shared ? { warning: sharedWarning(resolve(script)) } : keepPrivate(repo, dryRun);
+  } catch (e) {
+    return failed(`cannot keep ${file} out of git (${(e as Error).message}): add it to a .gitignore first, nothing was changed`, dryRun, file);
+  }
+  const warned = (r: HookResult): HookResult => (r.ok ? { ...r, ...notes } : r);
   const group = { hooks: [{ type: "command", command, timeout: HOOK_TIMEOUT_SECONDS }] };
   const pretty = (v: unknown) => JSON.stringify(v, null, s.unit);
   if (!s.before) return warned(finish(s, `${pretty({ hooks: { Stop: [group] } })}\n`, "installed", dryRun, command));

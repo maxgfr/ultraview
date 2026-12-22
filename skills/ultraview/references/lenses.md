@@ -37,6 +37,9 @@ Then:
    new` lists); `lens save` drops any other key, rewrites a plain synonym
    (`calls` → `call`) and drops an edge it cannot repair, and says so.
 4. `lens save <file>`, `check`, then answer the user and give `#lens=<id>`.
+   Saving over an answer already there is refused when `check` would refuse the
+   new one (an unknown node id, an uncited sentence): fix it, the saved one is
+   kept meanwhile.
 
 A lens answers one question. A second question is a second lens.
 

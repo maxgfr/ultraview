@@ -14,23 +14,28 @@ export function headState(repo: string): { sha: string; date: string } | undefin
 }
 
 /**
- * A git remote URL in https form with any credentials stripped, or undefined
- * when it is not a host URL (a local path, an unknown scheme).
+ * A git remote URL in https form with any credentials stripped (user, password,
+ * query and fragment: `?token=…`), or undefined when it is not a host URL (a
+ * local path, an unknown scheme).
  *
  *   git@github.com:o/r.git            → https://github.com/o/r
  *   ssh://git@host:2222/o/r.git       → https://host/o/r
  *   https://user:token@host/o/r.git   → https://host/o/r
+ *   https://host/o/r.git?token=t      → https://host/o/r
  */
 export function httpsRemote(url: string): string | undefined {
   const u = url.trim();
   let host: string | undefined;
   let path: string | undefined;
-  const scp = /^(?:[^@/\s]+@)?([^:/\s]+):(?!\/)(.+)$/.exec(u);
-  const full = /^(?:https?|ssh|git|git\+ssh):\/\/(?:[^@/]*@)?([^/:]+)(?::\d+)?\/(.+)$/i.exec(u);
+  const scp = /^(?:[^/\s]+@)?([^:/@\s]+):(?!\/)(.+)$/.exec(u);
+  const full = /^(?:https?|ssh|git|git\+ssh):\/\/(?:[^/]*@)?([^/:@]+)(?::\d+)?\/(.+)$/i.exec(u);
   if (full) [, host, path] = full;
   else if (scp && !/^[a-z]:$/i.test(`${scp[1]}:`)) [, host, path] = scp;
   if (!host || !path) return undefined;
-  const clean = path.replace(/\/+$/, "").replace(/\.git$/, "");
+  const clean = path
+    .replace(/[?#][\s\S]*$/, "")
+    .replace(/\/+$/, "")
+    .replace(/\.git$/, "");
   return clean ? `https://${host.toLowerCase()}/${clean}` : undefined;
 }
 
@@ -40,7 +45,7 @@ export function originRemote(repo: string): string | undefined {
   return r.ok ? httpsRemote(r.stdout) : undefined;
 }
 
-/** A file's text at a commit (`<sha>:./<rel>`, relative to `repo`), or undefined when it is not there. */
+/** A file's text at a commit (`<sha>:./<rel>`, relative to `repo`; an empty `sha` is the staged file), or undefined when it is not there. */
 export function fileAt(repo: string, sha: string, rel: string): string | undefined {
   const r = codeindex.sh("git", ["-C", repo, "show", "--no-color", `${sha}:./${rel}`], { maxBufferBytes: 16 * 1024 * 1024 });
   return r.ok ? r.stdout : undefined;

@@ -2,7 +2,6 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { HELP, main, parseArgs } from "../src/cli.js";
-import { GITIGNORE_BODY } from "../src/build.js";
 import { readStatus } from "../src/status.js";
 import { ULTRAINDEX_VERSION } from "../src/engine.js";
 import { ULTRAVIEW_VERSION } from "../src/version.js";
@@ -44,14 +43,15 @@ describe("cli", () => {
     expect(r.code).toBe(0);
     const facts = readFileSync(join(repo, ".ultraview", "facts.json"), "utf8");
     await expect(facts).toMatchFileSnapshot("./__snapshots__/shop-express-prisma.facts.json");
-    expect(readFileSync(join(repo, ".ultraview", ".gitignore"), "utf8")).toBe(GITIGNORE_BODY);
-    expect(GITIGNORE_BODY.split("\n").filter((l) => l && !l.startsWith("#"))).toEqual([
-      "facts.json",
-      "view.json",
-      "index.html",
-      "hook.log",
-      "ask.log",
-      "conversations/*.draft.json",
+    // Anchored: `view.json` alone would also ignore conversations/view.json, a saved conversation.
+    const ignored = readFileSync(join(repo, ".ultraview", ".gitignore"), "utf8");
+    expect(ignored.split("\n").filter((l) => l && !l.startsWith("#"))).toEqual([
+      "/facts.json",
+      "/view.json",
+      "/index.html",
+      "/hook.log",
+      "/ask.log",
+      "/conversations/*.draft.json",
     ]);
     expect(existsSync(join(repo, ".ultraindex", "graph.json"))).toBe(true);
 

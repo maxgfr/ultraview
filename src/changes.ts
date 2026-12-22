@@ -24,7 +24,7 @@
 // Deterministic: the same repository state gives the same change set, apart
 // from `id` and `at` (the record time). Never prints, never exits.
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { basename, join, posix, relative, resolve, sep } from "node:path";
 import { buildMap } from "./build.js";
 import { codeindex, type DeltaResult, type Graph, indexExists, loadGraph, loadManifest, runCheck, withEntries } from "./engine.js";
@@ -36,7 +36,7 @@ import { stableJson, stableLine, writeFileAtomic } from "./json.js";
 import { MERMAID_MAX_EDGES, MERMAID_MAX_NODES, mermaidFlowchart, type PickedEdge } from "./mermaid.js";
 import { assembleWithNotes, humanizeSegment, systemOfFile, systemRules, timelineNewestFirst } from "./model/assemble.js";
 import { entityId, fileId, jobId, modId, parseSlice, routeId, screenId, sliceId, symId, UNASSIGNED_LABEL } from "./model/ids.js";
-import { CHANGES_DIR, latestChange, loadViewInputs, readTimeline } from "./model/load.js";
+import { CHANGES_DIR, latestChange, loadViewInputs, readFacts, readTimeline } from "./model/load.js";
 import {
   CHANGE_NODE_KINDS,
   CHANGE_SCHEMA,
@@ -57,6 +57,7 @@ import {
 import { type Problem, validateTimelineEntry } from "./model/validate.js";
 import { INDEX_DIR_NAME, VIEW_DIR, viewPaths } from "./paths.js";
 import { indexedScan } from "./scan.js";
+import { stagedBlobs, stagedTree } from "./staged.js";
 import { appendTimeline, summaryProblems } from "./timeline.js";
 
 /** Blast-radius depth when none is asked for (the engine's delta default). */
@@ -173,13 +174,15 @@ export function readGitDiff(repoArg: string, opts: Pick<DiffOptions, "base" | "s
   const head = headState(repo);
   const diff = readDiff(repo, mode, opts.base, head);
   const dirty = mode === "base" ? readDiff(repo, "worktree", undefined, head).files.length > 0 : diff.files.length > 0;
+  // What is staged is told apart by its blobs: the file on disk may say something else.
+  const staged = mode === "staged" ? stagedBlobs(repo) : undefined;
   const files = [...diff.files]
     .sort((a, b) => cmp(a.path, b.path))
     .map((f) => [
       f.path,
       f.status,
       f.oldPath ?? "",
-      f.status === "deleted" ? "" : contentHash(repo, f.path),
+      f.status === "deleted" ? "" : staged ? (staged.get(f.path) ?? "") : contentHash(repo, f.path),
       (diff.hunks.get(f.path) ?? []).map((h) => `${h.start}-${h.end}`).join(","),
     ]);
   const fingerprint = codeindex.sha1(JSON.stringify({ mode, base: diff.base.mergeBase, head: head?.sha ?? "", files }));
@@ -189,7 +192,7 @@ export function readGitDiff(repoArg: string, opts: Pick<DiffOptions, "base" | "s
 /** The index or facts lag behind the working tree. */
 export function mapIsStale(repo: string): boolean {
   const paths = viewPaths(repo);
-  return !indexExists(paths.index) || !existsSync(paths.facts) || runCheck(paths.index, repo).stale;
+  return !indexExists(paths.index) || "error" in readFacts(repo) || runCheck(paths.index, repo).stale;
 }
 
 // --- facts of a tree ---------------------------------------------------------
@@ -235,8 +238,8 @@ function readSource(abs: string): string | undefined {
   }
 }
 
-/** The extractors over the base tree: unchanged files from disk, changed / removed ones from git at the base commit. */
-function baseFacts(repo: string, graph: Graph, delta: DeltaResult, sha: string): Facts {
+/** The extractors over the base tree: unchanged files from `tree` (the current one), changed / removed ones from git at the base commit. */
+function baseFacts(repo: string, tree: string, graph: Graph, delta: DeltaResult, sha: string): Facts {
   const fromGit = new Set<string>();
   const notInBase = new Set<string>();
   for (const c of delta.changes) {
@@ -248,10 +251,10 @@ function baseFacts(repo: string, graph: Graph, delta: DeltaResult, sha: string):
   }
   const files = [...new Set([...graph.files.filter((f) => !f.generated && !notInBase.has(f.rel)).map((f) => f.rel), ...fromGit])].sort(cmp);
   const read = (abs: string) => {
-    const rel = relative(repo, abs).split(sep).join("/");
+    const rel = relative(tree, abs).split(sep).join("/");
     return fromGit.has(rel) ? fileAt(repo, sha, rel) : readSource(abs);
   };
-  return runExtractors(repo, files, read);
+  return runExtractors(tree, files, read);
 }
 
 // --- the change set ------------------------------------------------------------
@@ -276,16 +279,21 @@ export interface ComputedDiff {
   view: ViewModel;
 }
 
-/** Map an already-read git diff onto the (fresh) map. */
-export function changeSetOf(repoArg: string, git: GitDiff, opts: Pick<DiffOptions, "depth" | "now"> = {}): ComputedDiff {
+/**
+ * Map an already-read git diff onto the (fresh) map. `tree` is where the code
+ * the diff leads to and its map are: `repo`, unless what is staged is not what
+ * is on disk (src/staged.ts).
+ */
+export function changeSetOf(repoArg: string, git: GitDiff, opts: Pick<DiffOptions, "depth" | "now"> = {}, treeArg = repoArg): ComputedDiff {
   const repo = resolve(repoArg);
+  const tree = resolve(treeArg);
   const depth = opts.depth ?? DIFF_DEPTH;
-  const loaded = loadViewInputs(repo);
+  const loaded = loadViewInputs(tree);
   const { view } = assembleWithNotes(loaded.inputs);
   const { graph, symbols, facts, model, workspaces } = loaded.inputs;
   const byId = new Map(view.nodes.map((n) => [n.id, n]));
   const notes: string[] = [];
-  const delta = withEntries(codeindex.deltaOfDiff(git.diff, graph, symbols, { scan: indexedScan(repo), depth }));
+  const delta = withEntries(codeindex.deltaOfDiff(git.diff, graph, symbols, { scan: indexedScan(tree), depth }));
 
   const nodes = new Map<string, ChangedNode>();
   const put = (n: ChangedNode) => {
@@ -309,7 +317,7 @@ export function changeSetOf(repoArg: string, git: GitDiff, opts: Pick<DiffOption
   };
 
   // --- files -------------------------------------------------------------------
-  const wasIndexed = indexedPath(repo);
+  const wasIndexed = indexedPath(tree);
   const direct = new Map<string, ChangeStatus>();
   for (const c of delta.changes) {
     const status: ChangeStatus = c.status === "deleted" ? "removed" : c.status === "added" ? "added" : "changed";
@@ -368,7 +376,7 @@ export function changeSetOf(repoArg: string, git: GitDiff, opts: Pick<DiffOption
     let old: Map<string, FactRef> | undefined;
     if (direct.size > BASE_FACTS_MAX_FILES)
       notes.push(`${direct.size} changed files: base facts not re-extracted, removed routes / screens / entities / jobs are not reported`);
-    else old = factIndex(baseFacts(repo, graph, delta, git.diff.base.mergeBase));
+    else old = factIndex(baseFacts(repo, tree, graph, delta, git.diff.base.mergeBase));
     // A fact owns its extent [line, end] (computed from the file when facts.json
     // predates extents). A hunk changes it when the two intersect on a line that
     // is neither blank nor comment-only; a pure deletion (`approx`, the gap after
@@ -376,7 +384,7 @@ export function changeSetOf(repoArg: string, git: GitDiff, opts: Pick<DiffOption
     const sources = new Map<string, { extent: ExtentOf; quiet: (from: number, to: number) => boolean } | undefined>();
     const sourceOf = (rel: string) => {
       if (!sources.has(rel)) {
-        const text = readSource(join(repo, rel));
+        const text = readSource(join(tree, rel));
         sources.set(rel, text === undefined ? undefined : { extent: extentFinder(rel, text), quiet: blankOrCommentOnly(rel, text) });
       }
       return sources.get(rel);
@@ -499,7 +507,13 @@ export async function computeDiff(repoArg: string, opts: DiffOptions = {}, read?
   const repo = resolve(repoArg);
   const git = read ?? readGitDiff(repo, opts);
   if (opts.refresh !== false && mapIsStale(repo)) await buildMap({ repo, ast: opts.ast });
-  return changeSetOf(repo, git, opts);
+  if (git.mode !== "staged") return changeSetOf(repo, git, opts);
+  const { tree, cleanup } = await stagedTree(repo, { ast: opts.ast });
+  try {
+    return changeSetOf(repo, git, opts, tree);
+  } finally {
+    cleanup();
+  }
 }
 
 /** The change set of the repository's current state (docs/design.md §6 `changes`). */
@@ -586,9 +600,22 @@ export function refreshViewChanges(repo: string): void {
 }
 
 /**
+ * The change set that already records this diff: the latest one, when it has
+ * the same fingerprint. `complete` is false when its timeline entry was never
+ * written (a run that stopped halfway): recording again finishes it.
+ */
+export function recordedAs(repo: string, fingerprint: string): { id: string; complete: boolean } | undefined {
+  const last = latestChange(repo);
+  if (last?.fingerprint !== fingerprint) return undefined;
+  return { id: last.id, complete: readTimeline(repo).some((e) => e.change === last.id) };
+}
+
+/**
  * Write `.ultraview/changes/<id>.json` and append its timeline entry (the
- * summary is validated first; nothing is written when it fails). An id already
- * taken (two records in one second) gets `-2`, `-3`, ….
+ * summary is validated first; nothing is written when it fails, and the change
+ * set goes when the timeline cannot be written: alone, it would read as
+ * recorded). An id already taken (two records in one second) gets `-2`, `-3`,
+ * …; a half-recorded change set keeps its own.
  */
 export function recordChange(repoArg: string, change: ChangeSet, opts: RecordOptions = {}): RecordResult {
   const repo = resolve(repoArg);
@@ -597,8 +624,10 @@ export function recordChange(repoArg: string, change: ChangeSet, opts: RecordOpt
     if (errors.length) return { ok: false, errors };
   }
   const dir = join(repo, CHANGES_DIR);
-  let id = change.id;
-  for (let i = 2; existsSync(join(dir, `${id}.json`)); i++) id = `${change.id}-${i}`;
+  const half = recordedAs(repo, change.fingerprint);
+  const finishing = !!half && !half.complete;
+  let id = finishing ? half.id : change.id;
+  if (!finishing) for (let i = 2; existsSync(join(dir, `${id}.json`)); i++) id = `${change.id}-${i}`;
   const recorded: ChangeSet = { ...change, id };
   const entry: TimelineEntry = {
     at: recorded.at,
@@ -612,13 +641,16 @@ export function recordChange(repoArg: string, change: ChangeSet, opts: RecordOpt
     change: id,
     ...(opts.summary === undefined ? { auto: true } : {}),
   };
-  // Checked before the change set is written: an orphan one would read as "already recorded".
   const invalid = validateTimelineEntry(entry);
   if (invalid.length) return { ok: false, errors: invalid };
   const file = `${CHANGES_DIR}/${id}.json`;
   writeFileAtomic(join(repo, file), stableJson(recorded));
-  const problems = appendTimeline(repo, entry);
-  if (problems.length) return { ok: false, file, errors: problems };
+  try {
+    appendTimeline(repo, entry);
+  } catch (e) {
+    if (!finishing) rmSync(join(repo, file), { force: true });
+    throw new Error(`the timeline could not be written, nothing was recorded: ${(e as Error).message}`);
+  }
   refreshViewChanges(repo);
   return { ok: true, file, entry, errors: [] };
 }

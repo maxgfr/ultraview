@@ -46,8 +46,10 @@ PR with `--record --source pr` if the team keeps the timeline.
 ## The hook (opt-in)
 
 `ultraview hook install` adds one Claude Code `Stop` hook to
-`.claude/settings.local.json` (personal, never committed; `--shared` writes
-`.claude/settings.json` and warns that the command holds this machine's path).
+`.claude/settings.local.json` (personal, never committed: when git does not
+ignore it yet, a rule goes into this clone's `.git/info/exclude`; `--shared`
+writes `.claude/settings.json` and warns that the command holds this machine's
+path).
 After every turn it runs `diff --worktree --record --quiet --source agent
 --hook`: silent, always exits 0, skips turns that changed nothing new, logs
 errors to `.ultraview/hook.log`. `--dry-run` shows the edit; `hook uninstall`
