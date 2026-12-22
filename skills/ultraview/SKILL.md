@@ -174,7 +174,9 @@ ultraview diff --worktree --record --source agent --title "<2–5 words>" \
 It maps the delta onto every level (capabilities to symbols), adds the blast
 radius, per-module risk and broken imports, writes `changes/<id>.json` and
 appends one timeline entry; an unchanged worktree records nothing. Point at
-`#view=changes`. For a branch: `diff --base <ref>`; for a PR body: `diff
+`#view=changes`. This says where a change lands, not whether it is right: asked
+for a review, read the raw diff too, and never report a risk score as a defect.
+For a branch: `diff --base <ref>`; for a PR body: `diff
 --markdown`. A note without a code change: `timeline add --title … --summary
 … --ref <node-id> [--change new|changed|removed] [--note …]`. To record every
 turn automatically, offer `hook install` (Claude Code only, opt-in, personal

@@ -40080,12 +40080,37 @@ function diffModeOf(opts) {
 var isOwn = (p) => p === VIEW_DIR || p.startsWith(`${VIEW_DIR}/`);
 var cmp7 = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 var plural3 = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+var DEFAULT_BRANCH_REFS = ["refs/remotes/origin/HEAD", "refs/remotes/origin/main", "refs/remotes/origin/master", "refs/heads/main", "refs/heads/master"];
+function assertNoDefaultBranch(repo) {
+  const refs = codeindex_engine_exports.sh("git", ["-C", repo, "for-each-ref", "--format=%(refname)", ...DEFAULT_BRANCH_REFS]);
+  const names = refs.stdout.split("\n").filter((r) => refs.ok && r);
+  const found = (names.find((r) => !r.endsWith("/HEAD")) ?? names[0])?.replace(/^refs\/(heads|remotes)\//, "");
+  if (!found) return;
+  const shallow = codeindex_engine_exports.sh("git", ["-C", repo, "rev-parse", "--is-shallow-repository"]).stdout.trim() === "true";
+  const why = shallow ? "this clone is shallow: run `git fetch --unshallow`, or" : "their histories are unrelated:";
+  throw new Error(`no merge-base between "${found}" and HEAD, so there is nothing to compare with (${why} pass --base <ref>)`);
+}
+function unreadParts(repo, raw) {
+  const tracked = raw.files.filter((f) => f.status !== "added" || f.linesAdded !== void 0 || f.binary);
+  if (!tracked.length) {
+    const range = raw.base.staged ? ["--cached", raw.base.mergeBase] : [raw.base.mergeBase];
+    const probe = codeindex_engine_exports.sh("git", ["-C", repo, "diff", "--ignore-submodules=dirty", "--relative", "-M", "--name-status", ...range, "--"]);
+    if (!probe.ok) throw new Error(`git diff failed: ${probe.stderr.trim().split("\n")[0] || `exit ${probe.status}`}`);
+    return [];
+  }
+  const edited = tracked.filter((f) => f.status !== "deleted" && (f.linesAdded ?? 0) + (f.linesDeleted ?? 0) > 0);
+  return edited.length && !raw.hunks.size ? [
+    `the diff is too large to read line by line (${plural3(edited.length, "file")}): changed symbols, and which routes, screens, entities and jobs changed, are not reported`
+  ] : [];
+}
 function readDiff(repo, mode, base, head) {
   const ref2 = mode === "worktree" ? head ? "HEAD" : void 0 : mode === "base" ? base : void 0;
   const raw = codeindex_engine_exports.readDeltaDiff(repo, { base: ref2, staged: mode === "staged", indexDir: INDEX_DIR_NAME });
   if ("error" in raw) throw new Error(raw.error);
+  if (mode === "base" && base === void 0 && raw.base.ref === "HEAD") assertNoDefaultBranch(repo);
+  const notes = [...raw.notes, ...unreadParts(repo, raw)];
   const files = raw.files.filter((f) => !isOwn(f.path) && !(f.oldPath !== void 0 && isOwn(f.oldPath) && f.status !== "renamed"));
-  return { ...raw, files, hunks: new Map([...raw.hunks].filter(([p]) => !isOwn(p))) };
+  return { ...raw, files, notes, hunks: new Map([...raw.hunks].filter(([p]) => !isOwn(p))) };
 }
 function contentHash(repo, rel2) {
   try {
@@ -40431,6 +40456,8 @@ function recordChange(repoArg, change, opts = {}) {
     change: id,
     ...opts.summary === void 0 ? { auto: true } : {}
   };
+  const invalid = validateTimelineEntry(entry2);
+  if (invalid.length) return { ok: false, errors: invalid };
   const file = `${CHANGES_DIR}/${id}.json`;
   writeFileAtomic(join44(repo, file), stableJson(recorded));
   const problems = appendTimeline(repo, entry2);
@@ -40546,6 +40573,7 @@ function changeMarkdown(change, view) {
       ""
     );
   }
+  if (change.notes.length) out2.push("### Limits of this summary", "", ...change.notes.map((n) => `- ${n}`), "");
   return `${out2.join("\n").trimEnd()}
 `;
 }

@@ -54,7 +54,7 @@ import {
   type ViewModel,
   type ViewNode,
 } from "./model/types.js";
-import type { Problem } from "./model/validate.js";
+import { type Problem, validateTimelineEntry } from "./model/validate.js";
 import { INDEX_DIR_NAME, VIEW_DIR, viewPaths } from "./paths.js";
 import { indexedScan } from "./scan.js";
 import { appendTimeline, summaryProblems } from "./timeline.js";
@@ -103,13 +103,55 @@ const isOwn = (p: string) => p === VIEW_DIR || p.startsWith(`${VIEW_DIR}/`);
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/** The refs the engine takes as the default branch, in its order. */
+const DEFAULT_BRANCH_REFS = ["refs/remotes/origin/HEAD", "refs/remotes/origin/main", "refs/remotes/origin/master", "refs/heads/main", "refs/heads/master"];
+
+/**
+ * The engine falls back to HEAD ("no default branch found") when no default
+ * branch shares a merge-base with HEAD, which then reads as "0 files changed".
+ * That is only true when there is no such branch: when there is one (a shallow
+ * clone, unrelated histories), the comparison failed, and this says so.
+ */
+function assertNoDefaultBranch(repo: string): void {
+  const refs = codeindex.sh("git", ["-C", repo, "for-each-ref", "--format=%(refname)", ...DEFAULT_BRANCH_REFS]);
+  const names = refs.stdout.split("\n").filter((r) => refs.ok && r);
+  const found = (names.find((r) => !r.endsWith("/HEAD")) ?? names[0])?.replace(/^refs\/(heads|remotes)\//, "");
+  if (!found) return;
+  const shallow = codeindex.sh("git", ["-C", repo, "rev-parse", "--is-shallow-repository"]).stdout.trim() === "true";
+  const why = shallow ? "this clone is shallow: run `git fetch --unshallow`, or" : "their histories are unrelated:";
+  throw new Error(`no merge-base between "${found}" and HEAD, so there is nothing to compare with (${why} pass --base <ref>)`);
+}
+
+/**
+ * What the engine could not read of the diff but reports as empty: throws when
+ * git cannot list the changed files at all; a note when the files are known but
+ * their lines are not (a diff past the engine's output limit).
+ */
+function unreadParts(repo: string, raw: GitDelta): string[] {
+  const tracked = raw.files.filter((f) => f.status !== "added" || f.linesAdded !== undefined || f.binary);
+  if (!tracked.length) {
+    const range = raw.base.staged ? ["--cached", raw.base.mergeBase] : [raw.base.mergeBase];
+    const probe = codeindex.sh("git", ["-C", repo, "diff", "--ignore-submodules=dirty", "--relative", "-M", "--name-status", ...range, "--"]);
+    if (!probe.ok) throw new Error(`git diff failed: ${probe.stderr.trim().split("\n")[0] || `exit ${probe.status}`}`);
+    return [];
+  }
+  const edited = tracked.filter((f) => f.status !== "deleted" && (f.linesAdded ?? 0) + (f.linesDeleted ?? 0) > 0);
+  return edited.length && !raw.hunks.size
+    ? [
+        `the diff is too large to read line by line (${plural(edited.length, "file")}): changed symbols, and which routes, screens, entities and jobs changed, are not reported`,
+      ]
+    : [];
+}
+
 function readDiff(repo: string, mode: DiffMode, base: string | undefined, head: GitDiff["head"]): GitDelta {
   const ref = mode === "worktree" ? (head ? "HEAD" : undefined) : mode === "base" ? base : undefined;
   const raw = codeindex.readDeltaDiff(repo, { base: ref, staged: mode === "staged", indexDir: INDEX_DIR_NAME });
   if ("error" in raw) throw new Error(raw.error);
+  if (mode === "base" && base === undefined && raw.base.ref === "HEAD") assertNoDefaultBranch(repo);
+  const notes = [...raw.notes, ...unreadParts(repo, raw)];
   // ultraview's own files (model, timeline, change sets) are never part of a change.
   const files = raw.files.filter((f) => !isOwn(f.path) && !(f.oldPath !== undefined && isOwn(f.oldPath) && f.status !== "renamed"));
-  return { ...raw, files, hunks: new Map([...raw.hunks].filter(([p]) => !isOwn(p))) };
+  return { ...raw, files, notes, hunks: new Map([...raw.hunks].filter(([p]) => !isOwn(p))) };
 }
 
 function contentHash(repo: string, rel: string): string {
@@ -570,6 +612,9 @@ export function recordChange(repoArg: string, change: ChangeSet, opts: RecordOpt
     change: id,
     ...(opts.summary === undefined ? { auto: true } : {}),
   };
+  // Checked before the change set is written: an orphan one would read as "already recorded".
+  const invalid = validateTimelineEntry(entry);
+  if (invalid.length) return { ok: false, errors: invalid };
   const file = `${CHANGES_DIR}/${id}.json`;
   writeFileAtomic(join(repo, file), stableJson(recorded));
   const problems = appendTimeline(repo, entry);
@@ -707,6 +752,7 @@ export function changeMarkdown(change: ChangeSet, view: ViewModel): string {
       "",
     );
   }
+  if (change.notes.length) out.push("### Limits of this summary", "", ...change.notes.map((n) => `- ${n}`), "");
   return `${out.join("\n").trimEnd()}\n`;
 }
 

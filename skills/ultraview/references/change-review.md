@@ -39,8 +39,9 @@ or a sentence is uncited.
 
 `ultraview diff --base origin/main --markdown` prints a PR body: headline
 counts, what it touches in plain words, the risk table, broken imports, and a
-Mermaid map of the impacted modules. Paste it; record the PR with `--record
---source pr` if the team keeps the timeline.
+Mermaid map of the impacted modules. A shallow clone (CI checkouts) must
+fetch the full history first; the error gives the command. Paste it; record the
+PR with `--record --source pr` if the team keeps the timeline.
 
 ## The hook (opt-in)
 

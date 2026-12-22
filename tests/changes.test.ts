@@ -370,6 +370,17 @@ describe("diff --record", () => {
     expect(checkMap(repo).errors).toEqual([]);
   });
 
+  it("writes nothing when the entry is refused, so the change can still be recorded", async () => {
+    const repo = await gitShop(cleanups);
+    edit(repo, "src/services/orders.ts", 'status: "PENDING"', 'status: "CANCELLED"');
+    const args = ["diff", "--worktree", "--record", "--repo", repo, "--no-ast"];
+    const refused = await run([...args, "--title", ""]);
+    expect(refused.code).toBe(1);
+    expect(refused.err).toContain("title: must not be empty");
+    expect(existsSync(join(repo, ".ultraview/changes"))).toBe(false);
+    expect((await run([...args, "--title", "Cancel is explicit"])).out).toContain("timeline entry appended");
+  });
+
   it("takes the next free id when two records share a second", async () => {
     const repo = await gitShop(cleanups);
     edit(repo, "src/services/orders.ts", 'status: "PENDING"', 'status: "CANCELLED"');
@@ -377,6 +388,51 @@ describe("diff --record", () => {
     expect(recordChange(repo, c).file).toBe(".ultraview/changes/20260203-040506-worktree.json");
     expect(recordChange(repo, c).file).toBe(".ultraview/changes/20260203-040506-worktree-2.json");
     expect(stampOf(NOW)).toBe("20260203-040506");
+  });
+});
+
+describe("diff: what git could not say is never read as no change", () => {
+  it("refuses a shallow clone whose default branch shares no merge-base, instead of 0 files changed", async () => {
+    const repo = await gitShop(cleanups);
+    git(repo, ["checkout", "-q", "-b", "feature"]);
+    edit(repo, "src/services/orders.ts", 'status: "PENDING"', 'status: "CANCELLED"');
+    git(repo, ["commit", "-q", "-am", "feature"]);
+    git(repo, ["checkout", "-q", "main"]);
+    git(repo, ["commit", "-q", "--allow-empty", "-m", "main moves on"]);
+    const clone = `${repo}-shallow`;
+    git(repo, ["clone", "-q", "--depth", "1", "--no-single-branch", "--branch", "feature", `file://${repo}`, clone]);
+    expect(() => readGitDiff(clone)).toThrow(/no merge-base between "origin\/main" and HEAD.*shallow: run `git fetch --unshallow`/);
+    git(clone, ["fetch", "-q", "--unshallow"]);
+    expect(readGitDiff(clone).diff.files.map((f) => f.path)).toEqual(["src/services/orders.ts"]);
+  });
+
+  it("still reviews uncommitted work when there is no default branch at all", async () => {
+    const repo = await gitShop(cleanups);
+    git(repo, ["branch", "-m", "trunk"]);
+    expect(readGitDiff(repo).diff.notes).toEqual([expect.stringContaining("no default branch found")]);
+    const { change, view } = await computeDiff(repo, { ast: false, now: NOW });
+    expect(changeMarkdown(change, view)).toContain("### Limits of this summary\n\n- base: HEAD (no default branch found");
+  });
+
+  it("fails when git diff itself fails", async () => {
+    const repo = await gitShop(cleanups);
+    edit(repo, "src/services/orders.ts", 'status: "PENDING"', 'status: "CANCELLED"');
+    git(repo, ["config", "diff.orderFile", "/nowhere/order"]);
+    expect(() => readGitDiff(repo, { worktree: true })).toThrow(/^git diff failed: .*\/nowhere\/order/);
+  });
+
+  it("says so when the diff is past the engine's output limit and its lines were not read", async () => {
+    const repo = await gitShop(cleanups);
+    const lines = (ch: string) => `${ch.repeat(1023)}\n`.repeat(36 * 1024);
+    writeFileSync(join(repo, "data.txt"), lines("x"));
+    git(repo, ["add", "-A"]);
+    git(repo, ["commit", "-q", "-m", "data"]);
+    edit(repo, "src/services/orders.ts", 'status: "PENDING"', 'status: "CANCELLED"');
+    expect(readGitDiff(repo, { worktree: true }).diff.notes).toEqual([]);
+    writeFileSync(join(repo, "data.txt"), lines("y"));
+    const { diff } = readGitDiff(repo, { worktree: true });
+    expect(diff.files.map((f) => f.path)).toEqual(["data.txt", "src/services/orders.ts"]);
+    expect(diff.notes).toEqual([expect.stringMatching(/^the diff is too large to read line by line \(2 files\)/)]);
   });
 });
 
