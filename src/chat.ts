@@ -21,6 +21,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { fileLineTable, loadGraph } from "./engine.js";
 import { answerProblems, type Repair } from "./gates.js";
 import { stableJson, writeFileAtomic } from "./json.js";
 import { guessLang, questionId } from "./lens-terms.js";
@@ -448,7 +449,10 @@ export function saveTurn(repoArg: string, input: unknown, opts: SaveTurnOptions 
   repairs = prepared.repairs;
   errors.push(...prepared.errors);
   const lens = prepared.item as Lens | undefined;
-  if (lens && !prepared.errors.length) errors.push(...answerProblems(lens, new Set(mapView().byId.keys())));
+  if (lens && !prepared.errors.length) {
+    const graph = loadGraph(viewPaths(repo).index);
+    errors.push(...answerProblems(lens, new Set(mapView().byId.keys()), graph && fileLineTable(graph)));
+  }
 
   const followUps = rec.followUps ?? [];
   if (!Array.isArray(followUps) || followUps.some((f) => typeof f !== "string" || !oneLine(f)))

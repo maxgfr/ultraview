@@ -39988,13 +39988,219 @@ var CITATION_RULE = [
   `           (refused: the opening summary ${JSON.stringify(CITATION_EXAMPLE.uncited[0])} and the closing ${JSON.stringify(CITATION_EXAMPLE.uncited[1])} cite nothing)`
 ];
 
+// src/gates.ts
+var unknownNode = (id) => `unknown node "${id}" (run \`ultraview show <id>\` on a known one, or see the build summary)`;
+function deadCitations(text2, lineTable2) {
+  const unresolved = checkCitations(text2, lineTable2).unresolved.map((u) => `dead citation [${u.citation.raw}]: ${u.reason}`);
+  const rootless = parseCitations(text2).filter((c2) => !c2.path.includes("/") && c2.start !== void 0 && !lineTable2.has(c2.path));
+  return [...unresolved, ...rootless.map((c2) => `dead citation [${c2.raw}]: no such file in the index`)];
+}
+var NOT_A_PATH = "\u200B";
+function uncited(text2, lineTable2) {
+  if (!lineTable2) return uncitedSentences(text2);
+  const masked = text2.replace(/\[([^[\]\n]+)\]/g, (token, inner) => {
+    const [c2] = parseCitations(token);
+    return c2 && !c2.path.includes("/") && c2.start === void 0 && !lineTable2.has(c2.path) ? `[${inner}${NOT_A_PATH}]` : token;
+  });
+  return uncitedSentences(masked).map((s) => s.replaceAll(NOT_A_PATH, ""));
+}
+function proseProblems(path, text2, lineTable2) {
+  if (text2 === void 0) return [];
+  const dead = lineTable2 ? deadCitations(text2, lineTable2) : [];
+  return [
+    ...dead.map((message) => ({ path, message })),
+    ...uncited(text2, lineTable2).map((s) => ({ path, message: `uncited sentence: "${s.length > 120 ? `${s.slice(0, 117)}...` : s}"` }))
+  ];
+}
+function answerProblems(a, ids, lineTable2, prefix = "") {
+  const out2 = [];
+  const resolveId = (path, id) => {
+    if (id !== void 0 && !ids.has(id)) out2.push({ path: `${prefix}${path}`, message: unknownNode(id) });
+  };
+  a.nodes.forEach((n, i2) => resolveId(`nodes[${i2}]`, n));
+  (a.edges ?? []).forEach((e, i2) => {
+    resolveId(`edges[${i2}].from`, e.from);
+    resolveId(`edges[${i2}].to`, e.to);
+  });
+  resolveId("focus", a.focus);
+  out2.push(...proseProblems(`${prefix}answer`, a.answer, lineTable2));
+  return out2;
+}
+function repairNodeId(value, ids) {
+  if (ids.has(value)) return void 0;
+  const fits = /* @__PURE__ */ new Set();
+  for (const kind of NODE_KINDS) if (ids.has(`${kind}:${value}`)) fits.add(`${kind}:${value}`);
+  const path = value.startsWith("./") ? value.slice(2) : value;
+  if (path && ids.has(`file:${path}`)) fits.add(`file:${path}`);
+  return fits.size === 1 ? [...fits][0] : void 0;
+}
+var EDGE_KIND_SYNONYMS = {
+  imports: "import",
+  imported: "import",
+  calls: "call",
+  called: "call",
+  invoke: "call",
+  invokes: "call",
+  invocation: "call",
+  request: "http",
+  requests: "http",
+  fetch: "http",
+  fetches: "http",
+  rest: "http",
+  "http-call": "http",
+  "http-request": "http",
+  trpc: "rpc",
+  procedure: "rpc",
+  "server-action": "rpc",
+  read: "data",
+  reads: "data",
+  write: "data",
+  writes: "data",
+  "reads-from": "data",
+  "writes-to": "data",
+  "read-write": "data",
+  "reads-writes": "data",
+  store: "data",
+  stores: "data",
+  persists: "data",
+  db: "data",
+  database: "data",
+  emit: "event",
+  emits: "event",
+  publish: "event",
+  publishes: "event",
+  subscribe: "event",
+  subscribes: "event",
+  listens: "event",
+  "listens-to": "event",
+  events: "event",
+  enqueue: "queue",
+  enqueues: "queue",
+  job: "queue",
+  jobs: "queue",
+  queues: "queue",
+  extend: "extends",
+  inherits: "extends",
+  implements: "extends",
+  subclass: "extends",
+  configures: "config",
+  configuration: "config",
+  env: "config",
+  contain: "contains",
+  include: "contains",
+  includes: "contains"
+};
+function repairEdgeKind(value) {
+  const norm2 = value.trim().toLowerCase().replace(/[\s_]+/g, "-");
+  if (EDGE_KINDS3.includes(norm2)) return norm2;
+  return Object.hasOwn(EDGE_KIND_SYNONYMS, norm2) ? EDGE_KIND_SYNONYMS[norm2] : void 0;
+}
+var EDGE_KEYS = ["from", "to", "kind"];
+var isRecord = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+function repairAnswer(value, ids) {
+  if (!isRecord(value)) return { value, repairs: [] };
+  const rec = value;
+  const loose = (v) => typeof v === "string" && !isNodeId(v);
+  const edges = Array.isArray(rec.edges) ? rec.edges : void 0;
+  const any = Array.isArray(rec.nodes) && rec.nodes.some(loose) || (edges?.length ?? 0) > 0 || loose(rec.focus);
+  if (!any) return { value, repairs: [] };
+  let known;
+  const view = () => {
+    known ??= ids();
+    return known;
+  };
+  const repairs = [];
+  const fix = (path, v, into) => {
+    if (!loose(v)) return v;
+    const to = repairNodeId(v, view());
+    if (to === void 0) return v;
+    into.push({ path, from: v, to });
+    return to;
+  };
+  const out2 = { ...rec };
+  if (Array.isArray(rec.nodes)) out2.nodes = rec.nodes.map((n, i2) => fix(`nodes[${i2}]`, n, repairs));
+  if (edges) {
+    const kept = [];
+    edges.forEach((e, i2) => {
+      const at = `edges[${i2}]`;
+      const r = repairEdge(e, at, view, fix);
+      if (r.edge === void 0) repairs.push({ path: at, from: e, dropped: r.reasons.join("; ") });
+      else {
+        repairs.push(...r.repairs);
+        kept.push(r.edge);
+      }
+    });
+    out2.edges = kept;
+  }
+  if ("focus" in rec) out2.focus = fix("focus", rec.focus, repairs);
+  return repairs.length ? { value: out2, repairs } : { value, repairs: [] };
+}
+function repairEdge(e, at, view, fix) {
+  if (!isRecord(e))
+    return { repairs: [], reasons: [`an edge is an object {"from", "to", "kind"} (got ${e === null ? "null" : Array.isArray(e) ? "an array" : typeof e})`] };
+  const repairs = [];
+  const reasons = [];
+  const edge = {};
+  for (const [key, v] of Object.entries(e)) {
+    if (!EDGE_KEYS.includes(key))
+      repairs.push({ path: `${at}.${key}`, from: v, dropped: `not an edge key (an edge holds ${EDGE_KEYS.join(", ")})` });
+  }
+  for (const end of ["from", "to"]) {
+    if (!(end in e)) {
+      reasons.push(`no "${end}"`);
+      continue;
+    }
+    const v = fix(`${at}.${end}`, e[end], repairs);
+    edge[end] = v;
+    if (typeof v !== "string" || !isNodeId(v)) reasons.push(`"${end}" ${JSON.stringify(v)} is not a node id`);
+    else if (view().size && !view().has(v)) reasons.push(`"${end}" ${JSON.stringify(v)} names no node of the map`);
+  }
+  if ("kind" in e) {
+    const kind = typeof e.kind === "string" ? repairEdgeKind(e.kind) : void 0;
+    if (kind === void 0) reasons.push(`kind ${JSON.stringify(e.kind)} is not an edge kind (${EDGE_KINDS3.join(", ")})`);
+    else {
+      if (kind !== e.kind) repairs.push({ path: `${at}.kind`, from: e.kind, to: kind });
+      edge.kind = kind;
+    }
+  }
+  return reasons.length ? { repairs: [], reasons } : { edge, repairs, reasons };
+}
+function repairKind(r) {
+  if (/^edges\[\d+\]$/.test(r.path)) return "edge";
+  if (r.dropped !== void 0) return "edge key";
+  return /^edges\[\d+\]\.kind$/.test(r.path) ? "edge kind" : "node id";
+}
+function repairHeading(repairs, pad = false) {
+  const count2 = (k) => repairs.filter((r) => repairKind(r) === k).length;
+  const part = (k) => count2(k) ? [`${count2(k)} ${k}(s)`] : [];
+  const fixed = [...part("node id"), ...part("edge kind")];
+  const dropped = [...part("edge key"), ...part("edge")];
+  const verb = (v) => pad ? v.padEnd(11) : `${v} `;
+  return [
+    ...fixed.length ? [`${verb("repaired")}${fixed.join(", ")}`] : [],
+    ...dropped.length ? [`${fixed.length ? "dropped " : verb("dropped")}${dropped.join(", ")}`] : []
+  ].join("; ");
+}
+var repairLines = (repairs, indent = "  ") => repairs.map(
+  (r) => r.dropped !== void 0 ? `${indent}${r.path}: dropped ${JSON.stringify(r.from) ?? "undefined"} (${r.dropped})` : `${indent}${r.path}: ${JSON.stringify(r.from)} -> ${JSON.stringify(r.to)}`
+);
+function edgeRule(around = []) {
+  const here = EDGE_KINDS3.filter((k) => around.some((e) => e.kind === k));
+  const others = EDGE_KINDS3.filter((k) => !here.includes(k));
+  const mean = (ks) => ks.map((k) => `${k} (${EDGE_KIND_MEANINGS[k]})`).join("; ");
+  const coarse = (id) => id.startsWith("cap:") || id.startsWith("sys:");
+  const example = around.find((e) => !coarse(e.from) && !coarse(e.to)) ?? around[0];
+  return [
+    'Each edge is exactly {"from": "<node id>", "to": "<node id>", "kind": "<edge kind>"}: kind optional, no other key (no label); edges may be [].',
+    here.length ? `Edge kinds around these candidates: ${mean(here)}.${others.length ? ` The other edge kinds: ${others.join(", ")}.` : ""}` : `Edge kinds: ${mean(EDGE_KINDS3)}.`,
+    ...example ? [`e.g. {"from": ${JSON.stringify(example.from)}, "to": ${JSON.stringify(example.to)}, "kind": ${JSON.stringify(example.kind)}}`] : [],
+    "Any other key is dropped; an edge with another kind, or an end that is not a node of the map, is dropped."
+  ];
+}
+
 // src/timeline.ts
 function summaryProblems(text2, graph, path = "summary") {
-  const out2 = [];
-  if (graph)
-    for (const u of checkCitations(text2, fileLineTable(graph)).unresolved) out2.push({ path, message: `dead citation [${u.citation.raw}]: ${u.reason}` });
-  for (const s of uncitedSentences(text2)) out2.push({ path, message: `uncited sentence: "${s.length > 120 ? `${s.slice(0, 117)}...` : s}"` });
-  return out2;
+  return proseProblems(path, text2, graph && fileLineTable(graph));
 }
 function endsWithNewline(abs) {
   const size = statSync16(abs).size;
@@ -40615,201 +40821,6 @@ import { resolve as resolve24 } from "path";
 // src/chat.ts
 import { existsSync as existsSync22, readdirSync as readdirSync7, readFileSync as readFileSync29 } from "fs";
 import { join as join46, resolve as resolve23 } from "path";
-
-// src/gates.ts
-var unknownNode = (id) => `unknown node "${id}" (run \`ultraview show <id>\` on a known one, or see the build summary)`;
-function proseProblems(path, text2, lineTable2) {
-  if (text2 === void 0) return [];
-  const out2 = [];
-  if (lineTable2) for (const u of checkCitations(text2, lineTable2).unresolved) out2.push({ path, message: `dead citation [${u.citation.raw}]: ${u.reason}` });
-  for (const s of uncitedSentences(text2)) out2.push({ path, message: `uncited sentence: "${s.length > 120 ? `${s.slice(0, 117)}...` : s}"` });
-  return out2;
-}
-function answerProblems(a, ids, lineTable2, prefix = "") {
-  const out2 = [];
-  const resolveId = (path, id) => {
-    if (id !== void 0 && !ids.has(id)) out2.push({ path: `${prefix}${path}`, message: unknownNode(id) });
-  };
-  a.nodes.forEach((n, i2) => resolveId(`nodes[${i2}]`, n));
-  (a.edges ?? []).forEach((e, i2) => {
-    resolveId(`edges[${i2}].from`, e.from);
-    resolveId(`edges[${i2}].to`, e.to);
-  });
-  resolveId("focus", a.focus);
-  out2.push(...proseProblems(`${prefix}answer`, a.answer, lineTable2));
-  return out2;
-}
-function repairNodeId(value, ids) {
-  if (ids.has(value)) return void 0;
-  const fits = /* @__PURE__ */ new Set();
-  for (const kind of NODE_KINDS) if (ids.has(`${kind}:${value}`)) fits.add(`${kind}:${value}`);
-  const path = value.startsWith("./") ? value.slice(2) : value;
-  if (path && ids.has(`file:${path}`)) fits.add(`file:${path}`);
-  return fits.size === 1 ? [...fits][0] : void 0;
-}
-var EDGE_KIND_SYNONYMS = {
-  imports: "import",
-  imported: "import",
-  calls: "call",
-  called: "call",
-  invoke: "call",
-  invokes: "call",
-  invocation: "call",
-  request: "http",
-  requests: "http",
-  fetch: "http",
-  fetches: "http",
-  rest: "http",
-  "http-call": "http",
-  "http-request": "http",
-  trpc: "rpc",
-  procedure: "rpc",
-  "server-action": "rpc",
-  read: "data",
-  reads: "data",
-  write: "data",
-  writes: "data",
-  "reads-from": "data",
-  "writes-to": "data",
-  "read-write": "data",
-  "reads-writes": "data",
-  store: "data",
-  stores: "data",
-  persists: "data",
-  db: "data",
-  database: "data",
-  emit: "event",
-  emits: "event",
-  publish: "event",
-  publishes: "event",
-  subscribe: "event",
-  subscribes: "event",
-  listens: "event",
-  "listens-to": "event",
-  events: "event",
-  enqueue: "queue",
-  enqueues: "queue",
-  job: "queue",
-  jobs: "queue",
-  queues: "queue",
-  extend: "extends",
-  inherits: "extends",
-  implements: "extends",
-  subclass: "extends",
-  configures: "config",
-  configuration: "config",
-  env: "config",
-  contain: "contains",
-  include: "contains",
-  includes: "contains"
-};
-function repairEdgeKind(value) {
-  const norm2 = value.trim().toLowerCase().replace(/[\s_]+/g, "-");
-  if (EDGE_KINDS3.includes(norm2)) return norm2;
-  return Object.hasOwn(EDGE_KIND_SYNONYMS, norm2) ? EDGE_KIND_SYNONYMS[norm2] : void 0;
-}
-var EDGE_KEYS = ["from", "to", "kind"];
-var isRecord = (v) => !!v && typeof v === "object" && !Array.isArray(v);
-function repairAnswer(value, ids) {
-  if (!isRecord(value)) return { value, repairs: [] };
-  const rec = value;
-  const loose = (v) => typeof v === "string" && !isNodeId(v);
-  const edges = Array.isArray(rec.edges) ? rec.edges : void 0;
-  const any = Array.isArray(rec.nodes) && rec.nodes.some(loose) || (edges?.length ?? 0) > 0 || loose(rec.focus);
-  if (!any) return { value, repairs: [] };
-  let known;
-  const view = () => {
-    known ??= ids();
-    return known;
-  };
-  const repairs = [];
-  const fix = (path, v, into) => {
-    if (!loose(v)) return v;
-    const to = repairNodeId(v, view());
-    if (to === void 0) return v;
-    into.push({ path, from: v, to });
-    return to;
-  };
-  const out2 = { ...rec };
-  if (Array.isArray(rec.nodes)) out2.nodes = rec.nodes.map((n, i2) => fix(`nodes[${i2}]`, n, repairs));
-  if (edges) {
-    const kept = [];
-    edges.forEach((e, i2) => {
-      const at = `edges[${i2}]`;
-      const r = repairEdge(e, at, view, fix);
-      if (r.edge === void 0) repairs.push({ path: at, from: e, dropped: r.reasons.join("; ") });
-      else {
-        repairs.push(...r.repairs);
-        kept.push(r.edge);
-      }
-    });
-    out2.edges = kept;
-  }
-  if ("focus" in rec) out2.focus = fix("focus", rec.focus, repairs);
-  return repairs.length ? { value: out2, repairs } : { value, repairs: [] };
-}
-function repairEdge(e, at, view, fix) {
-  if (!isRecord(e))
-    return { repairs: [], reasons: [`an edge is an object {"from", "to", "kind"} (got ${e === null ? "null" : Array.isArray(e) ? "an array" : typeof e})`] };
-  const repairs = [];
-  const reasons = [];
-  const edge = {};
-  for (const [key, v] of Object.entries(e)) {
-    if (!EDGE_KEYS.includes(key))
-      repairs.push({ path: `${at}.${key}`, from: v, dropped: `not an edge key (an edge holds ${EDGE_KEYS.join(", ")})` });
-  }
-  for (const end of ["from", "to"]) {
-    if (!(end in e)) {
-      reasons.push(`no "${end}"`);
-      continue;
-    }
-    const v = fix(`${at}.${end}`, e[end], repairs);
-    edge[end] = v;
-    if (typeof v !== "string" || !isNodeId(v)) reasons.push(`"${end}" ${JSON.stringify(v)} is not a node id`);
-    else if (view().size && !view().has(v)) reasons.push(`"${end}" ${JSON.stringify(v)} names no node of the map`);
-  }
-  if ("kind" in e) {
-    const kind = typeof e.kind === "string" ? repairEdgeKind(e.kind) : void 0;
-    if (kind === void 0) reasons.push(`kind ${JSON.stringify(e.kind)} is not an edge kind (${EDGE_KINDS3.join(", ")})`);
-    else {
-      if (kind !== e.kind) repairs.push({ path: `${at}.kind`, from: e.kind, to: kind });
-      edge.kind = kind;
-    }
-  }
-  return reasons.length ? { repairs: [], reasons } : { edge, repairs, reasons };
-}
-function repairKind(r) {
-  if (/^edges\[\d+\]$/.test(r.path)) return "edge";
-  if (r.dropped !== void 0) return "edge key";
-  return /^edges\[\d+\]\.kind$/.test(r.path) ? "edge kind" : "node id";
-}
-function repairHeading(repairs, pad = false) {
-  const count2 = (k) => repairs.filter((r) => repairKind(r) === k).length;
-  const part = (k) => count2(k) ? [`${count2(k)} ${k}(s)`] : [];
-  const fixed = [...part("node id"), ...part("edge kind")];
-  const dropped = [...part("edge key"), ...part("edge")];
-  const verb = (v) => pad ? v.padEnd(11) : `${v} `;
-  return [
-    ...fixed.length ? [`${verb("repaired")}${fixed.join(", ")}`] : [],
-    ...dropped.length ? [`${fixed.length ? "dropped " : verb("dropped")}${dropped.join(", ")}`] : []
-  ].join("; ");
-}
-var repairLines = (repairs, indent = "  ") => repairs.map(
-  (r) => r.dropped !== void 0 ? `${indent}${r.path}: dropped ${JSON.stringify(r.from) ?? "undefined"} (${r.dropped})` : `${indent}${r.path}: ${JSON.stringify(r.from)} -> ${JSON.stringify(r.to)}`
-);
-function edgeRule(around = []) {
-  const here = EDGE_KINDS3.filter((k) => around.some((e) => e.kind === k));
-  const others = EDGE_KINDS3.filter((k) => !here.includes(k));
-  const mean = (ks) => ks.map((k) => `${k} (${EDGE_KIND_MEANINGS[k]})`).join("; ");
-  const coarse = (id) => id.startsWith("cap:") || id.startsWith("sys:");
-  const example = around.find((e) => !coarse(e.from) && !coarse(e.to)) ?? around[0];
-  return [
-    'Each edge is exactly {"from": "<node id>", "to": "<node id>", "kind": "<edge kind>"}: kind optional, no other key (no label); edges may be [].',
-    here.length ? `Edge kinds around these candidates: ${mean(here)}.${others.length ? ` The other edge kinds: ${others.join(", ")}.` : ""}` : `Edge kinds: ${mean(EDGE_KINDS3)}.`,
-    ...example ? [`e.g. {"from": ${JSON.stringify(example.from)}, "to": ${JSON.stringify(example.to)}, "kind": ${JSON.stringify(example.kind)}}`] : [],
-    "Any other key is dropped; an edge with another kind, or an end that is not a node of the map, is dropped."
-  ];
-}
 
 // src/lens-terms.ts
 var SYNONYM_WEIGHT = 0.6;
@@ -41477,7 +41488,7 @@ function prepare(kind, repo, input, ids = liveIds(repo)) {
   const lineTable2 = graph ? fileLineTable(graph) : void 0;
   const cited = /* @__PURE__ */ new Set();
   for (const { path, text: text2 } of kind.prose(item)) {
-    if (lineTable2) for (const u of checkCitations(text2, lineTable2).unresolved) errors.push({ path, message: `dead citation [${u.citation.raw}]: ${u.reason}` });
+    if (lineTable2) for (const message of deadCitations(text2, lineTable2)) errors.push({ path, message });
     for (const c2 of parseCitations(text2)) {
       const abs = resolve22(repo, c2.path);
       const inside = abs.startsWith(repo + sep10);
@@ -41786,7 +41797,10 @@ function saveTurn(repoArg, input, opts = {}) {
   repairs = prepared.repairs;
   errors.push(...prepared.errors);
   const lens = prepared.item;
-  if (lens && !prepared.errors.length) errors.push(...answerProblems(lens, new Set(mapView().byId.keys())));
+  if (lens && !prepared.errors.length) {
+    const graph = loadGraph(viewPaths(repo).index);
+    errors.push(...answerProblems(lens, new Set(mapView().byId.keys()), graph && fileLineTable(graph)));
+  }
   const followUps = rec.followUps ?? [];
   if (!Array.isArray(followUps) || followUps.some((f) => typeof f !== "string" || !oneLine(f)))
     errors.push({ path: "followUps", message: "must be an array of non-empty strings" });
@@ -42027,13 +42041,27 @@ function checkMap(repoArg, opts = {}) {
   errors.push(...chats.problems);
   for (const c2 of chats.conversations) {
     const file = conversationFile(c2.id);
+    const moved = new Set(staleTurns(repo, c2));
     c2.turns.forEach((t, i2) => {
-      for (const p of answerProblems(t.answer, ids, lineTable2, `turns[${i2}].answer.`)) errors.push({ file, ...p });
-      if (t.context?.node !== void 0) resolveId(file, `turns[${i2}].context.node`, t.context.node);
+      const problems = answerProblems(t.answer, ids, lineTable2, `turns[${i2}].answer.`);
+      const context = t.context?.node;
+      if (context !== void 0 && !ids.has(context)) problems.push({ path: `turns[${i2}].context.node`, message: unknownNode(context) });
+      for (const p of problems) {
+        const past = moved.has(i2) ? /^(unknown node|dead citation)/ : /^unknown node "(cap:|sys:|mod:[^"]*@)/;
+        (past.test(p.message) ? warnings : errors).push({ file, ...p });
+      }
     });
   }
   timeline.forEach((t, i2) => {
-    if (!t.auto) prose(TIMELINE_FILE, `line ${i2 + 1}.summary`, t.summary);
+    if (t.auto) return;
+    for (const p of proseProblems(`line ${i2 + 1}.summary`, t.summary, lineTable2)) {
+      const past = p.message.startsWith("dead citation");
+      (past ? warnings : errors).push({
+        file: TIMELINE_FILE,
+        ...p,
+        ...past ? { message: `${p.message} (the code changed since; history is kept as it was)` } : {}
+      });
+    }
   });
   const staleSink = opts.strict ? errors : warnings;
   for (const id of view.stale.lenses)

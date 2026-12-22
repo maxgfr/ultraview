@@ -5,22 +5,18 @@
 
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { checkCitations, fileLineTable, type Graph, loadGraph } from "./engine.js";
+import { fileLineTable, type Graph, loadGraph } from "./engine.js";
+import { proseProblems } from "./gates.js";
 import { stableLine } from "./json.js";
 import { assembleView } from "./model/assemble.js";
 import { loadViewInputs, TIMELINE_FILE } from "./model/load.js";
-import { uncitedSentences } from "./model/prose.js";
 import type { ChangeKind, TimelineEntry, TimelineItem, TimelineSource } from "./model/types.js";
 import { type Problem, parseJson, validateTimelineEntry } from "./model/validate.js";
 import { viewPaths } from "./paths.js";
 
 /** Cited-prose problems of `text`: dead citations (against the index's line table, when there is one) and uncited sentences. */
 export function summaryProblems(text: string, graph: Graph | undefined, path = "summary"): Problem[] {
-  const out: Problem[] = [];
-  if (graph)
-    for (const u of checkCitations(text, fileLineTable(graph)).unresolved) out.push({ path, message: `dead citation [${u.citation.raw}]: ${u.reason}` });
-  for (const s of uncitedSentences(text)) out.push({ path, message: `uncited sentence: "${s.length > 120 ? `${s.slice(0, 117)}...` : s}"` });
-  return out;
+  return proseProblems(path, text, graph && fileLineTable(graph));
 }
 
 function endsWithNewline(abs: string): boolean {

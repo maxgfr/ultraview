@@ -9,7 +9,9 @@
 //   conversations: every turn of `.ultraview/conversations/<id>.json` passes a
 //             lens's gates (src/gates.ts) and the file its schema; stale
 //             turns (a cited file changed) are warnings like stale lenses
-//   warnings  stale lenses / flows / turns (errors with `strict`), stale ultraindex
+//   warnings  timeline lines and stale turns whose citation no longer resolves
+//             (history is never rewritten); stale lenses / flows / turns
+//             (errors with `strict`), stale ultraindex
 //             prose, globs that match no file, systems / capabilities without
 //             a summary
 //
@@ -181,14 +183,33 @@ export function checkMap(repoArg: string, opts: CheckMapOptions = {}): CheckRepo
   errors.push(...chats.problems);
   for (const c of chats.conversations) {
     const file = conversationFile(c.id);
+    // A saved turn is never rewritten (invariant I3), and `lens save --thread`
+    // refused dead citations and unknown nodes. They are history, not mistakes,
+    // once a cited file changed or the model dropped a system or capability.
+    const moved = new Set(staleTurns(repo, c));
     c.turns.forEach((t, i) => {
-      for (const p of answerProblems(t.answer, ids, lineTable, `turns[${i}].answer.`)) errors.push({ file, ...p });
-      if (t.context?.node !== undefined) resolveId(file, `turns[${i}].context.node`, t.context.node);
+      const problems = answerProblems(t.answer, ids, lineTable, `turns[${i}].answer.`);
+      const context = t.context?.node;
+      if (context !== undefined && !ids.has(context)) problems.push({ path: `turns[${i}].context.node`, message: unknownNode(context) });
+      for (const p of problems) {
+        const past = moved.has(i) ? /^(unknown node|dead citation)/ : /^unknown node "(cap:|sys:|mod:[^"]*@)/;
+        (past.test(p.message) ? warnings : errors).push({ file, ...p });
+      }
     });
   }
   // An `auto` summary is generated from a change set's counts, not written: it has nothing to cite.
+  // A line is never rewritten (invariant I3) and its citations were proven when it was appended:
+  // one that no longer resolves means the code moved on since, which no edit could fix.
   timeline.forEach((t, i) => {
-    if (!t.auto) prose(TIMELINE_FILE, `line ${i + 1}.summary`, t.summary);
+    if (t.auto) return;
+    for (const p of proseProblems(`line ${i + 1}.summary`, t.summary, lineTable)) {
+      const past = p.message.startsWith("dead citation");
+      (past ? warnings : errors).push({
+        file: TIMELINE_FILE,
+        ...p,
+        ...(past ? { message: `${p.message} (the code changed since; history is kept as it was)` } : {}),
+      });
+    }
   });
 
   const staleSink = opts.strict ? errors : warnings;

@@ -16,8 +16,8 @@
 
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { checkCitations, fileLineTable, loadGraph, parseCitations } from "./engine.js";
-import { type Repair, repairAnswer } from "./gates.js";
+import { fileLineTable, loadGraph, parseCitations } from "./engine.js";
+import { deadCitations, type Repair, repairAnswer } from "./gates.js";
 import { stableJson } from "./json.js";
 import { FLOWS_DIR, fileSha256, LENSES_DIR } from "./model/load.js";
 import type { Flow, Lens, SourceHashes } from "./model/types.js";
@@ -124,12 +124,12 @@ function prepare<T>(kind: Pick<Kind<T>, "validate" | "prose" | "repair">, repo: 
   const lineTable = graph ? fileLineTable(graph) : undefined;
   const cited = new Set<string>();
   for (const { path, text } of kind.prose(item)) {
-    if (lineTable) for (const u of checkCitations(text, lineTable).unresolved) errors.push({ path, message: `dead citation [${u.citation.raw}]: ${u.reason}` });
+    if (lineTable) for (const message of deadCitations(text, lineTable)) errors.push({ path, message });
     for (const c of parseCitations(text)) {
       const abs = resolve(repo, c.path);
       const inside = abs.startsWith(repo + sep);
       if (!inside || !existsSync(abs) || !statSync(abs).isFile()) {
-        if (inside && !c.path.includes("/") && !existsSync(abs)) continue; // not a path after all ([Node.js]): the engine ignores it too
+        if (inside && !c.path.includes("/") && !existsSync(abs)) continue; // not a path after all ([Node.js]), or reported dead above
         errors.push({ path, message: `cites ${c.path}, which is not a file in the repo` });
         continue;
       }

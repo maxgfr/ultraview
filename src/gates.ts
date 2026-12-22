@@ -4,7 +4,7 @@
 // the one repair made before them (repairAnswerIds), shared by `lens save`,
 // `lens save --thread` and the Ask bridge.
 
-import { checkCitations, type fileLineTable } from "./engine.js";
+import { checkCitations, type fileLineTable, parseCitations } from "./engine.js";
 import { isNodeId } from "./model/ids.js";
 import { uncitedSentences } from "./model/prose.js";
 import { EDGE_KIND_MEANINGS, EDGE_KINDS, NODE_KINDS, type ViewEdgeKind } from "./model/types.js";
@@ -14,13 +14,42 @@ type LineTable = ReturnType<typeof fileLineTable>;
 
 export const unknownNode = (id: string) => `unknown node "${id}" (run \`ultraview show <id>\` on a known one, or see the build summary)`;
 
+/**
+ * The citations of `text` that do not resolve, as messages. The engine skips a
+ * name without a slash that is no indexed file, since `[Node.js]` is prose; but
+ * with a line (`[refunds.ts:12]`) it claims a root file that is not there.
+ */
+export function deadCitations(text: string, lineTable: LineTable): string[] {
+  const unresolved = checkCitations(text, lineTable).unresolved.map((u) => `dead citation [${u.citation.raw}]: ${u.reason}`);
+  const rootless = parseCitations(text).filter((c) => !c.path.includes("/") && c.start !== undefined && !lineTable.has(c.path));
+  return [...unresolved, ...rootless.map((c) => `dead citation [${c.raw}]: no such file in the index`)];
+}
+
+/** Placed after a bracketed name so the engine no longer reads it as a path; never left in a message. */
+const NOT_A_PATH = "\u200b";
+
+/**
+ * The sentences of `text` without a citation. A bare name in brackets that is
+ * no indexed file (`[Node.js]`, `[refunds.ts]`) looks like a path to the engine
+ * but cites nothing, so it does not count as one.
+ */
+function uncited(text: string, lineTable?: LineTable): string[] {
+  if (!lineTable) return uncitedSentences(text);
+  const masked = text.replace(/\[([^[\]\n]+)\]/g, (token, inner: string) => {
+    const [c] = parseCitations(token);
+    return c && !c.path.includes("/") && c.start === undefined && !lineTable.has(c.path) ? `[${inner}${NOT_A_PATH}]` : token;
+  });
+  return uncitedSentences(masked).map((s) => s.replaceAll(NOT_A_PATH, ""));
+}
+
 /** Cited prose: every citation resolves (with a line table), every sentence cites. */
 export function proseProblems(path: string, text: string | undefined, lineTable?: LineTable): Problem[] {
   if (text === undefined) return [];
-  const out: Problem[] = [];
-  if (lineTable) for (const u of checkCitations(text, lineTable).unresolved) out.push({ path, message: `dead citation [${u.citation.raw}]: ${u.reason}` });
-  for (const s of uncitedSentences(text)) out.push({ path, message: `uncited sentence: "${s.length > 120 ? `${s.slice(0, 117)}...` : s}"` });
-  return out;
+  const dead = lineTable ? deadCitations(text, lineTable) : [];
+  return [
+    ...dead.map((message) => ({ path, message })),
+    ...uncited(text, lineTable).map((s) => ({ path, message: `uncited sentence: "${s.length > 120 ? `${s.slice(0, 117)}...` : s}"` })),
+  ];
 }
 
 /**

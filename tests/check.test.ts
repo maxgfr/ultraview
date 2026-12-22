@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildMap } from "../src/build.js";
@@ -9,6 +9,7 @@ import { saveTurn } from "../src/chat.js";
 import { main } from "../src/cli.js";
 import { saveFlow, saveLens } from "../src/save.js";
 import { readStatus } from "../src/status.js";
+import { addTimelineEntry } from "../src/timeline.js";
 import { builtShop, captureIo, readModelFile, touch, writeView } from "./helpers.js";
 
 let cleanups: (() => void)[] = [];
@@ -149,6 +150,57 @@ describe("checkMap", () => {
       'tour[0].node: unknown node "cap:checkout" (run `ultraview show <id>` on a known one, or see the build summary)',
       "glossary[0].meaning: dead citation [docs/missing.md:1]: no such file in the index",
     ]);
+  });
+
+  it("fails on a root file that does not exist, and on brackets that are no citation", async () => {
+    const m = model();
+    m.capabilities[0].summary = "Refunds go through a nightly job. [refunds.ts:12]";
+    m.capabilities[1].summary = "Refunds go through a nightly job. [refunds.ts]";
+    m.capabilities[2].summary = "It runs on a [Node.js] server today. [README.md:1]";
+    m.tour[0].note = "Refunds run on this every night. [Node.js]";
+    const repo = await builtShop(cleanups, { model: m });
+    expect(checkMap(repo).errors.map((e) => `${e.path}: ${e.message}`)).toEqual([
+      "capabilities[0].summary: dead citation [refunds.ts:12]: no such file in the index",
+      'capabilities[1].summary: uncited sentence: "Refunds go through a nightly job. [refunds.ts]"',
+      'tour[0].note: uncited sentence: "Refunds run on this every night. [Node.js]"',
+    ]);
+    const lens = { ...readModelFile("shop.lens.json"), answer: "Refunds go through a nightly job. [refunds.ts:12]" };
+    expect(messages(saveLens(repo, lens).errors)).toEqual(["dead citation [refunds.ts:12]: no such file in the index"]);
+    const turn = { question: "Refunds?", answer: "Refunds run on this every night. [Node.js]", nodes: ["entity:Order"], followUps: ["a?", "b?", "c?"] };
+    expect(messages(saveTurn(repo, turn, { create: { id: "refunds" } }).errors)).toEqual(['uncited sentence: "Refunds run on this every night. [Node.js]"']);
+    const entry = addTimelineEntry(repo, { title: "T", summary: "Refunds go through a nightly job. [refunds.ts:12]" });
+    expect(messages(entry.errors)).toEqual(["dead citation [refunds.ts:12]: no such file in the index"]);
+  });
+
+  it("keeps history passing once the code it cites is gone (a line or a turn is never rewritten)", async () => {
+    const repo = await builtShop(cleanups);
+    const said = "Placing an order writes it in one step. [src/services/orders.ts:9]";
+    expect(addTimelineEntry(repo, { title: "Reviewed", summary: said }).ok).toBe(true);
+    const turn = { question: "How is it placed?", answer: said, nodes: ["file:src/services/orders.ts", "cap:ordering"], followUps: ["a?", "b?", "c?"] };
+    expect(saveTurn(repo, turn, { create: { id: "orders" } }).ok).toBe(true);
+    expect(checkMap(repo)).toMatchObject({ ok: true, warnings: [] });
+
+    // A capability renamed in the model: the turn still names the old one.
+    const m = model();
+    m.capabilities[0].id = "checkout";
+    m.tour = m.tour.filter((t: { node: string }) => t.node !== "cap:ordering");
+    writeView(repo, "model.json", m);
+    const renamed = checkMap(repo);
+    expect(renamed.errors).toEqual([]);
+    expect(messages(renamed.warnings)).toEqual([expect.stringContaining('unknown node "cap:ordering"')]);
+
+    // The cited lines are gone.
+    writeFileSync(join(repo, "src/services/orders.ts"), "export const placeOrder = () => {};\n");
+    await buildMap({ repo, ast: false });
+    const r = checkMap(repo);
+    const history = (file: string) => r.errors.filter((e) => e.file.includes(file));
+    expect([...history("timeline"), ...history("conversations")]).toEqual([]);
+    expect(r.warnings.map((w) => `${w.file} ${w.message}`)).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/timeline\.jsonl dead citation .* out of range \(1-1\) \(the code changed since/),
+        expect.stringMatching(/orders\.json dead citation .* out of range/),
+      ]),
+    );
   });
 
   it("fails below the coverage thresholds", async () => {

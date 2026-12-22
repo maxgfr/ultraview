@@ -122,5 +122,7 @@ never edited:
 
 `source`: `agent`, `pr` or `manual`. `summary` must cite, unless the entry
 is `auto` (written by `diff --record` without `--summary`). `items[].ref`
-must resolve, except `removed` ones. `changes/<id>.json` (the change sets)
+must resolve, except `removed` ones. A citation is proven when the line is
+appended; when the code it cites is later removed, `check` only warns, since a
+line is never rewritten (the same holds for a stale conversation turn). `changes/<id>.json` (the change sets)
 are generated: see `docs/design.md` §6.
