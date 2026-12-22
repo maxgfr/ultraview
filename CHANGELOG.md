@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here, generated automatically from the [Conventional Commits](https://www.conventionalcommits.org/) by [semantic-release](https://github.com/semantic-release/semantic-release).
 
+## [1.14.1](https://github.com/maxgfr/ultraview/compare/v1.14.0...v1.14.1) (2026-12-22)
+
+### Bug Fixes
+
+* fail an evaluation that names an unknown case or option ([1d74ab7](https://github.com/maxgfr/ultraview/commit/1d74ab715c0828f91b821ad89b092a90237889e4))
+* keep private files private and never lose a checked answer ([453b604](https://github.com/maxgfr/ultraview/commit/453b604d81496f578e33baeb83b9548d1cba207d))
+
 # [1.14.0](https://github.com/maxgfr/ultraview/compare/v1.13.24...v1.14.0) (2026-12-22)
 
 
