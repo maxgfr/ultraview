@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here, generated automatically from the [Conventional Commits](https://www.conventionalcommits.org/) by [semantic-release](https://github.com/semantic-release/semantic-release).
 
+# [1.14.0](https://github.com/maxgfr/ultraview/compare/v1.13.24...v1.14.0) (2026-12-22)
+
+
+### Bug Fixes
+
+* **ask:** quote the question for the shell and treat repository text as data ([b77833b](https://github.com/maxgfr/ultraview/commit/b77833bafd65e89d09fe8b1fe3b11e5e52996acc))
+* **check:** refuse invented root files and let history outlive its code ([746587b](https://github.com/maxgfr/ultraview/commit/746587bbf74c3b20d63ad75bb278238aca7b8fe2))
+* **diff:** never report a diff git could not read as no change ([932d1dd](https://github.com/maxgfr/ultraview/commit/932d1dde77e4757c5562c100e7dacfef2fab186a))
+
+
+### Features
+
+* **check:** warn when a citation shows nothing of its sentence ([21036d4](https://github.com/maxgfr/ultraview/commit/21036d40f31a3b60961d10de44f59b0080e86aee))
+
 ## [1.13.24](https://github.com/maxgfr/ultraview/compare/v1.13.23...v1.13.24) (2026-12-21)
 
 
