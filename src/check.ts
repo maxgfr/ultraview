@@ -9,7 +9,8 @@
 //   conversations: every turn of `.ultraview/conversations/<id>.json` passes a
 //             lens's gates (src/gates.ts) and the file its schema; stale
 //             turns (a cited file changed) are warnings like stale lenses
-//   warnings  timeline lines and stale turns whose citation no longer resolves
+//   warnings  citations that show nothing of their sentence (weakCitations);
+//             timeline lines and stale turns whose citation no longer resolves
 //             (history is never rewritten); stale lenses / flows / turns
 //             (errors with `strict`), stale ultraindex
 //             prose, globs that match no file, systems / capabilities without
@@ -17,14 +18,14 @@
 //
 // Never prints, never exits.
 
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { checkCitations, fileLineTable, indexExists, runCheck } from "./engine.js";
 import { assembleWithNotes } from "./model/assemble.js";
 import { FLOWS_DIR, LENSES_DIR, loadViewInputs, MODEL_FILE, TIMELINE_FILE } from "./model/load.js";
 import type { ViewCoverage, ViewStale } from "./model/types.js";
 import { conversationFile, loadConversations, staleTurns } from "./chat.js";
-import { answerProblems, proseProblems, unknownNode } from "./gates.js";
+import { answerProblems, proseProblems, unknownNode, weakCitations } from "./gates.js";
 import { viewPaths } from "./paths.js";
 
 /** Share of code files the systems must hold. Fixed on purpose: a map is only as good as its coverage. */
@@ -115,8 +116,17 @@ export function checkMap(repoArg: string, opts: CheckMapOptions = {}): CheckRepo
   const resolveId = (file: string, path: string, id: string | undefined) => {
     if (id !== undefined && !ids.has(id)) errors.push({ file, path, message: unknownNode(id) });
   };
+  const sources = new Map<string, string | undefined>();
+  const readCited = (rel: string) => {
+    if (!sources.has(rel)) sources.set(rel, lineTable.has(rel) && existsSync(join(repo, rel)) ? readFileSync(join(repo, rel), "utf8") : undefined);
+    return sources.get(rel);
+  };
+  const weak = (file: string, path: string, text: string | undefined) => {
+    for (const p of weakCitations(path, text, readCited)) warnings.push({ file, ...p });
+  };
   const prose = (file: string, path: string, text: string | undefined) => {
     for (const p of proseProblems(path, text, lineTable)) errors.push({ file, ...p });
+    weak(file, path, text);
   };
 
   if (model) {
@@ -177,6 +187,7 @@ export function checkMap(repoArg: string, opts: CheckMapOptions = {}): CheckRepo
   for (const l of lenses) {
     const file = `${LENSES_DIR}/${l.id}.json`;
     for (const p of answerProblems(l, ids, lineTable)) errors.push({ file, ...p });
+    weak(file, "answer", l.answer);
     if (!l.sources) warnings.push({ file, path: "sources", message: "not stamped: save it with `ultraview lens save`" });
   }
   const chats = loadConversations(repo);

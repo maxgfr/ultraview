@@ -10,7 +10,7 @@ import { main } from "../src/cli.js";
 import { saveFlow, saveLens } from "../src/save.js";
 import { readStatus } from "../src/status.js";
 import { addTimelineEntry } from "../src/timeline.js";
-import { builtShop, captureIo, readModelFile, touch, writeView } from "./helpers.js";
+import { builtShop, captureIo, FIXTURES, readModelFile, touch, writeView } from "./helpers.js";
 
 let cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -170,6 +170,22 @@ describe("checkMap", () => {
     expect(messages(saveTurn(repo, turn, { create: { id: "refunds" } }).errors)).toEqual(['uncited sentence: "Refunds run on this every night. [Node.js]"']);
     const entry = addTimelineEntry(repo, { title: "T", summary: "Refunds go through a nightly job. [refunds.ts:12]" });
     expect(messages(entry.errors)).toEqual(["dead citation [refunds.ts:12]: no such file in the index"]);
+  });
+
+  it("warns when a citation shows nothing of its sentence", async () => {
+    const m = model();
+    const blank = readFileSync(join(FIXTURES, "shop-express-prisma/src/services/orders.ts"), "utf8").split("\n").indexOf("") + 1;
+    m.capabilities[0].summary = `A customer orders a list of products. [src/services/orders.ts:${blank}]`;
+    m.capabilities[1].summary = "Cancelling calls `stripe.refunds.create(order)` at once. [src/services/orders.ts:1]";
+    m.capabilities[2].summary = "It answers `GET /health` for the monitors. [src/server.ts]";
+    const repo = await builtShop(cleanups, { model: m });
+    const r = checkMap(repo);
+    expect(r.errors).toEqual([]);
+    expect(r.warnings.map((w) => `${w.path}: ${w.message}`)).toEqual([
+      `capabilities[0].summary: [src/services/orders.ts:${blank}] shows only blank lines`,
+      'capabilities[1].summary: `stripe.refunds.create(order)` is not in the file(s) its sentence cites (no "stripe", "refunds"): quote what the code says',
+      "capabilities[2].summary: [src/server.ts] names a file, not the lines that show the claim: cite [path:line]",
+    ]);
   });
 
   it("keeps history passing once the code it cites is gone (a line or a turn is never rewritten)", async () => {

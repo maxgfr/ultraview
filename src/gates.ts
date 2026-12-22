@@ -6,7 +6,7 @@
 
 import { checkCitations, type fileLineTable, parseCitations } from "./engine.js";
 import { isNodeId } from "./model/ids.js";
-import { uncitedSentences } from "./model/prose.js";
+import { splitSentences, uncitedSentences } from "./model/prose.js";
 import { EDGE_KIND_MEANINGS, EDGE_KINDS, NODE_KINDS, type ViewEdgeKind } from "./model/types.js";
 import type { Problem } from "./model/validate.js";
 
@@ -50,6 +50,48 @@ export function proseProblems(path: string, text: string | undefined, lineTable?
     ...dead.map((message) => ({ path, message })),
     ...uncited(text, lineTable).map((s) => ({ path, message: `uncited sentence: "${s.length > 120 ? `${s.slice(0, 117)}...` : s}"` })),
   ];
+}
+
+/**
+ * Citations that resolve but show nothing of the claim, sentence by sentence:
+ * a file without a line, lines that are all blank, and `code` with a word none
+ * of the cited files holds (an invented call or a name from somewhere else).
+ * Hints, not failures: prose may quote a command or an outside name.
+ * `read` gives a cited file's text, undefined when it cannot be read.
+ */
+export function weakCitations(path: string, text: string | undefined, read: (rel: string) => string | undefined): Problem[] {
+  const out: Problem[] = [];
+  for (const s of splitSentences(text ?? "")) {
+    const cited = parseCitations(s).flatMap((c) => {
+      const source = read(c.path);
+      return source === undefined ? [] : [{ ...c, source }];
+    });
+    if (!cited.length) continue;
+    for (const c of cited) {
+      if (c.start === undefined) out.push({ path, message: `[${c.raw}] names a file, not the lines that show the claim: cite [path:line]` });
+      else if (
+        !c.source
+          .split("\n")
+          .slice(c.start - 1, c.end ?? c.start)
+          .join("")
+          .trim()
+      )
+        out.push({ path, message: `[${c.raw}] shows only blank lines` });
+    }
+    const shown = cited
+      .map((c) => `${c.path}\n${c.source}`)
+      .join("\n")
+      .toLowerCase();
+    for (const [, code] of s.matchAll(/`([^`\n]+)`/g)) {
+      const absent = (code!.match(/[\p{L}_$][\p{L}\p{N}_$]{2,}/gu) ?? []).filter((w) => !shown.includes(w.toLowerCase()));
+      if (absent.length)
+        out.push({
+          path,
+          message: `\`${code}\` is not in the file(s) its sentence cites (no ${absent.map((w) => `"${w}"`).join(", ")}): quote what the code says`,
+        });
+    }
+  }
+  return out;
 }
 
 /**

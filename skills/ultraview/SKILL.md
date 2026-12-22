@@ -207,7 +207,7 @@ Details: [writing](references/writing.md).
 
 - `status` — the situation and the worklist.
 - `build [--no-ast]` — refresh the index and facts, re-assemble the view, print the summary.
-- `check [--strict]` — the gate: schema, ids, citations, coverage; `--strict` fails stale lenses / flows too.
+- `check [--strict]` — the gate: schema, ids, citations, coverage; it warns when a citation shows nothing of its sentence (blank lines, no line, quoted code the cited file lacks): fix those too; `--strict` fails stale lenses / flows.
 - `show <node-id>` — one node's card: kind, parent, capabilities, summary, cites, metrics, edges.
 - `explain <node-id> [--mode business|dev] [--lang <xx>]` — an instant, cited answer about one node from proven facts only (no agent); `escalate: true` means the facts are thin.
 - `dossier <node-id> [--budget <n>]` — the evidence to write about one node.

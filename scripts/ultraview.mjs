@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 // src/cli.ts
-import { appendFileSync as appendFileSync2, existsSync as existsSync31, mkdirSync as mkdirSync12, readFileSync as readFileSync36, realpathSync as realpathSync8 } from "fs";
+import { appendFileSync as appendFileSync2, existsSync as existsSync31, mkdirSync as mkdirSync12, readFileSync as readFileSync37, realpathSync as realpathSync8 } from "fs";
 import { relative as relative17, resolve as resolve33 } from "path";
 import { fileURLToPath as fileURLToPath5, pathToFileURL as pathToFileURL4 } from "url";
 
@@ -35866,15 +35866,15 @@ function resolveLocalModule(ctx, fromRel, spec) {
   if (rel2 !== void 0) return tryTarget(rel2);
   if (!isLocalSpecifier(spec)) return void 0;
   const ws = workspaceDirOf(ctx, fromRel);
-  const join54 = (dir, p) => dir ? `${dir}/${p}` : p;
+  const join55 = (dir, p) => dir ? `${dir}/${p}` : p;
   let rest;
   let roots;
   if (spec.startsWith("$lib")) {
     rest = spec.slice(4).replace(/^\//, "");
-    roots = [join54(ws, "src/lib")];
+    roots = [join55(ws, "src/lib")];
   } else {
     rest = spec.replace(/^(?:@\/|~~?\/|#\/?)/, "");
-    roots = [join54(ws, "src"), ws, join54(ws, "app")];
+    roots = [join55(ws, "src"), ws, join55(ws, "app")];
   }
   for (const root of roots) {
     const hit = tryTarget(root ? rest ? `${root}/${rest}` : root : rest);
@@ -40012,6 +40012,32 @@ function proseProblems(path, text2, lineTable2) {
     ...uncited(text2, lineTable2).map((s) => ({ path, message: `uncited sentence: "${s.length > 120 ? `${s.slice(0, 117)}...` : s}"` }))
   ];
 }
+function weakCitations(path, text2, read) {
+  const out2 = [];
+  for (const s of splitSentences(text2 ?? "")) {
+    const cited = parseCitations(s).flatMap((c2) => {
+      const source = read(c2.path);
+      return source === void 0 ? [] : [{ ...c2, source }];
+    });
+    if (!cited.length) continue;
+    for (const c2 of cited) {
+      if (c2.start === void 0) out2.push({ path, message: `[${c2.raw}] names a file, not the lines that show the claim: cite [path:line]` });
+      else if (!c2.source.split("\n").slice(c2.start - 1, c2.end ?? c2.start).join("").trim())
+        out2.push({ path, message: `[${c2.raw}] shows only blank lines` });
+    }
+    const shown = cited.map((c2) => `${c2.path}
+${c2.source}`).join("\n").toLowerCase();
+    for (const [, code] of s.matchAll(/`([^`\n]+)`/g)) {
+      const absent = (code.match(/[\p{L}_$][\p{L}\p{N}_$]{2,}/gu) ?? []).filter((w) => !shown.includes(w.toLowerCase()));
+      if (absent.length)
+        out2.push({
+          path,
+          message: `\`${code}\` is not in the file(s) its sentence cites (no ${absent.map((w) => `"${w}"`).join(", ")}): quote what the code says`
+        });
+    }
+  }
+  return out2;
+}
 function answerProblems(a, ids, lineTable2, prefix = "") {
   const out2 = [];
   const resolveId = (path, id) => {
@@ -40815,8 +40841,8 @@ function formatChange(change) {
 }
 
 // src/check.ts
-import { existsSync as existsSync23 } from "fs";
-import { resolve as resolve24 } from "path";
+import { existsSync as existsSync23, readFileSync as readFileSync30 } from "fs";
+import { join as join47, resolve as resolve24 } from "path";
 
 // src/chat.ts
 import { existsSync as existsSync22, readdirSync as readdirSync7, readFileSync as readFileSync29 } from "fs";
@@ -41976,8 +42002,17 @@ function checkMap(repoArg, opts = {}) {
   const resolveId = (file, path, id) => {
     if (id !== void 0 && !ids.has(id)) errors.push({ file, path, message: unknownNode(id) });
   };
+  const sources = /* @__PURE__ */ new Map();
+  const readCited = (rel2) => {
+    if (!sources.has(rel2)) sources.set(rel2, lineTable2.has(rel2) && existsSync23(join47(repo, rel2)) ? readFileSync30(join47(repo, rel2), "utf8") : void 0);
+    return sources.get(rel2);
+  };
+  const weak = (file, path, text2) => {
+    for (const p of weakCitations(path, text2, readCited)) warnings.push({ file, ...p });
+  };
   const prose = (file, path, text2) => {
     for (const p of proseProblems(path, text2, lineTable2)) errors.push({ file, ...p });
+    weak(file, path, text2);
   };
   if (model) {
     prose(MODEL_FILE, "app.summary", model.app.summary);
@@ -42035,6 +42070,7 @@ function checkMap(repoArg, opts = {}) {
   for (const l of lenses) {
     const file = `${LENSES_DIR}/${l.id}.json`;
     for (const p of answerProblems(l, ids, lineTable2)) errors.push({ file, ...p });
+    weak(file, "answer", l.answer);
     if (!l.sources) warnings.push({ file, path: "sources", message: "not stamped: save it with `ultraview lens save`" });
   }
   const chats = loadConversations(repo);
@@ -42090,7 +42126,7 @@ function checkMap(repoArg, opts = {}) {
 }
 
 // src/dossier.ts
-import { join as join47, resolve as resolve25 } from "path";
+import { join as join48, resolve as resolve25 } from "path";
 var DOSSIER_BUDGET = 6e3;
 var CHARS_PER_TOKEN4 = 4;
 var KEY_FILES = 8;
@@ -42102,7 +42138,7 @@ var cmp10 = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 var CITE_RULE = "Every sentence you write cites the file it rests on as `[path:line]` (or `[path:start-end]`); `ultraview check` fails a dead citation and an uncited sentence.";
 function readLines(repo, rel2) {
   try {
-    return codeindex_engine_exports.readText(join47(repo, rel2)).split(/\r?\n/);
+    return codeindex_engine_exports.readText(join48(repo, rel2)).split(/\r?\n/);
   } catch {
     return void 0;
   }
@@ -42555,8 +42591,8 @@ function exportView(repoArg, opts = {}) {
 }
 
 // src/hook.ts
-import { existsSync as existsSync24, readFileSync as readFileSync30 } from "fs";
-import { join as join48, resolve as resolve27 } from "path";
+import { existsSync as existsSync24, readFileSync as readFileSync31 } from "fs";
+import { join as join49, resolve as resolve27 } from "path";
 var HOOK_AGENTS = ["claude"];
 var LOCAL_SETTINGS_FILE = ".claude/settings.local.json";
 var SHARED_SETTINGS_FILE = ".claude/settings.json";
@@ -42671,9 +42707,9 @@ function oursIn(stop2) {
   return out2;
 }
 function readSettings(repo, file) {
-  const abs = join48(repo, file);
+  const abs = join49(repo, file);
   if (!existsSync24(abs)) return { file, abs, before: "", unit: "  " };
-  const before = readFileSync30(abs, "utf8");
+  const before = readFileSync31(abs, "utf8");
   let value;
   try {
     value = JSON.parse(before);
@@ -42792,15 +42828,15 @@ function uninstallHook(repoArg, opts = {}) {
 
 // src/render.ts
 import { spawn as spawn2 } from "child_process";
-import { existsSync as existsSync25, mkdirSync as mkdirSync10, readFileSync as readFileSync31, renameSync as renameSync9, writeFileSync as writeFileSync13 } from "fs";
-import { dirname as dirname16, join as join49, relative as relative15, resolve as resolve28 } from "path";
+import { existsSync as existsSync25, mkdirSync as mkdirSync10, readFileSync as readFileSync32, renameSync as renameSync9, writeFileSync as writeFileSync13 } from "fs";
+import { dirname as dirname16, join as join50, relative as relative15, resolve as resolve28 } from "path";
 import { fileURLToPath as fileURLToPath3 } from "url";
 var DATA_TAG = '<script type="application/json" id="ultraview-data">';
 var ENV_TAG = '<script type="application/json" id="ultraview-env">';
 var CHATS_TAG = '<script type="application/json" id="ultraview-chats">';
 function viewerTemplatePath() {
   const here = dirname16(fileURLToPath3(import.meta.url));
-  const candidates = [join49(here, "../assets/viewer.html"), join49(here, "../skills/ultraview/assets/viewer.html")];
+  const candidates = [join50(here, "../assets/viewer.html"), join50(here, "../skills/ultraview/assets/viewer.html")];
   const found = candidates.find((c2) => existsSync25(c2));
   if (!found) throw new Error(`viewer not found (looked in ${candidates.map((c2) => relative15(process.cwd(), c2) || c2).join(", ")}): run \`pnpm run build\``);
   return found;
@@ -42834,7 +42870,7 @@ function renderMap(opts) {
   } catch {
   }
   const templatePath = opts.template ?? viewerTemplatePath();
-  const template = readFileSync31(templatePath, "utf8");
+  const template = readFileSync32(templatePath, "utf8");
   const chats = embeddedConversations(repo);
   const html = renderHtml(template, view, { root: repo }, chats);
   const out2 = resolve28(opts.out ?? paths.html);
@@ -42879,14 +42915,14 @@ function openFile(file, platform = process.platform) {
 
 // src/ask.ts
 import { spawn as spawn3 } from "child_process";
-import { accessSync as accessSync2, closeSync as closeSync4, constants, existsSync as existsSync27, mkdirSync as mkdirSync11, mkdtempSync as mkdtempSync4, openSync as openSync4, readFileSync as readFileSync33, rmSync as rmSync8, statSync as statSync19, writeSync } from "fs";
+import { accessSync as accessSync2, closeSync as closeSync4, constants, existsSync as existsSync27, mkdirSync as mkdirSync11, mkdtempSync as mkdtempSync4, openSync as openSync4, readFileSync as readFileSync34, rmSync as rmSync8, statSync as statSync19, writeSync } from "fs";
 import { tmpdir as tmpdir2 } from "os";
-import { delimiter, dirname as dirname17, join as join51, resolve as resolve30 } from "path";
+import { delimiter, dirname as dirname17, join as join52, resolve as resolve30 } from "path";
 import { fileURLToPath as fileURLToPath4 } from "url";
 
 // src/lens.ts
-import { existsSync as existsSync26, readdirSync as readdirSync8, readFileSync as readFileSync32, statSync as statSync18 } from "fs";
-import { join as join50, resolve as resolve29 } from "path";
+import { existsSync as existsSync26, readdirSync as readdirSync8, readFileSync as readFileSync33, statSync as statSync18 } from "fs";
+import { join as join51, resolve as resolve29 } from "path";
 var LENS_BUDGET = 6e3;
 var CHARS_PER_TOKEN5 = 4;
 var FIND_K = 6;
@@ -42898,13 +42934,13 @@ var AROUND = 8;
 var ID_MAX = 48;
 var cmp12 = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 function savedQuestions(repo) {
-  const dir = join50(repo, LENSES_DIR);
+  const dir = join51(repo, LENSES_DIR);
   const out2 = /* @__PURE__ */ new Map();
   if (!existsSync26(dir)) return out2;
   for (const name2 of readdirSync8(dir).filter((n) => n.endsWith(".json")).sort()) {
     let question;
     try {
-      const v = JSON.parse(readFileSync32(join50(dir, name2), "utf8"));
+      const v = JSON.parse(readFileSync33(join51(dir, name2), "utf8"));
       if (typeof v.question === "string") question = v.question;
     } catch {
     }
@@ -42961,7 +42997,7 @@ function detailText(repo, n, files) {
     if (!files.has(rel2)) {
       let text3;
       try {
-        text3 = codeindex_engine_exports.readText(join50(repo, rel2));
+        text3 = codeindex_engine_exports.readText(join51(repo, rel2));
       } catch {
         text3 = void 0;
       }
@@ -43143,7 +43179,7 @@ function numbered(lines, from, to) {
 }
 function readLines2(repo, rel2) {
   try {
-    return codeindex_engine_exports.readText(join50(repo, rel2)).split(/\r?\n/);
+    return codeindex_engine_exports.readText(join51(repo, rel2)).split(/\r?\n/);
   } catch {
     return void 0;
   }
@@ -43233,7 +43269,7 @@ function lensNew(repoArg, question, opts = {}) {
   if (opts.context && Object.keys(opts.context).length) {
     let viewText;
     try {
-      viewText = readFileSync32(viewPaths(repo).view, "utf8");
+      viewText = readFileSync33(viewPaths(repo).view, "utf8");
     } catch {
       viewText = void 0;
     }
@@ -43360,7 +43396,7 @@ function lensList(repoArg) {
   const lenses = live.view.lenses.map((l) => {
     let saved;
     try {
-      saved = statSync18(join50(repo, LENSES_DIR, `${l.id}.json`)).mtime.toISOString();
+      saved = statSync18(join51(repo, LENSES_DIR, `${l.id}.json`)).mtime.toISOString();
     } catch {
       saved = void 0;
     }
@@ -43403,7 +43439,7 @@ function findOnPath(name2, pathEnv, platform = process.platform) {
   for (const dir of (pathEnv ?? "").split(platform === "win32" ? ";" : delimiter)) {
     if (!dir) continue;
     for (const ext of exts) {
-      const abs = join51(dir, name2 + ext);
+      const abs = join52(dir, name2 + ext);
       try {
         if (!statSync19(abs).isFile()) continue;
         if (platform !== "win32") accessSync2(abs, constants.X_OK);
@@ -43568,7 +43604,7 @@ function agentInvocation(agent, ctx) {
       ]
     };
   }
-  const lastMessageFile = join51(ctx.tmpDir, "last-message.txt");
+  const lastMessageFile = join52(ctx.tmpDir, "last-message.txt");
   return {
     cmd: agent.path,
     args: [
@@ -43708,10 +43744,10 @@ function correctionPrompt(prompt, previous, problems) {
 async function runAgent(req, label, prompt, fail, accept) {
   const repo = resolve30(req.repo);
   const { agent } = req;
-  const tmpDir = mkdtempSync4(join51(tmpdir2(), "ultraview-ask-"));
+  const tmpDir = mkdtempSync4(join52(tmpdir2(), "ultraview-ask-"));
   const inv = agentInvocation(agent, { script: ultraviewScript(), repo, tmpDir, ...req.model ? { model: req.model } : {} });
-  mkdirSync11(join51(repo, VIEW_DIR), { recursive: true });
-  const log = openAskLog(join51(repo, ASK_LOG));
+  mkdirSync11(join52(repo, VIEW_DIR), { recursive: true });
+  const log = openAskLog(join52(repo, ASK_LOG));
   const cmdLine = [inv.cmd, ...inv.args].map((a) => /\s/.test(a) ? JSON.stringify(a) : a).join(" ");
   log.write(`=== ${(/* @__PURE__ */ new Date()).toISOString()} ${label} (${agent.name})
 question: ${req.question}
@@ -43811,7 +43847,7 @@ ${repairLines(outcome2.repairs).join("\n")}
       }
       req.onProgress?.("validating", { bytes });
       let reply = out2;
-      if (inv.lastMessageFile && existsSync27(inv.lastMessageFile)) reply = readFileSync33(inv.lastMessageFile, "utf8");
+      if (inv.lastMessageFile && existsSync27(inv.lastMessageFile)) reply = readFileSync34(inv.lastMessageFile, "utf8");
       const json2 = extractLensJson(reply);
       if (!json2) {
         finish2(fail(`${agent.name} replied without a JSON object (see ${ASK_LOG})`));
@@ -43889,8 +43925,8 @@ async function chatAgent(req) {
 }
 
 // src/explain.ts
-import { existsSync as existsSync28, readFileSync as readFileSync34, statSync as statSync20 } from "fs";
-import { join as join52, posix as posix10 } from "path";
+import { existsSync as existsSync28, readFileSync as readFileSync35, statSync as statSync20 } from "fs";
+import { join as join53, posix as posix10 } from "path";
 
 // src/explain-strings.ts
 var en = {
@@ -44049,7 +44085,7 @@ var siteCache;
 function loadFileCalls(root) {
   if (!root) return /* @__PURE__ */ new Map();
   const index = viewPaths(root).index;
-  const file = join52(index, "cache.json");
+  const file = join53(index, "cache.json");
   const key = existsSync28(file) ? `${file}:${statSync20(file).mtimeMs}` : "none";
   if (siteCache?.key === key) return siteCache.sites;
   const sites = /* @__PURE__ */ new Map();
@@ -44144,7 +44180,7 @@ function loadManifests(root, nodes) {
     if (base !== "package.json" && base !== "pyproject.toml") continue;
     let text2;
     try {
-      text2 = readFileSync34(join52(root, rel2), "utf8");
+      text2 = readFileSync35(join53(root, rel2), "utf8");
     } catch {
       continue;
     }
@@ -44989,10 +45025,10 @@ function formatExplanation(x) {
 }
 
 // src/serve.ts
-import { existsSync as existsSync29, readdirSync as readdirSync9, readFileSync as readFileSync35, statSync as statSync21, watch } from "fs";
+import { existsSync as existsSync29, readdirSync as readdirSync9, readFileSync as readFileSync36, statSync as statSync21, watch } from "fs";
 import { createServer } from "http";
 import { isIP } from "net";
-import { dirname as dirname18, join as join53, relative as relative16, resolve as resolve31, sep as sep11 } from "path";
+import { dirname as dirname18, join as join54, relative as relative16, resolve as resolve31, sep as sep11 } from "path";
 var SERVE_PORT = 4178;
 var SERVE_HOST = "127.0.0.1";
 var SERVE_DEBOUNCE_MS = 150;
@@ -45096,7 +45132,7 @@ async function startServe(opts) {
   if (askModelError) throw new Error(askModelError);
   const askModel = opts.askModel;
   const agent = resolveAskAgent(opts.ask ?? "auto", env.PATH ?? env.Path);
-  const template = readFileSync35(opts.template ?? viewerTemplatePath(), "utf8");
+  const template = readFileSync36(opts.template ?? viewerTemplatePath(), "utf8");
   let state = { ...freshView(repo), version: 1 };
   writeView(paths.view, state.text);
   let html;
@@ -45112,10 +45148,10 @@ data: ${JSON.stringify(data)}
     for (const c2 of clients) c2.write(": ping\n\n");
   }, opts.heartbeatMs ?? HEARTBEAT_MS);
   heartbeat.unref();
-  const chatDir = join53(paths.dir, CHAT_DIR);
+  const chatDir = join54(paths.dir, CHAT_DIR);
   const chatStamp = (id) => {
     try {
-      return readFileSync35(join53(chatDir, `${id}.json`), "utf8");
+      return readFileSync36(join54(chatDir, `${id}.json`), "utf8");
     } catch {
       return void 0;
     }
@@ -45181,18 +45217,18 @@ data: ${JSON.stringify(data)}
       } catch {
       }
     };
-    for (const f of ["model.json", "facts.json", "timeline.jsonl"]) stamp(join53(paths.dir, f), f);
+    for (const f of ["model.json", "facts.json", "timeline.jsonl"]) stamp(join54(paths.dir, f), f);
     for (const d of AGENT_DIRS) {
-      const abs = join53(paths.dir, d);
+      const abs = join54(paths.dir, d);
       let names = [];
       try {
         names = readdirSync9(abs).sort();
       } catch {
         continue;
       }
-      for (const n of names) stamp(join53(abs, n), `${d}/${n}`);
+      for (const n of names) stamp(join54(abs, n), `${d}/${n}`);
     }
-    for (const f of ["graph.json", "manifest.json"]) stamp(join53(paths.index, f), `index/${f}`);
+    for (const f of ["graph.json", "manifest.json"]) stamp(join54(paths.index, f), `index/${f}`);
     return parts2.join("\n");
   };
   let signature = agentSignature();
@@ -45206,7 +45242,7 @@ data: ${JSON.stringify(data)}
     }
     for (const n of names) {
       try {
-        const st = statSync21(join53(chatDir, n));
+        const st = statSync21(join54(chatDir, n));
         parts2.push(`${n}:${st.size}:${st.mtimeMs}`);
       } catch {
       }
@@ -45268,7 +45304,7 @@ data: ${JSON.stringify(data)}
       const name2 = file.split(/[\\/]/).pop();
       if (IGNORED_VIEW_FILES.has(name2) || name2.endsWith(".tmp")) return;
       if (AGENT_DIRS.includes(name2)) {
-        const sub = join53(paths.dir, name2);
+        const sub = join54(paths.dir, name2);
         if (existsSync29(sub)) watchDir(sub, false, onViewDirEvent);
       }
       if (name2 === CHAT_DIR) {
@@ -45279,7 +45315,7 @@ data: ${JSON.stringify(data)}
       if (name2 === "view.json") {
         let disk;
         try {
-          disk = readFileSync35(paths.view, "utf8");
+          disk = readFileSync36(paths.view, "utf8");
         } catch {
           disk = void 0;
         }
@@ -45294,7 +45330,7 @@ data: ${JSON.stringify(data)}
   }
   if (!watchDir(paths.dir, false, onViewDirEvent)) warn(`cannot watch ${paths.dir}: live updates are off`);
   if (existsSync29(chatDir)) watchDir(chatDir, false, onChatDirEvent);
-  for (const d of AGENT_DIRS) if (existsSync29(join53(paths.dir, d))) watchDir(join53(paths.dir, d), false, onViewDirEvent);
+  for (const d of AGENT_DIRS) if (existsSync29(join54(paths.dir, d))) watchDir(join54(paths.dir, d), false, onViewDirEvent);
   watchDir(paths.index, false, () => {
     scheduleRefresh();
     scheduleCheck();
@@ -45307,12 +45343,12 @@ data: ${JSON.stringify(data)}
   });
   if (!watchedRecursively) {
     const dirs = /* @__PURE__ */ new Set([repo]);
-    for (const f of state.loaded.inputs.graph.files) dirs.add(dirname18(join53(repo, f.rel)));
+    for (const f of state.loaded.inputs.graph.files) dirs.add(dirname18(join54(repo, f.rel)));
     if (dirs.size <= WATCH_DIRS_MAX) {
       for (const d of [...dirs].sort())
         watchDir(d, false, (file) => {
           if (file === null) return scheduleCheck();
-          const rel2 = relative16(repo, join53(d, file)).split(sep11).join("/");
+          const rel2 = relative16(repo, join54(d, file)).split(sep11).join("/");
           if (isSource(rel2)) scheduleCheck();
         });
     } else {
@@ -45322,7 +45358,7 @@ data: ${JSON.stringify(data)}
   }
   let symCache;
   const symbolGraph = () => {
-    const graphFile = join53(paths.index, "graph.json");
+    const graphFile = join54(paths.index, "graph.json");
     const key = existsSync29(graphFile) ? String(statSync21(graphFile).mtimeMs) : "none";
     if (symCache?.key === key) return symCache.graph;
     const scan2 = loadManifest(paths.index)?.scan;
@@ -46310,7 +46346,7 @@ async function cmdSave(p, io, what) {
   }
   let text2;
   try {
-    text2 = readFileSync36(resolve33(file), "utf8");
+    text2 = readFileSync37(resolve33(file), "utf8");
   } catch (e) {
     io.err(`ultraview: cannot read ${file}: ${e.message}
 `);
@@ -46597,7 +46633,7 @@ async function cmdLens(p, io) {
 async function cmdSaveTurn(p, io, file, thread) {
   let text2;
   try {
-    text2 = readFileSync36(resolve33(file), "utf8");
+    text2 = readFileSync37(resolve33(file), "utf8");
   } catch (e) {
     io.err(`ultraview: cannot read ${file}: ${e.message}
 `);

@@ -42,7 +42,9 @@
 - Cite the lines that show the claim, not the top of the file. A range for a
   block, one line for one fact.
 - `check` proves each citation resolves to real lines and each sentence has
-  one; it cannot prove the lines say what you claim. Re-read the lines.
+  one, and warns when a citation shows nothing of its sentence: only blank
+  lines, a file without a line, or `code` holding a word no file cited in that
+  sentence contains. It cannot prove the lines say what you claim: re-read them.
 - `[refunds.ts:12]` for a file that is not there is a dead citation;
   `[Node.js]` is prose and cites nothing.
 - A sentence with nothing to cite is a sentence to drop.
