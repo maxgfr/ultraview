@@ -40830,10 +40830,29 @@ function unreadParts(repo, raw) {
     `the diff is too large to read line by line (${plural3(edited.length, "file")}): changed symbols, and which routes, screens, entities and jobs changed, are not reported`
   ] : [];
 }
+function listedDiff(repo, ref2, staged, error) {
+  if (error !== "git diff failed: its output is too large") throw new Error(error);
+  const base = codeindex_engine_exports.resolveBaseRef(repo, staged ? "HEAD" : ref2);
+  if ("error" in base) throw new Error(error);
+  const inIndex = (p) => p.startsWith(`${INDEX_DIR_NAME}/`);
+  const files = codeindex_engine_exports.diffFiles(repo, staged ? { staged: true } : { mergeBase: base.mergeBase }).filter((f) => !inIndex(f.path));
+  if (!files.length) throw new Error(error);
+  if (!staged) {
+    const known = new Set(files.map((f) => f.path));
+    const skipped = (p) => inIndex(p) || p.split("/").some((d) => codeindex_engine_exports.IGNORE_DIRS.has(d));
+    for (const path of codeindex_engine_exports.untrackedFiles(repo)) if (!known.has(path) && !skipped(path)) files.push({ path, status: "added" });
+  }
+  return {
+    base: { ref: base.ref, mergeBase: base.mergeBase, staged },
+    files,
+    hunks: /* @__PURE__ */ new Map(),
+    notes: base.note ? [base.note] : []
+  };
+}
 function readDiff(repo, mode, base, head) {
   const ref2 = mode === "worktree" ? head ? "HEAD" : void 0 : mode === "base" ? base : void 0;
-  const raw = codeindex_engine_exports.readDeltaDiff(repo, { base: ref2, staged: mode === "staged", indexDir: INDEX_DIR_NAME });
-  if ("error" in raw) throw new Error(raw.error);
+  const read = codeindex_engine_exports.readDeltaDiff(repo, { base: ref2, staged: mode === "staged", indexDir: INDEX_DIR_NAME });
+  const raw = "error" in read ? listedDiff(repo, ref2, mode === "staged", read.error) : read;
   if (mode === "base" && base === void 0 && raw.base.ref === "HEAD") assertNoDefaultBranch(repo);
   const notes = [...raw.notes, ...unreadParts(repo, raw)];
   const files = raw.files.filter((f) => !isOwn(f.path) && !(f.oldPath !== void 0 && isOwn(f.oldPath) && f.status !== "renamed"));

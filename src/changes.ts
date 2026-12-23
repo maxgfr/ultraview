@@ -144,10 +144,36 @@ function unreadParts(repo: string, raw: GitDelta): string[] {
     : [];
 }
 
+/**
+ * The files of a diff whose lines are past the engine's output limit. The engine
+ * then refuses the whole diff, but which files changed is still known, and
+ * `unreadParts` says what is missing. Any other failure stays one.
+ */
+function listedDiff(repo: string, ref: string | undefined, staged: boolean, error: string): GitDelta {
+  if (error !== "git diff failed: its output is too large") throw new Error(error);
+  const base = codeindex.resolveBaseRef(repo, staged ? "HEAD" : ref);
+  if ("error" in base) throw new Error(error);
+  const inIndex = (p: string) => p.startsWith(`${INDEX_DIR_NAME}/`);
+  const files = codeindex.diffFiles(repo, staged ? { staged: true } : { mergeBase: base.mergeBase }).filter((f) => !inIndex(f.path));
+  // Not even the list could be read.
+  if (!files.length) throw new Error(error);
+  if (!staged) {
+    const known = new Set(files.map((f) => f.path));
+    const skipped = (p: string) => inIndex(p) || p.split("/").some((d) => codeindex.IGNORE_DIRS.has(d));
+    for (const path of codeindex.untrackedFiles(repo)) if (!known.has(path) && !skipped(path)) files.push({ path, status: "added" });
+  }
+  return {
+    base: { ref: base.ref, mergeBase: base.mergeBase, staged },
+    files,
+    hunks: new Map(),
+    notes: base.note ? [base.note] : [],
+  };
+}
+
 function readDiff(repo: string, mode: DiffMode, base: string | undefined, head: GitDiff["head"]): GitDelta {
   const ref = mode === "worktree" ? (head ? "HEAD" : undefined) : mode === "base" ? base : undefined;
-  const raw = codeindex.readDeltaDiff(repo, { base: ref, staged: mode === "staged", indexDir: INDEX_DIR_NAME });
-  if ("error" in raw) throw new Error(raw.error);
+  const read = codeindex.readDeltaDiff(repo, { base: ref, staged: mode === "staged", indexDir: INDEX_DIR_NAME });
+  const raw = "error" in read ? listedDiff(repo, ref, mode === "staged", read.error) : read;
   if (mode === "base" && base === undefined && raw.base.ref === "HEAD") assertNoDefaultBranch(repo);
   const notes = [...raw.notes, ...unreadParts(repo, raw)];
   // ultraview's own files (model, timeline, change sets) are never part of a change.
