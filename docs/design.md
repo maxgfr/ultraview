@@ -777,8 +777,8 @@ gates of `lens save --thread`).
    the PR body; `insights` / `export` when asked.
 5. Stale → `build` → `check` → re-ask only stale lenses/flows, re-describe
    only stale capabilities.
-6. Big repo (> ~40 modules or > 150 capabilities' worth of evidence) → fan out
-   one subagent per capability/system with `dossier` (see references/orchestrate.md).
+6. Big repo → the agent may fan out one subagent per capability/system with
+   `dossier` (see references/orchestrate.md).
 
 The skill spells this loop out with its invariants, routing table and
 fan-out contract; the shapes, writing rules and viewer are in its
