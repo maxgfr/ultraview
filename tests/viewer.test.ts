@@ -371,7 +371,9 @@ describe("markdown subset", () => {
     expect(citeAt("[src/a.ts:12]")).toEqual({ path: "src/a.ts", line: 12, raw: "[src/a.ts:12]" });
     expect(citeAt("[src/a.ts:10-12] tail")).toEqual({ path: "src/a.ts", line: 10, end: 12, raw: "[src/a.ts:10-12]" });
     expect(citeAt("[README.md:3]")?.path).toBe("README.md");
-    expect(citeAt("[Note:3]")).toBeUndefined();
+    expect(citeAt("[Dockerfile:3]")?.path).toBe("Dockerfile");
+    expect(citeAt("[Note]")).toBeUndefined();
+    expect(citeAt("[RFC:7231]")).toBeUndefined();
     expect(citeAt("[a b.ts:3]")).toBeUndefined();
     expect(parseCites("A. [x/a.ts:1] B. [x/b.ts:2-4] [not a cite]").map((c) => `${c.path}:${c.line}`)).toEqual(["x/a.ts:1", "x/b.ts:2"]);
     expect(citeLabel({ path: "src/routes/orders.ts", line: 10, end: 12, raw: "" })).toBe("orders.ts:10–12");
