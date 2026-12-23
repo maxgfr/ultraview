@@ -17,12 +17,17 @@ export const unknownNode = (id: string) => `unknown node "${id}" (run \`ultravie
 /**
  * The citations of `text` that do not resolve, as messages. The engine skips a
  * name without a slash that is no indexed file, since `[Node.js]` is prose; but
- * with a line (`[refunds.ts:12]`) it claims a root file that is not there.
+ * with a line (`[refunds.ts:12]`) it claims a root file that is not there. Later
+ * engines report that one themselves: it is then said once.
  */
 export function deadCitations(text: string, lineTable: LineTable): string[] {
-  const unresolved = checkCitations(text, lineTable).unresolved.map((u) => `dead citation [${u.citation.raw}]: ${u.reason}`);
-  const rootless = parseCitations(text).filter((c) => !c.path.includes("/") && c.start !== undefined && !lineTable.has(c.path));
-  return [...unresolved, ...rootless.map((c) => `dead citation [${c.raw}]: no such file in the index`)];
+  const { unresolved } = checkCitations(text, lineTable);
+  const said = new Set(unresolved.map((u) => u.citation.raw));
+  const rootless = parseCitations(text).filter((c) => !c.path.includes("/") && c.start !== undefined && !lineTable.has(c.path) && !said.has(c.raw));
+  return [
+    ...unresolved.map((u) => `dead citation [${u.citation.raw}]: ${u.reason}`),
+    ...rootless.map((c) => `dead citation [${c.raw}]: no such file in the index`),
+  ];
 }
 
 /** Placed after a bracketed name so the engine no longer reads it as a path; never left in a message. */

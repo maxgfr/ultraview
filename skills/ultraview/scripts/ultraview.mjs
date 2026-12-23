@@ -40116,9 +40116,13 @@ var CITATION_RULE = [
 // src/gates.ts
 var unknownNode = (id) => `unknown node "${id}" (run \`ultraview show <id>\` on a known one, or see the build summary)`;
 function deadCitations(text2, lineTable2) {
-  const unresolved = checkCitations(text2, lineTable2).unresolved.map((u) => `dead citation [${u.citation.raw}]: ${u.reason}`);
-  const rootless = parseCitations(text2).filter((c2) => !c2.path.includes("/") && c2.start !== void 0 && !lineTable2.has(c2.path));
-  return [...unresolved, ...rootless.map((c2) => `dead citation [${c2.raw}]: no such file in the index`)];
+  const { unresolved } = checkCitations(text2, lineTable2);
+  const said = new Set(unresolved.map((u) => u.citation.raw));
+  const rootless = parseCitations(text2).filter((c2) => !c2.path.includes("/") && c2.start !== void 0 && !lineTable2.has(c2.path) && !said.has(c2.raw));
+  return [
+    ...unresolved.map((u) => `dead citation [${u.citation.raw}]: ${u.reason}`),
+    ...rootless.map((c2) => `dead citation [${c2.raw}]: no such file in the index`)
+  ];
 }
 var NOT_A_PATH = "\u200B";
 function uncited(text2, lineTable2) {
