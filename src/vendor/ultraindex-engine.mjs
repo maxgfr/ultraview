@@ -1,5 +1,5 @@
 /*
-  ENGINE_VERSION = "7.16.12"
+  ENGINE_VERSION = "7.16.16"
   ultraindex's own version, announced first so vendoring tools that read the
   first ENGINE_VERSION statement get ultraindex's, not the embedded codeindex
   engine's (that one stays exported as codeindex.ENGINE_VERSION).
@@ -342,9 +342,9 @@ var UNNAMED_RECEIVER;
 var init_types = __esm({
   "src/types.ts"() {
     "use strict";
-    ENGINE_VERSION = "2.32.5";
+    ENGINE_VERSION = "2.32.6";
     SCHEMA_VERSION = 5;
-    EXTRACTOR_VERSION = 24;
+    EXTRACTOR_VERSION = 29;
     UNNAMED_RECEIVER = "?";
   }
 });
@@ -2971,8 +2971,26 @@ function extractImports(ext, content) {
   } else if (ext === ".go") {
     const lines = content.split(/\r?\n/);
     let inBlock = false;
+    let inComment = false;
     for (const line2 of lines) {
-      const t = line2.trim();
+      let code = "";
+      for (let at = 0; ; ) {
+        if (inComment) {
+          const end = line2.indexOf("*/", at);
+          if (end < 0) break;
+          inComment = false;
+          at = end + 2;
+        }
+        const opener = /\/[/*]/g;
+        opener.lastIndex = at;
+        const open = opener.exec(line2);
+        code += `${line2.slice(at, open?.index)} `;
+        if (!open || open[0] === "//") break;
+        inComment = true;
+        at = open.index + 2;
+      }
+      const t = code.trim();
+      if (!inBlock && /^(?:func|type|var|const)\b/.test(t)) break;
       if (inBlock) {
         if (t === ")") {
           inBlock = false;
@@ -3237,7 +3255,7 @@ var init_imports = __esm({
     PHP_TYPE_DECL = /^[ \t]*(?:(?:abstract|final|readonly)[ \t]+)*(?:class|interface|trait|enum)[ \t]+[A-Za-z_]/m;
     PHP_USE = /^([ \t]*)use\s+([^;]*);/gm;
     PHP_USE_NAME = /^[A-Za-z_][\w\\]*$/;
-    PHP_INCLUDE = /\b(?:require|include)(?:_once)?\s*\(?\s*(?:(?<here>__DIR__|dirname\(\s*__FILE__\s*\))\s*\.\s*|(?<up>dirname\(\s*__DIR__\s*(?:,\s*(?<levels>\d+)\s*)?\))\s*\.\s*)?['"](?<path>[^'"]+)['"]/g;
+    PHP_INCLUDE = /(?=require|include)(?<=(?:^|[;{}()=,!@&|?:[.+]|=>|\*\/|\b(?:return|yield|from|throw|and|or|xor|else|do|echo|print|php))\s*)(?:require|include)(?:_once)?\s*\(?\s*(?:(?<here>__DIR__|dirname\(\s*__FILE__\s*\))\s*\.\s*|(?<up>dirname\(\s*__DIR__\s*(?:,\s*(?<levels>\d+)\s*)?\))\s*\.\s*)?['"](?<path>[^'"\r\n]+)['"]/gm;
   }
 });
 function stemOf2(rel2) {
@@ -9102,12 +9120,13 @@ function nameOf(node) {
 }
 function readName(node) {
   if (!node) return void 0;
+  if (node.type === "variable_name") return void 0;
   const kids = node.namedChildren;
   if (kids.length === 0) return IDENT_LEAF.test(node.type) ? node.text : void 0;
   if (node.type === "generic_name") return readName(kids[0]);
   if (node.type === "generic_type") return readName(node.childForFieldName("type") ?? kids[0]);
   if (isGoInstantiation(node)) return readName(node.childForFieldName("operand"));
-  if (node.type === "index_expression" && node.childForFieldName("operand")) return void 0;
+  if (INDEXED.test(node.type)) return void 0;
   const seg = node.childForFieldName("name") ?? node.childForFieldName("property") ?? node.childForFieldName("attribute") ?? node.childForFieldName("field") ?? // Callee wrappers that point at the real callee via a `function` field:
   // scala's generic_function (`foo[Int](x)`) and a curried/chained
   // call_expression callee (`curried(a)(b)`) — descend to the inner name
@@ -9128,6 +9147,7 @@ function readReceiver(node, onCallNode = false, typeCalls) {
   if (node.type === "navigation_expression") [obj, field] = [node.namedChildren[0], "object"];
   else if (node.type === "dot") [obj, field] = [node.childForFieldName("left"), "object"];
   else if (node.type === "scoped_call_expression") [obj, field] = [node.childForFieldName("scope"), "object"];
+  else if (node.type === "member_binding_expression") [obj, field] = [conditionOf(node), "condition"];
   else {
     for (const candidate of RECEIVER_FIELDS) {
       obj = node.childForFieldName(candidate);
@@ -9143,6 +9163,14 @@ function readReceiver(node, onCallNode = false, typeCalls) {
   if (obj.type === "super" || obj.type === "crate" && node.type === "scoped_identifier") return obj.type;
   if (obj.type === "self" && node.type === "scoped_identifier") return void 0;
   return receiverOf(obj, typeCalls);
+}
+function conditionOf(binding) {
+  for (let child = binding, n = binding.parent; n; child = n, n = n.parent) {
+    if (n.type !== "conditional_access_expression") continue;
+    const condition = n.childForFieldName("condition");
+    if (condition && condition.startIndex !== child.startIndex) return condition;
+  }
+  return null;
 }
 function receiverOf(start2, typeCalls) {
   let obj = start2;
@@ -9302,7 +9330,7 @@ var init_node = __esm({
     GENERIC = /^generic_(?:type|name)$/;
     NEW_NODE = /^(?:new_expression|object_creation_expression|instance_expression)$/;
     CAST = /^(?:as_expression|satisfies_expression|cast_expression|type_assertion|type_assertion_expression)$/;
-    INDEXED = /^(?:subscript(?:_expression)?|index_expression|indexing_expression|element_access_expression|element_reference|array_access|bracket_index_expression|slice_expression)$/;
+    INDEXED = /^(?:subscript(?:_expression)?|index_expression|indexing_expression|element_access_expression|element_reference|array_access|bracket_index_expression|slice_expression|element_binding_expression)$/;
     CALL_NODE = /^(?:call|call_expression|function_call|function_call_expression|method_invocation|invocation_expression|member_call_expression|scoped_call_expression|nullsafe_member_call_expression|method_call_expression)$/;
     TYPE_LIKE = /^[A-Z][\w$]*$/;
     SELF_NODE = /^(this|self)(?:_expression)?$/;
@@ -9409,6 +9437,12 @@ function firstIsBase(clause, self, node) {
 function underMainGuard(node) {
   for (let p = node.parent; p && p.type !== "module"; p = p.parent) {
     if (p.type === "if_statement" && MAIN_GUARD.test(p.childForFieldName("condition")?.text ?? "")) return true;
+  }
+  return false;
+}
+function underLoop(node) {
+  for (let p = node.parent; p && p.type !== "class_definition"; p = p.parent) {
+    if (p.type === "for_statement" || p.type === "while_statement") return true;
   }
   return false;
 }
@@ -9822,7 +9856,10 @@ var init_specs = __esm({
           "finally_clause",
           "with_statement",
           "match_statement",
-          "case_clause"
+          "case_clause",
+          // What a loop assigns is left out of the constants (see underLoop).
+          "for_statement",
+          "while_statement"
         ]),
         exported: byPyConvention,
         publicNames: pythonAll,
@@ -9860,7 +9897,7 @@ var init_specs = __esm({
           if (node.type !== "expression_statement") return [];
           const assign = node.namedChildren[0];
           if (!assign || assign.type !== "assignment") return [];
-          if (underMainGuard(node)) return [];
+          if (underMainGuard(node) || underLoop(node)) return [];
           const names = [];
           for (let a = assign; a?.type === "assignment"; a = a.childForFieldName("right")) {
             const left = a.childForFieldName("left");
@@ -9958,9 +9995,25 @@ var init_specs = __esm({
           // `class << self` — its methods are the enclosing class's own.
           "singleton_class",
           // The `{ … }` body of a class factory's block (see rubyFactoryKind).
-          "block_body"
+          "block_body",
+          // Conditional definitions: `if RUBY_VERSION < …`, `rescue LoadError`.
+          "if",
+          "unless",
+          "elsif",
+          "else",
+          "then",
+          "begin",
+          "rescue",
+          "ensure",
+          "case",
+          "when",
+          // `included do … end`, `class_methods do … end`: the block's methods are
+          // declared for the module that opens it.
+          "call",
+          "do_block"
         ]),
-        sectionScopes: /* @__PURE__ */ new Set(["singleton_class"]),
+        // A block opens its own section: a `private` above it does not reach in.
+        sectionScopes: /* @__PURE__ */ new Set(["singleton_class", "do_block"]),
         exported: always,
         kindFrom: { assignment: rubyFactoryKind },
         nameFrom: { assignment: (node) => node.childForFieldName("left")?.text },
@@ -9988,7 +10041,9 @@ var init_specs = __esm({
         relationsFrom: {
           class: (node, ctx) => {
             if (!ctx.self) return [];
-            const to = readTypeName(node.childForFieldName("superclass"));
+            const superclass = node.childForFieldName("superclass");
+            if (superclass?.namedChildren.some((c2) => c2.type === "call")) return [];
+            const to = readTypeName(superclass);
             return to ? [rel("extends", ctx.self, to, node)] : [];
           },
           // `include Runnable` mixes a module in — Ruby's only `implements`. It is a
@@ -10250,7 +10305,32 @@ var init_specs = __esm({
           const_declaration: "const",
           namespace_definition: "namespace"
         },
-        containers: /* @__PURE__ */ new Set(["declaration_list", "enum_declaration_list", "program"]),
+        containers: /* @__PURE__ */ new Set([
+          "declaration_list",
+          "enum_declaration_list",
+          "program",
+          // `namespace Foo { … }`, whose body is a compound_statement.
+          "namespace_definition",
+          // Conditional definitions: the `if (! function_exists('x')) { … }` every
+          // helpers file is made of, in both the brace and the colon form.
+          "compound_statement",
+          "colon_block",
+          "if_statement",
+          "else_if_clause",
+          "else_clause",
+          "try_statement",
+          "catch_clause",
+          "finally_clause",
+          "foreach_statement",
+          "for_statement",
+          "while_statement",
+          "do_statement",
+          "switch_statement",
+          "switch_block",
+          "case_statement",
+          "default_statement"
+        ]),
+        unscoped: /* @__PURE__ */ new Set(["namespace_definition"]),
         // PHP has real visibility keywords, so `always` was throwing away a fact the
         // source states outright — a `private function` read as part of the API.
         exported: byNotPrivate,
@@ -10316,7 +10396,10 @@ var init_specs = __esm({
           "enumerator_list",
           "linkage_specification",
           "preproc_ifdef",
-          "preproc_if"
+          "preproc_if",
+          "preproc_elif",
+          "preproc_elifdef",
+          "preproc_else"
         ]),
         exported: always,
         calls: { call_expression: "function" },
@@ -10366,9 +10449,17 @@ var init_specs = __esm({
           "enumerator_list",
           "template_declaration",
           "linkage_specification",
+          // `namespace { … }` has no name, so it is no declaration of its own.
+          "namespace_definition",
           "preproc_ifdef",
-          "preproc_if"
+          "preproc_if",
+          "preproc_elif",
+          "preproc_elifdef",
+          "preproc_else"
         ]),
+        // An unnamed namespace has internal linkage: a source file keeps it to
+        // itself, while a header's is part of every file that includes it.
+        internalScope: (node, ext) => node.type === "namespace_definition" && /^\.c/.test(ext) && !node.childForFieldName("name"),
         exported: always,
         calls: { call_expression: "function", new_expression: "constructor" },
         typeCalls: "plain",
@@ -10473,7 +10564,17 @@ var init_specs = __esm({
         // nothing else, so a config script of `export` lines came back empty.
         defs: { function_definition: "function", declaration_command: "const" },
         // if/compound bodies carry guarded definitions (`if …; then f() { … }; fi`).
-        containers: /* @__PURE__ */ new Set(["program", "if_statement", "compound_statement"]),
+        // A loop is left out: what it exports is its working variable.
+        containers: /* @__PURE__ */ new Set([
+          "program",
+          "if_statement",
+          "elif_clause",
+          "else_clause",
+          "case_statement",
+          "case_item",
+          "list",
+          "compound_statement"
+        ]),
         // Shell has no visibility — every function is callable from outside.
         exported: always,
         // Every invocation is a `command` whose `name` field is a command_name
@@ -10551,7 +10652,7 @@ var init_specs = __esm({
         // ordinary macro CALLS, so every declaration in the language arrives as the
         // same `call` node and only its callee name says what it declares.
         defs: {},
-        containers: /* @__PURE__ */ new Set(["source", "do_block", "call", "stab_clause"]),
+        containers: /* @__PURE__ */ new Set(["source", "do_block", "else_block", "call", "stab_clause"]),
         // `defp`/`defmacrop`/`defguardp` are the private forms; everything else is
         // public.
         exported: (header) => !/^\s*def(p|macrop|guardp)\b/.test(header),
@@ -10695,8 +10796,26 @@ var init_specs = __esm({
         lang: "lua",
         defs: { function_declaration: "function" },
         // variable_declaration wraps `local x = function()` assignment statements.
-        containers: /* @__PURE__ */ new Set(["chunk", "variable_declaration"]),
+        containers: /* @__PURE__ */ new Set([
+          "chunk",
+          "variable_declaration",
+          "block",
+          "if_statement",
+          "elseif_statement",
+          "else_statement",
+          "for_statement",
+          "while_statement",
+          "repeat_statement",
+          "do_statement"
+        ]),
         exported: byNotLocal,
+        // `local decode; do function decode() … end end` defines the local.
+        localNames: (node) => {
+          if (node.type !== "variable_declaration") return [];
+          const held = node.namedChildren.find((c2) => c2.type === "assignment_statement") ?? node;
+          const names = held.namedChildren.find((c2) => c2.type === "variable_list")?.namedChildren ?? [];
+          return names.filter((n) => n.type === "identifier").map((n) => n.text);
+        },
         // function_call's `name` is an identifier, a dot_index_expression
         // (table/field) or a method_index_expression (table/method) — the receiver
         // is the `table` field in both qualified forms.
@@ -11021,7 +11140,7 @@ function collectAll(root, spec, defNames, maxCalls) {
   const calls = [];
   const callSeen = /* @__PURE__ */ new Set();
   const addCall = (name2, node, receiver) => {
-    if (!name2 || name2 === "_" || !/^[A-Za-z_]\w*$/.test(name2)) return;
+    if (!name2 || name2 === "_" || name2 === "$" || !CALL_NAME.test(name2)) return;
     const line2 = node.startPosition.row + 1;
     const key = `${name2} ${line2} ${receiver ?? ""}`;
     if (callSeen.has(key)) return;
@@ -11179,7 +11298,8 @@ function extractAst(rel2, ext, content, opts = {}) {
       }
     };
     const visibilityOf = (node, header, name2, ctx) => {
-      if (ctx.inFunctionBody) return false;
+      if (ctx.inFunctionBody || ctx.internal) return false;
+      for (let l = ctx.locals?.up; l; l = l.up) if (l.names.has(name2)) return false;
       if (spec.privateMember?.(node) === true) return false;
       if (spec.publicMember?.(node) === true) return true;
       if (!ctx.sectionPublic) return false;
@@ -11192,7 +11312,9 @@ function extractAst(rel2, ext, content, opts = {}) {
     const walkChildren = (container, ctx) => {
       let sectionPublic = ctx.sectionPublic;
       const bareKind = spec.bareMembers?.[container.type];
+      if (spec.localNames && !spec.localNames(container).length) ctx = { ...ctx, locals: { names: /* @__PURE__ */ new Set(), up: ctx.locals } };
       for (const c2 of container.namedChildren) {
+        if (spec.localNames) for (const name2 of spec.localNames(c2)) ctx.locals.names.add(name2);
         if (spec.sectionVisibility) {
           const flip = spec.sectionVisibility(c2);
           if (flip !== void 0) {
@@ -11254,12 +11376,13 @@ function extractAst(rel2, ext, content, opts = {}) {
         forcePublic: PUBLIC_MEMBER_KINDS.has(kind),
         inFunctionBody: ctx.inFunctionBody || entersFunction,
         funcDepth: ctx.funcDepth + (entersFunction ? 1 : 0),
-        sectionPublic: true
+        sectionPublic: true,
+        internal: ctx.internal
       };
     };
     const walkBody = (node, ctx) => {
       const holder = spec.bodyFrom?.[node.type]?.(node);
-      if (holder) return walkBody(holder, ctx);
+      if (holder) return spec.containers.has(holder.type) ? walkChildren(holder, ctx) : walkBody(holder, ctx);
       let descended = false;
       for (const c2 of node.namedChildren) {
         if (!spec.containers.has(c2.type)) continue;
@@ -11428,7 +11551,7 @@ function extractAst(rel2, ext, content, opts = {}) {
             ...parent ? { parent } : {},
             signature: header,
             ...doc ? { doc } : {},
-            exported: visibilityOf(node, header, member.name, { ...ctx, exported: nowExported }),
+            exported: visibilityOf(node, header, member.name, { ...ctx, exported: nowExported, locals: member.table ? void 0 : ctx.locals }),
             lang
           });
         }
@@ -11478,16 +11601,17 @@ function extractAst(rel2, ext, content, opts = {}) {
               ...parentPath && parentPath !== parent ? { parentPath } : {},
               signature: header,
               ...doc ? { doc } : {},
-              exported: visibilityOf(node, header, each, { ...ctx, exported: nowExported }),
+              // `function M.x()` sets a field, whatever local is called `x`.
+              exported: visibilityOf(node, header, each, { ...ctx, exported: nowExported, locals: qualifier ? void 0 : ctx.locals }),
               lang
             });
           }
           collectRelations(node, name2);
-          walkBody(node, bodyCtx(name2, kind, parentPath, ctx, nowExported));
+          walkBody(node, spec.unscoped?.has(type) ? ctx : bodyCtx(name2, kind, parentPath, ctx, nowExported));
           return;
         }
       }
-      collectRelations(node, qualifier ?? ctx.parent);
+      collectRelations(node, qualifier ?? (FUNCTION_KINDS.has(ctx.ownerKind ?? "") ? void 0 : ctx.parent));
       if (spec.containers.has(type)) {
         const forcePublic = ctx.forcePublic || spec.publicMembersIn?.[type]?.(node) === true;
         const entersFunction = FUNCTION_VALUE_TYPES.has(type);
@@ -11498,7 +11622,8 @@ function extractAst(rel2, ext, content, opts = {}) {
           inFunctionBody: ctx.inFunctionBody || entersFunction,
           funcDepth: ctx.funcDepth + (entersFunction ? 1 : 0),
           ...qualifier ? { parent: qualifier, parentPath: qualifier, ownerKind: "type" } : {},
-          ...spec.sectionScopes?.has(type) ? { sectionPublic: true } : {}
+          ...spec.sectionScopes?.has(type) ? { sectionPublic: true } : {},
+          ...spec.internalScope?.(node, ext) ? { internal: true } : {}
         });
       }
     };
@@ -11561,6 +11686,7 @@ var MAX_WALK_DEPTH;
 var NESTED_TYPE_KINDS;
 var ANON_DEFAULT_FN;
 var ANON_DEFAULT_CLASS;
+var CALL_NAME;
 var REF_IDENT_TYPE;
 var REF_IDENT_TEXT;
 var STRING_NODE;
@@ -11608,6 +11734,7 @@ var init_extract = __esm({
       "arrow_function"
     ]);
     ANON_DEFAULT_CLASS = /* @__PURE__ */ new Set(["class", "class_declaration", "abstract_class_declaration"]);
+    CALL_NAME = /^(?:#|r#)?[\p{ID_Start}_$][\p{ID_Continue}$:-]*[?!]?$/u;
     REF_IDENT_TYPE = /identifier|constant|(^|_)name$/;
     REF_IDENT_TEXT = /^[A-Za-z_]\w{4,}$/;
     STRING_NODE = /(^|_)string(_literal)?$/;
@@ -14221,7 +14348,7 @@ var init_resolve = __esm({
       ".html",
       ".htm"
     ];
-    JS_INDEX = ["index.ts", "index.tsx", "index.js", "index.jsx", "index.mjs", "index.cjs"];
+    JS_INDEX = ["index.ts", "index.tsx", "index.js", "index.jsx", "index.mjs", "index.cjs", "index.d.ts"];
     JS_TS2 = /* @__PURE__ */ new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]);
     SFC_HTML = /* @__PURE__ */ new Set([".vue", ".svelte", ".astro", ".html", ".htm"]);
     PY2 = /* @__PURE__ */ new Set([".py", ".pyi"]);
@@ -14480,7 +14607,7 @@ function typeDefs(scan2) {
   for (const f of scan2.files) {
     for (const s of f.symbols) {
       if (!TYPE_KINDS2.has(s.kind)) continue;
-      addDef(defs, s.name, { name: s.name, file: s.file, kind: s.kind, lang: s.lang, line: s.line });
+      addDef(defs, s.name, { name: s.name, file: s.file, kind: s.kind, lang: s.lang, line: s.line, parent: s.parent, signature: s.signature });
     }
   }
   return defs;
@@ -16964,6 +17091,7 @@ function createCallBinder(scan2, pairs, opts = {}) {
     if (only && !f.calls.some((c2) => only.has(c2.name) || f.importAliases?.some((a) => a.local === c2.name))) return void 0;
     const family = familyOf(f.lang);
     const shaped = !recall && SHAPED.has(family);
+    const bareIsFree = !recall && BARE_IS_FREE.has(family);
     const hiddenReach = PRIVATE_REACH[family];
     const ownAny = /* @__PURE__ */ new Map();
     const ownFree = /* @__PURE__ */ new Map();
@@ -17173,12 +17301,21 @@ function createCallBinder(scan2, pairs, opts = {}) {
         return inherited.length ? inherited : list.filter(inTrait);
       };
       if (shape === "outside") return null;
+      const rubyCore = family === "ruby" && !recall && RUBY_CORE.has(name2);
+      const plain2 = (n) => n.replace(/\W|_/g, "").toLowerCase();
+      const saysOwner = (d) => {
+        if (how.typed) return true;
+        if (d.parent === void 0 || shape === "bare") return false;
+        const owner = lastSegment(d.parent);
+        if (selfType !== void 0) return ancestorsOf(selfType).has(owner);
+        return plain2(owner) === plain2(typeHint ?? receiver ?? "");
+      };
       const bareRust = family === "rust" && shape === "bare";
       const scopeLine = receiver?.startsWith(INLINE_SUPER) ? Number(receiver.slice(INLINE_SUPER.length)) : void 0;
       const reachable = (d) => !(bareRust && d.kind === "enum-member" && !variantInScope(d)) && !(scopeLine !== void 0 && (d.file !== f.rel || modScope(d.line) !== scopeLine));
       let local;
       if (recall) local = ownAny.get(name2);
-      else if (shape === "bare") local = shaped ? ownFree.get(name2) : ownAny.get(name2);
+      else if (shape === "bare") local = bareIsFree ? ownFree.get(name2) : ownAny.get(name2);
       else if (shape === "self") {
         local = selfType !== void 0 ? memberOf(selfType, name2) : void 0;
         if (receiver === "super") {
@@ -17202,7 +17339,7 @@ function createCallBinder(scan2, pairs, opts = {}) {
       } else if (shape === "module") restrict = rustModules?.get(receiver) ?? aliases.modules.get(receiver);
       const viaPath = rustModules?.has(receiver) === true && shape === "module";
       if (only && !only.has(callee)) return null;
-      const pool = !shaped ? "any" : shape === "bare" || shape === "module" ? "free" : shape === "self" || family === "go" ? "member" : "member-first";
+      const pool = !shaped ? bareIsFree && shape === "bare" ? "free" : "any" : shape === "bare" || shape === "module" ? "free" : shape === "self" || family === "go" ? "member" : "member-first";
       const guessPool = pool === "member-first" ? "member" : pool;
       if (restrict !== void 0) {
         if (restrict === null) {
@@ -17220,7 +17357,7 @@ function createCallBinder(scan2, pairs, opts = {}) {
         }
       }
       const reached = corroborated(callee, pool);
-      const stated = prefer(family === "rust" ? reached.filter(reachable) : reached);
+      const stated = prefer(family === "rust" ? reached.filter(reachable) : rubyCore ? reached.filter(saysOwner) : reached);
       if (stated.length) {
         const chosen2 = pickCandidate(f.rel, stated);
         return chosen2 ? { hit: { def: chosen2, corroborated: true }, local: false } : null;
@@ -17228,7 +17365,7 @@ function createCallBinder(scan2, pairs, opts = {}) {
       const group = exportedGroup(callee, family, recall ? "any" : guessPool);
       if (!group) return null;
       const outside = defsOutside(group, f.rel);
-      const cands = family === "rust" ? outside.filter(reachable) : outside;
+      const cands = family === "rust" ? outside.filter(reachable) : rubyCore ? outside.filter(saysOwner) : outside;
       if (!cands.length) return null;
       let guesses = [...cands];
       if (recall) {
@@ -17256,6 +17393,7 @@ function createCallBinder(scan2, pairs, opts = {}) {
 var REFERENCE_KINDS3;
 var STRICT;
 var SHAPED;
+var BARE_IS_FREE;
 var TYPE_CASE;
 var TRAIT_KINDS;
 var TYPE_KINDS3;
@@ -17268,6 +17406,7 @@ var NOT_CALLABLE;
 var INLINE_SUPER;
 var MAX_BASE_HOPS;
 var PRELUDE_VARIANTS;
+var RUBY_CORE;
 var SELF_NAMES;
 var FUNCTION_KINDS2;
 var MAX_HOPS;
@@ -17291,6 +17430,7 @@ var init_bind = __esm({
     REFERENCE_KINDS3 = /* @__PURE__ */ new Set(["reexport", "reexport-all", "default"]);
     STRICT = /* @__PURE__ */ new Set(["js", "go"]);
     SHAPED = /* @__PURE__ */ new Set(["go", "python"]);
+    BARE_IS_FREE = /* @__PURE__ */ new Set([...SHAPED, "php"]);
     TYPE_CASE = /* @__PURE__ */ new Set(["js", "python", "java", "ruby", "rust", "kotlin", "scala", "php", "c", "swift", "dart"]);
     TRAIT_KINDS = /* @__PURE__ */ new Set(["trait", "interface", "protocol"]);
     TYPE_KINDS3 = /* @__PURE__ */ new Set(["class", "struct", "interface", "trait", "enum", "type", "union", "record", "object", "protocol", "module", "namespace", "contract", "library"]);
@@ -17303,6 +17443,9 @@ var init_bind = __esm({
     INLINE_SUPER = "super\0inline\0";
     MAX_BASE_HOPS = 8;
     PRELUDE_VARIANTS = /* @__PURE__ */ new Set(["Ok", "Err", "Some", "None"]);
+    RUBY_CORE = new Set(
+      "absolute_path? add? alive? all? allbits? any? anybits? ascii_compatible? ascii_only? autoclose? autoload? between? binmode? blockdev? capitalize! casecmp? casefold? chardev? chomp! chop! class_variable_defined? close_on_exec? closed? collect! compact! compare_by_identity? const_defined? coredump? cover? delete! delete? delete_prefix! delete_suffix! directory? disjoint? downcase! dst? dummy? empty? encode! end_with? eof? eql? equal? even? exclude_end? executable? executable_real? exist? exited? file? filter! finite? fixed_encoding? flatten! fnmatch? friday? frozen? gmt? grpowned? gsub! has_key? has_value? identical? include? infinite? instance_of? instance_variable_defined? integer? intersect? is_a? key? kind_of? lambda? locked? lstrip! map! match? member? merge! method_defined? monday? nan? negative? next! nil? nobits? none? nonzero? odd? one? overlap? owned? pending_interrupt? pipe? positive? private_method_defined? proper_subset? proper_superset? protected_method_defined? public_method_defined? readable? readable_real? real? reject! respond_to? reverse! rotate! rstrip! saturday? scrub! select! setgid? setuid? shuffle! signaled? singleton_class? size? slice! socket? sort! sort_by! squeeze! start_with? sticky? stop? stopped? strip! sub! subset? succ! success? sunday? superset? swapcase! symlink? thread_variable? thursday? tr! tr_s! transform_keys! transform_values! tty? tuesday? unicode_normalize! unicode_normalized? uniq! upcase! utc? valid_encoding? value? wednesday? world_readable? world_writable? writable? writable_real? zero?".split(" ")
+    );
     SELF_NAMES = /* @__PURE__ */ new Set(["self", "cls", "this", "Self"]);
     FUNCTION_KINDS2 = /* @__PURE__ */ new Set(["function", "method", "def", "constructor", "operator"]);
     MAX_HOPS = 3;
@@ -17331,6 +17474,15 @@ function sharedSegments(a, b) {
   const endB = i2 === b.length || b.charCodeAt(i2) === 47;
   return endA && endB ? n + 1 : n;
 }
+function wholeOfPartials(cands) {
+  const [first] = cands;
+  if (!first || first.lang !== "csharp") return void 0;
+  const one = cands.every(
+    (c2) => c2.kind === first.kind && c2.parent === first.parent && (c2.parent !== void 0 || dirOf(c2.file) === dirOf(first.file)) && /\bpartial\s+(?:class|struct|interface|record)\b/.test(c2.signature ?? "")
+  );
+  if (!one) return void 0;
+  return cands.reduce((a, b) => (b.file.length - a.file.length || byStr(b.file, a.file)) < 0 ? b : a);
+}
 function pickCandidate(callerRel, cands) {
   if (cands.length === 1) return cands[0];
   if (cands.length === 0) return void 0;
@@ -17347,7 +17499,8 @@ function pickCandidate(callerRel, cands) {
       tied = true;
     }
   }
-  return tied ? void 0 : best;
+  if (!tied) return best;
+  return wholeOfPartials(cands.filter((c2) => sharedSegments(callerRel, c2.file) === bestScore));
 }
 function addDef(table, name2, def) {
   let families = table.get(name2);
@@ -17417,6 +17570,7 @@ var init_calls = __esm({
     "use strict";
     init_bind();
     init_sort();
+    init_util();
     JS_FAMILY = /* @__PURE__ */ new Set(["typescript", "javascript", "vue", "svelte", "astro"]);
   }
 });
@@ -29521,11 +29675,11 @@ ${HELP}`);
 init_text();
 
 // src/types.ts
-var VERSION = "7.16.12";
+var VERSION = "7.16.16";
 var SCHEMA_VERSION2 = 5;
 
 // src/build.ts
-import { basename as basename8, relative as relative11, isAbsolute as isAbsolute11 } from "path";
+import { basename as basename8, relative as relative11, isAbsolute as isAbsolute12 } from "path";
 
 // src/merge.ts
 var ENRICH_MARKER = "<!-- ui:enrich -->";
@@ -29590,12 +29744,24 @@ function parseRegions(text) {
   flushOrphan();
   return { regions, ok: true };
 }
+function collectHuman(regions) {
+  const bodies = /* @__PURE__ */ new Map();
+  let duplicate;
+  for (const r of regions) {
+    if (r.type !== "human") continue;
+    let key = r.key;
+    if (bodies.has(key) && bodies.get(key) !== r.body) {
+      duplicate = r.key;
+      key = `${r.key}-dup-${shortHash(r.body)}`;
+      while (bodies.has(key) && bodies.get(key) !== r.body) key += "x";
+    }
+    bodies.set(key, r.body);
+  }
+  return { bodies, duplicate };
+}
 function humanBodies(text) {
-  const out2 = /* @__PURE__ */ new Map();
   const { regions, ok } = parseRegions(text);
-  if (!ok) return out2;
-  for (const r of regions) if (r.type === "human") out2.set(r.key, r.body);
-  return out2;
+  return ok ? collectHuman(regions).bodies : /* @__PURE__ */ new Map();
 }
 function mergeEntry(spec, existing, migrated) {
   const specKeys = new Set(spec.filter((r) => r.type === "human").map((r) => r.key));
@@ -29612,15 +29778,9 @@ function mergeEntry(spec, existing, migrated) {
         conflict: "unparseable region fences \u2014 kept existing entry, refused to rewrite"
       };
     }
-    for (const r of parsed2.regions) {
-      if (r.type !== "human") continue;
-      if (existingHuman.has(r.key) && existingHuman.get(r.key) !== r.body) {
-        existingHuman.set(`${r.key}-dup-${shortHash(r.body)}`, r.body);
-        dupConflict = `duplicate human region key "${r.key}" \u2014 preserved both bodies`;
-      } else {
-        existingHuman.set(r.key, r.body);
-      }
-    }
+    const { bodies, duplicate } = collectHuman(parsed2.regions);
+    existingHuman = bodies;
+    if (duplicate) dupConflict = `duplicate human region key "${duplicate}" \u2014 preserved both bodies`;
   }
   const migratedKeysUsed = [];
   const out2 = spec.map((r) => {
@@ -29824,6 +29984,7 @@ function renderIndex(graph, opts) {
   lines.push(
     `${graph.fileCount} files \xB7 ${graph.modules.length} modules \xB7 ${graph.fileEdges.length} links${dangling ? ` (${dangling} dangling)` : ""}${graph.commit ? ` \xB7 @ ${graph.commit}` : ""}`
   );
+  for (const note of opts.coverage ?? []) lines.push("", `> **Warning:** ${note}`);
   lines.push("");
   lines.push(`**Languages:** ${histogram(graph.languages)}`);
   const nonTestCode = /* @__PURE__ */ new Set();
@@ -29983,12 +30144,13 @@ function buildManifest(scan2, graph, outRel, sync, builtAt, extraNotes = [], fil
       humanKeys: (sync.humanKeys[m.slug] ?? []).slice().sort(byStr)
     };
     const from = sync.migrations[m.slug];
-    const prevMod = prev?.modules[m.slug] ?? (from ? prev?.modules[from] : void 0);
+    const restored = sync.restored.includes(m.slug);
+    const prevMod = restored ? { prose: prev?.orphanedProse?.[m.slug] } : prev?.modules[m.slug] ?? (from ? prev?.modules[from] : void 0);
     const digest = sync.proseDigests[m.slug];
     if (digest) {
       const priorProse = prevMod?.prose;
       const carried = priorProse?.digest === digest ? priorProse.source : void 0;
-      const unearned = carried === void 0 && prev === void 0;
+      const unearned = carried === void 0 && (prev === void 0 || restored);
       const keepFlag = carried !== void 0 && priorProse?.baselined === true;
       entry2.prose = {
         digest,
@@ -29999,6 +30161,11 @@ function buildManifest(scan2, graph, outRel, sync, builtAt, extraNotes = [], fil
       entry2.prose = prevMod.prose;
     }
     modules[m.slug] = entry2;
+  }
+  const orphanedProse = {};
+  for (const slug of sync.orphaned) {
+    const prose = prev?.modules[slug]?.prose ?? prev?.orphanedProse?.[slug];
+    if (prose && !modules[slug]) orphanedProse[slug] = prose;
   }
   const communityMembers = /* @__PURE__ */ new Map();
   for (const m of graph.modules) {
@@ -30023,6 +30190,7 @@ function buildManifest(scan2, graph, outRel, sync, builtAt, extraNotes = [], fil
     fileHashes: sortedRecord(fileHashes),
     modules: sortedRecord(modules),
     orphaned: sync.orphaned.slice().sort(byStr),
+    ...Object.keys(orphanedProse).length ? { orphanedProse: sortedRecord(orphanedProse) } : {},
     notes: [...extraNotes, ...sync.notes],
     ...Object.keys(communities).length ? { communities: sortedRecord(communities) } : {},
     ...Object.keys(scanFilters).length ? { scan: scanFilters } : {}
@@ -30065,21 +30233,45 @@ function removeFile(path) {
   } catch {
   }
 }
+function listEntrySlugs(dir) {
+  try {
+    return readdirSync4(dir).filter((n) => n.endsWith(".md")).map((n) => n.slice(0, -3));
+  } catch {
+    return [];
+  }
+}
 function ensureDir(path) {
   mkdirSync5(path, { recursive: true });
 }
 
 // src/entries.ts
 var MIGRATE_THRESHOLD = 0.5;
-function jaccard(a, b) {
-  const sa = new Set(a);
-  const sb = new Set(b);
-  let inter = 0;
-  for (const x of sa) if (sb.has(x)) inter++;
-  const union = sa.size + sb.size - inter;
-  return union === 0 ? 0 : inter / union;
+var EMPTY_HASH = sha1("");
+function memberOverlap(before, now, hashes) {
+  const left = new Set(before);
+  const moved = [];
+  let shared = 0;
+  for (const rel2 of new Set(now)) {
+    if (left.delete(rel2)) shared++;
+    else moved.push(rel2);
+  }
+  const byHash = /* @__PURE__ */ new Map();
+  for (const rel2 of left) {
+    const h = hashes?.before[rel2];
+    if (h && h !== EMPTY_HASH) byHash.set(h, (byHash.get(h) ?? 0) + 1);
+  }
+  for (const rel2 of moved) {
+    const h = hashes?.now[rel2];
+    const n = h ? byHash.get(h) ?? 0 : 0;
+    if (n > 0) {
+      byHash.set(h, n - 1);
+      shared++;
+    }
+  }
+  const union = new Set(before).size + new Set(now).size - shared;
+  return union === 0 ? 0 : shared / union;
 }
-function syncEntries(outDir, entries, prevModules) {
+function syncEntries(outDir, entries, prevModules, hashes) {
   const encDir = join32(outDir, "encyclopedia");
   const orphanDir = join32(encDir, "_orphaned");
   const entryPath = (slug) => join32(encDir, `${slug}.md`);
@@ -30089,6 +30281,7 @@ function syncEntries(outDir, entries, prevModules) {
   const humanKeys = {};
   const proseDigests = {};
   const migrations = {};
+  const restored = [];
   const goneOld = Object.keys(prevModules).filter((s) => !currentSlugs.has(s));
   for (const e of entries.slice().sort((a, b) => byStr(a.slug, b.slug))) {
     const path = entryPath(e.slug);
@@ -30098,27 +30291,37 @@ function syncEntries(outDir, entries, prevModules) {
       let best = null;
       for (const old of goneOld) {
         if (consumed.has(old)) continue;
-        const score = jaccard(prevModules[old].members, e.members);
+        const score = memberOverlap(prevModules[old].members, e.members, hashes);
         if (score >= MIGRATE_THRESHOLD && (!best || score > best.score)) best = { slug: old, score };
       }
       if (best) {
         const oldText = readIfExists(entryPath(best.slug));
-        if (oldText) {
+        if (oldText && parseRegions(oldText).ok) {
           migrated = humanBodies(oldText);
           consumed.add(best.slug);
           migrations[e.slug] = best.slug;
           notes.push(`migrated prose from "${best.slug}" \u2192 "${e.slug}" (member overlap ${best.score.toFixed(2)})`);
         }
       }
+      const parked = join32(orphanDir, `${e.slug}.md`);
+      const parkedText = migrated ? void 0 : readIfExists(parked);
+      if (parkedText && parseRegions(parkedText).ok) {
+        migrated = humanBodies(parkedText);
+        restored.push(e.slug);
+        notes.push(`restored prose of "${e.slug}" from encyclopedia/_orphaned/`);
+      }
     }
     const merged = mergeEntry(e.spec, existing, migrated);
     if (merged.conflict) notes.push(`${e.slug}: ${merged.conflict}`);
     writeFileIfChanged(path, merged.content);
+    if (restored.includes(e.slug)) removeFile(join32(orphanDir, `${e.slug}.md`));
     humanKeys[e.slug] = merged.humanKeys;
     const digest = proseDigest(merged.regions);
     if (digest) proseDigests[e.slug] = digest;
   }
-  const orphaned = [];
+  const stubs = new Set(
+    entries.flatMap((e) => e.spec.filter((r) => r.type === "human" && r.body.includes(ENRICH_MARKER)).map((r) => r.body))
+  );
   for (const old of goneOld) {
     const path = entryPath(old);
     if (consumed.has(old)) {
@@ -30127,22 +30330,25 @@ function syncEntries(outDir, entries, prevModules) {
     }
     const text = readIfExists(path);
     if (text === void 0) continue;
-    const human = humanBodies(text);
-    const hasProse2 = [...human.values()].some((b) => b.trim().length > 0);
+    const parsed2 = parseRegions(text);
+    const hasProse2 = !parsed2.ok || parsed2.regions.some((r) => r.type === "human" && r.body.trim() !== "" && !stubs.has(r.body));
     if (hasProse2) {
-      moveFile(path, join32(orphanDir, `${old}.md`));
-      orphaned.push(old);
-      notes.push(`orphaned prose for removed module "${old}" \u2192 encyclopedia/_orphaned/${old}.md`);
+      let name2 = old;
+      const taken = readIfExists(join32(orphanDir, `${name2}.md`));
+      if (taken !== void 0 && taken !== text) name2 = `${old}-${shortHash(text)}`;
+      moveFile(path, join32(orphanDir, `${name2}.md`));
+      notes.push(`orphaned prose for removed module "${old}" \u2192 encyclopedia/_orphaned/${name2}.md`);
     } else {
       removeFile(path);
     }
   }
-  orphaned.sort(byStr);
-  return { orphaned, notes, humanKeys, proseDigests, migrations };
+  const orphaned = listEntrySlugs(orphanDir).sort(byStr);
+  return { orphaned, restored, notes, humanKeys, proseDigests, migrations };
 }
 
 // src/store.ts
-import { join as join33 } from "path";
+import { existsSync as existsSync15, readdirSync as readdirSync5, statSync as statSync14 } from "fs";
+import { isAbsolute as isAbsolute11, join as join33, resolve as resolve13 } from "path";
 function indexPaths(outDir) {
   return {
     index: join33(outDir, "INDEX.md"),
@@ -30160,6 +30366,32 @@ function indexPaths(outDir) {
 }
 function indexExists(outDir) {
   return readIfExists(indexPaths(outDir).graph) !== void 0;
+}
+var INDEX_TITLE = /^# .* — ultraindex map\r?\n/;
+function holdsIndex(outDir) {
+  const { graph, manifest, index } = indexPaths(outDir);
+  const versioned = [graph, manifest].some((p) => {
+    try {
+      const doc = JSON.parse(readIfExists(p) ?? "null");
+      return typeof doc?.schemaVersion === "number";
+    } catch {
+      return false;
+    }
+  });
+  return versioned || INDEX_TITLE.test(readIfExists(index) ?? "");
+}
+function foreignArtifacts(outDir) {
+  if (holdsIndex(outDir)) return [];
+  const { encyclopedia: _merged, gitignore: _spliced, ...replaced } = indexPaths(outDir);
+  return Object.values(replaced).filter((p) => existsSync15(p)).sort();
+}
+function assertBuildable(outDir) {
+  const foreign = foreignArtifacts(outDir);
+  if (foreign.length) {
+    throw new Error(
+      `${foreign.join(", ")} was not written by ultraindex and would be replaced \u2014 move it, or choose another directory with --out. Nothing was written`
+    );
+  }
 }
 function loadGraph(outDir) {
   const raw = readIfExists(indexPaths(outDir).graph);
@@ -30181,6 +30413,20 @@ function loadManifest(outDir) {
     return void 0;
   }
 }
+function indexedRepo(outDir, manifest = loadManifest(outDir)) {
+  if (!manifest) return void 0;
+  const { out: out2, repo, fileHashes } = manifest;
+  if (out2 && !isAbsolute11(out2)) {
+    const root = resolve13(outDir, ...out2.split(/[\\/]/).map(() => ".."));
+    const files = Object.keys(fileHashes);
+    if (resolve13(root, out2) === resolve13(outDir) && (!files.length || files.some((rel2) => existsSync15(join33(root, rel2))) || hasOtherContent(root, out2))) return root;
+  }
+  return existsSync15(repo) ? repo : void 0;
+}
+function hasOtherContent(root, out2) {
+  const top = out2.split(/[\\/]/)[0];
+  return readdirSync5(root).some((name2) => name2 !== top && (name2 === ".git" || !name2.startsWith(".")));
+}
 function loadSymbols(outDir) {
   const raw = readIfExists(indexPaths(outDir).symbols);
   if (raw === void 0) return void 0;
@@ -30191,16 +30437,27 @@ function loadSymbols(outDir) {
     return void 0;
   }
 }
-function loadCache(outDir) {
+function readCache(outDir) {
   const raw = readIfExists(indexPaths(outDir).cache);
   if (raw === void 0) return void 0;
   try {
     const c2 = JSON.parse(raw);
-    if (c2.schemaVersion !== SCHEMA_VERSION2 || c2.extractorVersion !== EXTRACTOR_VERSION) return void 0;
-    return new Map(Object.entries(c2.files));
+    const current = c2.schemaVersion === SCHEMA_VERSION2 && c2.extractorVersion === EXTRACTOR_VERSION;
+    return current && Array.isArray(c2.grammars) && c2.files ? c2 : void 0;
   } catch {
     return void 0;
   }
+}
+function loadCache(outDir) {
+  const c2 = readCache(outDir);
+  if (!c2) return void 0;
+  const had = new Set(c2.grammars);
+  return new Map(
+    Object.entries(c2.files).filter(([, f]) => {
+      const key = grammarKeyForExt(f.record.ext);
+      return key === void 0 || had.has(key) === grammarReady(key);
+    })
+  );
 }
 
 // src/search.ts
@@ -30528,8 +30785,46 @@ function writeIndexGitignore(outDir) {
   writeFileIfChanged(path, mergeGitignore(readIfExists(path)));
 }
 
+// src/coverage.ts
+var PARTIAL = "PARTIAL";
+var REDUCED = "REDUCED SYMBOLS";
+var NAMED = 5;
+function cappedNote(maxFiles) {
+  return `file scan hit the --max-files cap (${maxFiles}); the index is ${PARTIAL} \u2014 raise --max-files to index the whole repo`;
+}
+function oversizedNote(oversized, maxBytes) {
+  const source = oversized.filter(({ rel: rel2 }) => {
+    const name2 = rel2.slice(rel2.lastIndexOf("/") + 1).toLowerCase();
+    const ext = name2.includes(".") ? name2.slice(name2.lastIndexOf(".")) : "";
+    if (BINARY_EXT.has(ext) || LOCKFILES.has(name2) || /\.min\.(?:js|css)$/.test(name2)) return false;
+    const kind = classify(rel2, ext);
+    return kind === "code" || kind === "doc";
+  });
+  if (!source.length) return void 0;
+  const shown = source.slice(0, NAMED).map((f) => f.rel).join(", ");
+  return `${PARTIAL} \u2014 ${source.length} source file(s) over the ${maxBytes}-byte limit are not indexed: ${shown}${source.length > NAMED ? ", \u2026" : ""}; raise --max-bytes to include them`;
+}
+function loadedGrammars(exts) {
+  return grammarKeysForExts(exts).filter(grammarReady).sort();
+}
+function reducedSymbolsNote(files) {
+  const missing = grammarKeysForExts(files.map((f) => f.ext)).filter((k) => !grammarReady(k)).sort();
+  if (!missing.length) return void 0;
+  return `${REDUCED} \u2014 no tree-sitter grammar loaded for ${missing.join(", ")}; those symbols and calls come from the regex extractor. Run \`ultraindex grammars pull\` online, then \`ultraindex build\``;
+}
+function isPartialNote(note) {
+  return note.includes(PARTIAL);
+}
+function coverageNotes(manifest) {
+  return (manifest?.notes ?? []).filter((n) => isPartialNote(n) || n.startsWith(REDUCED));
+}
+function isCapped(manifest) {
+  return (manifest?.notes ?? []).some((n) => isPartialNote(n) && n.includes("--max-files"));
+}
+
 // src/build.ts
 function runBuild(opts, builtAt) {
+  assertBuildable(opts.out);
   const cache = opts.noCache ? void 0 : loadCache(opts.out);
   const scan2 = scanRepo(opts.repo, {
     include: opts.include,
@@ -30591,7 +30886,15 @@ function runBuild(opts, builtAt) {
     members: m.members,
     spec: renderEntrySpec(m, edgeIndex, records)
   }));
-  const sync = syncEntries(opts.out, entryInputs, prev?.modules ?? {});
+  const sync = syncEntries(opts.out, entryInputs, prev?.modules ?? {}, {
+    before: prev?.fileHashes ?? {},
+    now: Object.fromEntries(scan2.files.map((f) => [f.rel, f.hash]))
+  });
+  const coverage = [
+    scan2.capped ? cappedNote(opts.maxFiles ?? DEFAULT_MAX_FILES) : void 0,
+    oversizedNote(scan2.oversized ?? [], opts.maxBytes ?? 1024 * 1024),
+    reducedSymbolsNote(scan2.files)
+  ].filter((n) => n !== void 0);
   const mermaid = opts.mermaid ? renderMermaid2(graph) : void 0;
   writeFileIfChanged(paths.graph, renderGraphJson(graph));
   writeFileIfChanged(
@@ -30604,19 +30907,20 @@ function runBuild(opts, builtAt) {
   else removeFile(paths.mermaid);
   writeFileIfChanged(
     paths.index,
-    renderIndex(graph, { repoName: basename8(opts.repo) || "repo", mermaid })
+    renderIndex(graph, {
+      repoName: basename8(opts.repo) || "repo",
+      mermaid,
+      coverage
+    })
   );
   writeIndexGitignore(opts.out);
-  const cappedNote = scan2.capped ? [
-    `file scan hit the --max-files cap (${opts.maxFiles ?? DEFAULT_MAX_FILES}); the index is PARTIAL \u2014 raise --max-files to index the whole repo`
-  ] : [];
   const extraNotes = [
     ...ctx.warnings,
-    ...cappedNote,
+    ...coverage,
     ...centralityNotes,
     ...opts.mermaid ? [] : ["mermaid diagram disabled (--no-mermaid)"]
   ];
-  const outRel = !isAbsolute11(relative11(opts.repo, opts.out)) && !relative11(opts.repo, opts.out).startsWith("..") ? relative11(opts.repo, opts.out) : opts.out;
+  const outRel = !isAbsolute12(relative11(opts.repo, opts.out)) && !relative11(opts.repo, opts.out).startsWith("..") ? relative11(opts.repo, opts.out) : opts.out;
   const manifest = buildManifest(
     scan2,
     graph,
@@ -30646,6 +30950,7 @@ function runBuild(opts, builtAt) {
     const cacheOut = {
       schemaVersion: SCHEMA_VERSION2,
       extractorVersion: EXTRACTOR_VERSION,
+      grammars: loadedGrammars(scan2.files.map((f) => f.ext)),
       files
     };
     writeFileIfChanged(paths.cache, JSON.stringify(cacheOut) + "\n");
@@ -30657,15 +30962,16 @@ function runBuild(opts, builtAt) {
 import { dirname as dirname12, join as join37 } from "path";
 
 // src/verify.ts
-import { existsSync as existsSync15, readFileSync as readFileSync24, readdirSync as readdirSync5, unlinkSync, writeFileSync as writeFileSync8 } from "fs";
-import { dirname as dirname10, join as join34, resolve as resolve13 } from "path";
+import { existsSync as existsSync16, lstatSync as lstatSync5, readFileSync as readFileSync24, readdirSync as readdirSync6, statSync as statSync15, unlinkSync, writeFileSync as writeFileSync8 } from "fs";
+import { basename as basename9, dirname as dirname10, join as join34, resolve as resolve14 } from "path";
 
 // src/cite.ts
 var EXT_TOKEN = /\[((?:[^[\]\n]|\[(?:[^[\]\n]|\[[^\]\n]*\])*\])*?\.[A-Za-z0-9]{1,8}(?::\d+(?:-\d+)?)?)\]/g;
 var SIMPLE_TOKEN = /\[([^[\]\n]+)\]/g;
 var LINE_SUFFIX = /:(\d+)(?:-(\d+))?$/;
+var LINE_OF_FILE = /^(?!(?:localhost|RFC|ISO|PEP|ISBN):)[^\s:]*[A-Za-z][^\s:]*:\d+(?:-\d+)?$/;
 function looksLikePath(s) {
-  return /\//.test(s) || /\.[A-Za-z0-9]{1,8}(:\d|$)/.test(s);
+  return /\//.test(s) || /\.[A-Za-z0-9]{1,8}(:\d|$)/.test(s) || LINE_OF_FILE.test(s);
 }
 function stripNonProse(text) {
   return text.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, " ")).replace(/```[\s\S]*?```/g, (m) => m.replace(/[^\n]/g, " ")).replace(/~~~[\s\S]*?~~~/g, (m) => m.replace(/[^\n]/g, " ")).replace(/`[^`\n]*`/g, (m) => " ".repeat(m.length)).replace(/\[([^\]\n]*)\]\([^)\n]*\)/g, (m, t) => looksLikePath(t.trim()) ? m : " ".repeat(m.length));
@@ -30702,7 +31008,9 @@ function checkCitations(text, fileLines) {
   for (const c2 of parseCitations(text)) {
     const lines = fileLines.get(c2.path);
     if (lines === void 0) {
-      if (c2.path.includes("/")) unresolved.push({ citation: c2, reason: "no such file in the index" });
+      const named = c2.start !== void 0 && (/\.[A-Za-z][A-Za-z0-9]*$/.test(c2.path) || LINE_OF_FILE.test(c2.raw));
+      if (c2.path.includes("/") || named) unresolved.push({ citation: c2, reason: "no such file in the index" });
+      else if (c2.start === void 0 && /\.[A-Za-z][A-Za-z0-9]*:\d[\d\s,;:\u2013-]*$/.test(c2.path)) unresolved.push({ citation: c2, reason: "not a line or a line range \u2014 use [path:line] or [path:start-end]" });
       continue;
     }
     if (c2.start !== void 0 && (c2.start < 1 || c2.start > lines)) {
@@ -30843,6 +31151,7 @@ function claimPairs(text) {
   }
   return out2;
 }
+var EXCERPT_MAX = 800;
 function readExcerpt(repo, c2) {
   let full;
   try {
@@ -30851,10 +31160,13 @@ function readExcerpt(repo, c2) {
     return "";
   }
   const lines = full.split("\n");
-  if (c2.start === void 0) return lines.slice(0, 40).join("\n").slice(0, 800).trim();
+  if (c2.start === void 0) return lines.slice(0, 40).join("\n").slice(0, EXCERPT_MAX).trim();
   const s = Math.max(1, c2.start) - 1;
   const e = Math.max(c2.start, c2.end ?? c2.start);
-  return lines.slice(s, e).join("\n").slice(0, 800).trim();
+  const range = lines.slice(s, e).join("\n");
+  if (range.length <= EXCERPT_MAX) return range.trim();
+  return `${range.slice(0, EXCERPT_MAX).trim()}
+\u2026 [excerpt cut at ${EXCERPT_MAX} of ${range.length} characters, range ${shortHash(range)}: open the file for the rest]`;
 }
 function buildClaimPairs(answerText, repo, opts = {}) {
   const pairs = [];
@@ -30873,6 +31185,11 @@ function buildClaimPairs(answerText, repo, opts = {}) {
     }
   }
   return pairs;
+}
+function bindClaimIds(pairs) {
+  const content = /* @__PURE__ */ new Map();
+  for (const p of pairs) content.set(p.claimId, `${content.get(p.claimId) ?? p.claim}\0${p.citation}\0${p.digest}`);
+  return pairs.map((p) => ({ ...p, claimId: `${p.claimId}-${shortHash(content.get(p.claimId))}` }));
 }
 function unreadableClaimCitations(answerText, repo) {
   return [...new Set(claimPairs(answerText).flatMap(({ parse }) => parseCitations(parse).filter((c2) => !readExcerpt(repo, c2)).map((c2) => c2.raw)))];
@@ -30925,13 +31242,15 @@ function reduceVerdicts(verdicts) {
   for (const v of verdicts) if (v.verdict && counts[v.verdict] !== void 0) counts[v.verdict]++;
   const byClaim = /* @__PURE__ */ new Map();
   for (const v of verdicts) {
-    const g = byClaim.get(v.claimId) ?? [];
+    const key = JSON.stringify([v.claimId, v.claim]);
+    const g = byClaim.get(key) ?? [];
     g.push(v);
-    byClaim.set(v.claimId, g);
+    byClaim.set(key, g);
   }
   const failures = [];
   const unadjudicated = [];
-  for (const [claimId, group] of byClaim) {
+  for (const group of byClaim.values()) {
+    const { claimId } = group[0];
     const adjudicated = group.filter((g) => !!g.verdict);
     if (adjudicated.length < group.length) unadjudicated.push(claimId);
     const refuted = adjudicated.find((g) => g.verdict === "refuted");
@@ -30957,7 +31276,7 @@ function reduceVerdicts(verdicts) {
 }
 function loadVerify(dir) {
   const p = join34(dir, "VERIFY.json");
-  if (!existsSync15(p)) return void 0;
+  if (!existsSync16(p)) return void 0;
   try {
     return JSON.parse(readFileSync24(p, "utf8"));
   } catch {
@@ -30967,7 +31286,7 @@ function loadVerify(dir) {
 
 // src/semantic.ts
 import { join as join35, dirname as dirname11 } from "path";
-import { existsSync as existsSync16 } from "fs";
+import { existsSync as existsSync17 } from "fs";
 function sharedEmbedCacheDir() {
   return join35(dirname11(dirname11(sharedGrammarsCacheDir())), "models");
 }
@@ -30990,7 +31309,7 @@ function tierModelId(tier) {
 }
 function cachedModelDir() {
   const dir = sharedEmbedCacheDir();
-  return existsSync16(join35(dir, "model.json")) ? dir : void 0;
+  return existsSync17(join35(dir, "model.json")) ? dir : void 0;
 }
 var QUANT2 = 127;
 var QUANT_SQ = QUANT2 * QUANT2;
@@ -31010,7 +31329,7 @@ function moduleEmbedText(m, files, prose) {
 }
 
 // src/find.ts
-import { join as join36, basename as basename9, extname as extname5 } from "path";
+import { join as join36, basename as basename10, extname as extname5 } from "path";
 
 // src/lex.ts
 var NON_ASCII2 = /[^\x00-\x7F]/;
@@ -31441,7 +31760,7 @@ function scoreModules(graph, query, prose, symbolNames, extraTerms, body2) {
     const labels = [
       splitIdentifier(m.slug).join(" "),
       splitIdentifier(m.path).join(" "),
-      ...members.map((f) => splitIdentifier(basename9(f.rel, extname5(f.rel))).join(" ")),
+      ...members.map((f) => splitIdentifier(basename10(f.rel, extname5(f.rel))).join(" ")),
       // An exported symbol name whose token form IS the whole query is as strong
       // a label as a matching basename — a query naming a function should lift its
       // module the same way its filename would.
@@ -31604,6 +31923,14 @@ function bareRow(graph, m, members, enriched) {
   };
 }
 async function runFindHybrid(outDir, query, k = DEFAULT_K, repo, terms) {
+  const found = await rankHybrid(outDir, query, k, repo, terms);
+  if (!found) return void 0;
+  const manifest = loadManifest(outDir);
+  const holes = isCapped(manifest) || !found.results.length ? coverageNotes(manifest) : [];
+  const warning = [found.warning, ...holes].filter(Boolean).join("; ");
+  return warning ? { ...found, warning } : found;
+}
+async function rankHybrid(outDir, query, k, repo, terms) {
   const graph = loadGraph(outDir);
   if (!graph) return void 0;
   const prose = loadEnrichedProse(outDir, graph);
@@ -31697,19 +32024,18 @@ function groupFiles(graph) {
 }
 
 // src/check.ts
-function hashRepo(repo, outAbs, filters) {
-  const outPrefix = outAbs.replace(/\/+$/, "") + "/";
-  const include2 = compileGlobs(filters?.include);
-  const exclude2 = compileGlobs(filters?.exclude);
-  const out2 = {};
-  for (const f of walk(repo, { maxFileBytes: filters?.maxBytes, maxFiles: filters?.maxFiles, gitignore: filters?.gitignore }).files) {
-    if (f.abs === outAbs || f.abs.startsWith(outPrefix)) continue;
-    if (include2 && !include2(f.rel)) continue;
-    if (exclude2 && exclude2(f.rel)) continue;
-    out2[f.rel] = sha1(readText(f.abs));
-  }
-  return out2;
+function hashRepo(repo, outAbs, manifest) {
+  const cache = new Map(
+    Object.entries(manifest.fileHashes).map(([rel2, hash]) => [rel2, { hash, record: { rel: rel2, hash } }])
+  );
+  const { files, capped, oversized } = scanRepo(repo, { ...manifest.scan, out: outAbs, cache, fullHash: true });
+  const partial = [
+    capped ? cappedNote(manifest.scan?.maxFiles ?? DEFAULT_MAX_FILES) : void 0,
+    oversizedNote(oversized ?? [], manifest.scan?.maxBytes ?? DEFAULT_MAX_BYTES2)
+  ].filter((n) => n !== void 0);
+  return { hashes: Object.fromEntries(files.map((f) => [f.rel, f.hash])), partial };
 }
+var DEFAULT_MAX_BYTES2 = 1024 * 1024;
 function runCheck(outDir, repo, opts = {}) {
   const errors = [];
   const warnings = [];
@@ -31722,7 +32048,7 @@ function runCheck(outDir, repo, opts = {}) {
   if (!graph || !manifest) {
     return { ok: false, stale: false, changed: [], added: [], removed: [], errors, warnings, proseStale, proseUnknown };
   }
-  const current = hashRepo(repo, outDir, manifest.scan);
+  const { hashes: current, partial } = hashRepo(repo, outDir, manifest);
   const recorded = manifest.fileHashes;
   const changed = [];
   const added = [];
@@ -31785,8 +32111,11 @@ function runCheck(outDir, repo, opts = {}) {
       }
     }
   }
+  warnings.push(...partial, ...coverageNotes(manifest).filter((n) => !isPartialNote(n)));
+  const newlyPartial = partial.length > 0 && manifest.version === VERSION && !coverageNotes(manifest).some(isPartialNote);
+  if (newlyPartial) warnings.push("the index was complete when it was built and no longer is \u2014 re-run `ultraindex build`");
   for (const slug of manifest.orphaned) {
-    warnings.push(`orphaned prose kept at encyclopedia/_orphaned/${slug}.md (module removed)`);
+    warnings.push(`orphaned prose kept at encyclopedia/_orphaned/${slug}.md \u2014 fold what still holds into the module that replaced it, then delete the file`);
   }
   for (const note of manifest.notes) {
     if (/conflict|unparseable/i.test(note)) warnings.push(note);
@@ -31796,7 +32125,7 @@ function runCheck(outDir, repo, opts = {}) {
       `${proseUnknown.length} enriched entr${proseUnknown.length === 1 ? "y" : "ies"} cannot be verified for freshness (${proseUnknown.slice(0, 5).join(", ")}) \u2014 no recorded source state, or one stamped without evidence because manifest.json was missing. Revising the prose earns a real stamp.`
     );
   }
-  const stale = changed.length + added.length + removed.length > 0;
+  const stale = changed.length + added.length + removed.length > 0 || newlyPartial;
   const proseBlocks = opts.prose === true && proseStale.length > 0;
   return {
     ok: errors.length === 0 && !stale && !proseBlocks,
@@ -31834,7 +32163,7 @@ function checkAnswer(outDir, answerPath, opts = {}) {
     if (missing.length) (opts.complete ? errors : warnings).push(`${missing.length} claim(s) carry no [file:line] citation \u2014 grounding is not enforced on them`);
   }
   const manifest = loadManifest(outDir);
-  const repoRoot2 = opts.repo ?? manifest?.repo;
+  const repoRoot2 = opts.repo ?? indexedRepo(outDir, manifest);
   if (opts.complete && repoRoot2) {
     const unreadable = unreadableClaimCitations(text, repoRoot2);
     if (unreadable.length) errors.push(`--complete: empty or unreadable claim excerpt(s): ${unreadable.join(", ")} \u2014 these cited claims cannot be verified`);
@@ -31879,7 +32208,23 @@ function checkAnswer(outDir, answerPath, opts = {}) {
         }
         if (badRows.length > 12) errors.push(`--semantic: \u2026and ${badRows.length - 12} more unreadable verdict row(s)`);
       }
-      const recomputed = reduceVerdicts(rows);
+      const currentPairs = repoRoot2 ? bindClaimIds(buildClaimPairs(text, repoRoot2, { complete: opts.complete })) : [];
+      const pairKey = (p) => `${p.claim}\0${p.citation}\0${p.digest}`;
+      const idsOf = /* @__PURE__ */ new Map();
+      for (const p of currentPairs) idsOf.set(pairKey(p), [...idsOf.get(pairKey(p)) ?? [], p.claimId]);
+      const judged = rows.map((row2) => {
+        const ids = idsOf.get(pairKey(row2));
+        if (!ids) return row2;
+        const at = Math.max(0, ids.indexOf(row2.claimId));
+        const [claimId] = ids.splice(at, 1);
+        if (claimId === void 0) {
+          result.ok = false;
+          errors.push(`--semantic: VERIFY.json holds more than one verdict for [${row2.citation}] (${row2.claimId}) \u2014 keep one and re-run \`verify --apply <verdicts.json>\``);
+          return row2;
+        }
+        return { ...row2, claimId };
+      });
+      const recomputed = reduceVerdicts(judged);
       if (sem.ok !== recomputed.ok || sem.pairs !== recomputed.pairs || (sem.failures?.length ?? 0) !== recomputed.failures.length) {
         warnings.push("--semantic: VERIFY.json summary disagrees with its verdicts[] \u2014 verdict recomputed from the raw verdicts");
       }
@@ -31899,9 +32244,7 @@ function checkAnswer(outDir, answerPath, opts = {}) {
         (opts.complete ? errors : warnings).push("--semantic: repo root unknown (no --repo and no manifest) \u2014 excerpt re-validation skipped");
         if (opts.complete) result.ok = false;
       }
-      const currentPairs = repoRoot2 ? buildClaimPairs(text, repoRoot2, { complete: opts.complete }) : [];
       const expected = currentPairs.length;
-      const pairKey = (p) => `${p.claim}\0${p.citation}\0${p.digest}`;
       const adjudicated = new Set(rows.map(pairKey));
       const covered = currentPairs.filter((p) => adjudicated.has(pairKey(p))).length;
       result.coverage = { mode: opts.complete ? "complete" : "sampled", expected, covered };
@@ -32014,8 +32357,8 @@ function runImpact(outDir, target, depth = Infinity) {
 }
 
 // src/delta.ts
-import { join as join39, relative as relative12, isAbsolute as isAbsolute12 } from "path";
-import { statSync as statSync14 } from "fs";
+import { join as join39, relative as relative12, isAbsolute as isAbsolute13 } from "path";
+import { statSync as statSync16 } from "fs";
 var DEFAULT_DEPTH = 2;
 function withEntries(res) {
   return { ...res, modules: res.modules.map((m) => ({ ...m, entry: `encyclopedia/${m.slug}.md` })) };
@@ -32048,7 +32391,7 @@ function runDelta(outDir, repo, opts) {
     }
   }
   const outRel = relative12(repo, outDir);
-  if (!isAbsolute12(outRel) && !outRel.startsWith("..")) {
+  if (!isAbsolute13(outRel) && !outRel.startsWith("..")) {
     const prefix = outRel.replace(/\/+$/, "") + "/";
     files = files.filter((f) => f.path !== outRel && !f.path.startsWith(prefix));
   }
@@ -32071,7 +32414,7 @@ function runDelta(outDir, repo, opts) {
       const abs = join39(repo, f.path);
       let text;
       try {
-        const st = statSync14(abs);
+        const st = statSync16(abs);
         if (!st.isFile()) continue;
         if (st.size > maxBytes) {
           if (manifest.fileHashes[f.path] !== void 0) stale.push(f.path);
@@ -32126,7 +32469,8 @@ function gatherEvidence(repo, rels, headLines = HEAD_LINES) {
       rel: rel2,
       lines: lines.length,
       exported,
-      head: lines.slice(0, headLines).join("\n"),
+      // Numbered, so a `[file:line]` citation is read off rather than counted.
+      head: lines.slice(0, headLines).map((l, i2) => `${i2 + 1}	${l}`).join("\n"),
       headTo: Math.min(lines.length, headLines)
     });
   }

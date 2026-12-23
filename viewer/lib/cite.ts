@@ -7,7 +7,8 @@
 // `[path]`, `[path:line]`, `[path:start-end]`. The path may itself hold up to
 // two levels of brackets (`app/[id]/page.tsx`, `pages/[[...params]].tsx`) when
 // it ends in a file extension; parentheses, `+`, `@`, dots and spaces are
-// plain path characters. Trailing `.`, `,` and `;` inside the brackets are
+// plain path characters. One word with a line number is a path whatever its
+// extension (`[Dockerfile:42]`). Trailing `.`, `,` and `;` inside the brackets are
 // dropped. tests/viewer-cite.test.ts holds the parity table against the engine.
 
 /** One citation, in the engine's shape: `raw` is the text inside the brackets, trimmed. */
@@ -27,9 +28,12 @@ const SIMPLE_AT = new RegExp(SIMPLE_SOURCE, "y");
 // The viewer's one leniency: a range with a typographic dash (see `citationLines`).
 const EXT_DASH_AT = new RegExp(EXT_SOURCE.replace(String.raw`(?:-\d+)?`, String.raw`(?:\s*[-–—]\s*\d+)?`), "y");
 
-/** The engine's test for "this bracketed text is a path": a slash, or a file extension. */
+// The engine's too: a host with its port, a clock time and a standard's number are prose.
+const LINE_OF_FILE = /^(?!(?:localhost|RFC|ISO|PEP|ISBN):)[^\s:]*[A-Za-z][^\s:]*:\d+(?:-\d+)?$/;
+
+/** The engine's test for "this bracketed text is a path": a slash, a file extension, or one word with a line number. */
 export function looksLikePath(s: string): boolean {
-  return /\//.test(s) || /\.[A-Za-z0-9]{1,8}(:\d|$)/.test(s);
+  return /\//.test(s) || /\.[A-Za-z0-9]{1,8}(:\d|$)/.test(s) || LINE_OF_FILE.test(s);
 }
 
 /** Text the engine does not read citations in (comments, code, non-path link labels), blanked to spaces. */

@@ -53,8 +53,11 @@ const CASES: [string, string[]][] = [
   ["Trailing dot inside [src/a.ts:3.] and comma [src/b.ts:4,]", ["src/a.ts:3", "src/b.ts:4"]],
   ["In bold **[src/a.ts:3]**", ["src/a.ts:3"]],
   ["Bracketed aside [see [src/a.ts:3]] ends.", ["src/a.ts:3"]],
+  // root files without an extension, known by their line
+  ["A root file [Dockerfile:4], a range [Makefile:1-3] and [.gitignore:2].", ["Dockerfile:4", "Makefile:1-3", ".gitignore:2"]],
   // not citations
-  ["No path [Note:3] or [not a cite] or [Node.js] here.", []],
+  ["No path [Dockerfile] or [not a cite] or [Node.js] here.", []],
+  ["Not a file [localhost:3000], [RFC:7231], [12:30] or [see:3 lines].", []],
   ["A bare name with a space [a b.ts:3].", []],
   ["Three levels [a/[[[x]]]/b.ts:1].", []],
   ["Across lines [src/\na.ts:3].", []],
