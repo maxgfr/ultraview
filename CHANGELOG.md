@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, generated automatically from the [Conventional Commits](https://www.conventionalcommits.org/) by [semantic-release](https://github.com/semantic-release/semantic-release).
 
+## [1.14.2](https://github.com/maxgfr/ultraview/compare/v1.14.1...v1.14.2) (2026-12-23)
+
+### Bug Fixes
+
+* **check:** say each dead citation once ([b0736f1](https://github.com/maxgfr/ultraview/commit/b0736f199cc0ef3fc5730a37dbdd0ba8c8497d52))
+
 ## [1.14.1](https://github.com/maxgfr/ultraview/compare/v1.14.0...v1.14.1) (2026-12-22)
 
 ### Bug Fixes
