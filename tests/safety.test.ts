@@ -115,6 +115,7 @@ describe("an option a command does not support", () => {
     const docs = [
       "README.md",
       "docs/design.md",
+      "src/hook.ts",
       "skills/ultraview/SKILL.md",
       ...readdirSync(join(root, "skills/ultraview/references")).map((f) => `skills/ultraview/references/${f}`),
     ];
