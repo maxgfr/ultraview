@@ -1,6 +1,6 @@
-declare const ENGINE_VERSION = "2.32.6";
+declare const ENGINE_VERSION = "2.32.7";
 declare const SCHEMA_VERSION$1 = 5;
-declare const EXTRACTOR_VERSION = 29;
+declare const EXTRACTOR_VERSION = 30;
 declare const UNNAMED_RECEIVER = "?";
 type FileKind = "code" | "doc" | "config" | "asset" | "other";
 type EdgeKind = "contains" | "doc-link" | "import" | "call" | "extends" | "implements" | "use" | "mention";
@@ -49,6 +49,7 @@ interface RawRelation {
     from: string;
     to: string;
     line: number;
+    within?: string;
 }
 interface ImportAlias {
     local: string;
@@ -74,6 +75,8 @@ interface FileRecord {
         name: string;
         line: number;
         receiver?: string;
+        receiverIs?: "new" | "value";
+        within?: string;
     }[];
     importedNames?: string[];
     importAliases?: ImportAlias[];
@@ -224,7 +227,7 @@ declare const BINARY_EXT: Set<string>;
 /** An observed exclusion. Directory contents are not enumerated. */
 interface WalkSkip {
     rel: string;
-    reason: "binary-ext" | "lockfile" | "over-max-bytes" | "gitignored" | "minified" | "symlink-outside-root" | "broken-symlink" | "directory-symlink" | "file-symlink" | "ignore-dir" | "nested-repo" | "installed-skill" | "filter" | "unreadable";
+    reason: "binary-ext" | "lockfile" | "over-max-bytes" | "gitignored" | "minified" | "symlink-outside-root" | "broken-symlink" | "directory-symlink" | "file-symlink" | "ignore-dir" | "nested-repo" | "installed-skill" | "filter" | "unreadable" | "index-output";
     directory: boolean;
     size?: number;
     /** For "gitignored": the rule that decided it — its file, 1-based line, and pattern as written. */
@@ -256,6 +259,8 @@ interface WalkOptions {
     binaryExtensions?: ReadonlySet<string>;
     /** Called before entering a directory or accepting a file. False prunes it. */
     filter?: (entry: WalkEntry) => boolean;
+    /** Files the caller wrote itself (posix rel): left out before they count for anything, `maxFiles` included. */
+    isOutput?: (rel: string) => boolean;
     /** Observe exclusions without retaining a second inventory in memory. */
     onSkip?: (entry: WalkSkip) => void;
 }
@@ -280,6 +285,8 @@ declare function walk(root: string, opts?: WalkOptions): WalkResult;
 /** Compatibility reader; use readTextEx when empty, binary and unreadable differ. */
 declare function readText(abs: string): string;
 
+type LinkTargets = Map<string, boolean>;
+
 interface RepoScan {
     root: string;
     commit?: string;
@@ -293,6 +300,8 @@ interface RepoScan {
         rel: string;
         size: number;
     }[];
+    linkTargets?: LinkTargets;
+    outputs?: ReadonlySet<string>;
     contentUnchanged: boolean;
     cacheDirty: boolean;
 }
@@ -433,6 +442,7 @@ interface PersistedMeta {
         sha1?: string;
     };
     extraction?: ExtractionProfile;
+    linkTargets?: LinkTargets;
 }
 declare function toCacheMap(scan: RepoScan): PersistedCacheMap;
 type UnusableIndex = "absent" | "unreadable" | "corrupt" | "schema" | "extractor";
@@ -457,7 +467,7 @@ interface TreeDrift {
     reextract: number;
 }
 
-type IndexStaleness = UnusableIndex | "engine-version" | "extraction" | "files" | "graph.json" | "symbols.json";
+type IndexStaleness = UnusableIndex | "engine-version" | "extraction" | "files" | "linked-files" | "graph.json" | "symbols.json";
 interface IndexStatus {
     indexDir: string;
     present: boolean;
@@ -556,6 +566,8 @@ interface CodeInfo {
         name: string;
         line: number;
         receiver?: string;
+        receiverIs?: "new" | "value";
+        within?: string;
     }[];
     importedNames?: string[];
     importAliases?: ImportAlias[];
@@ -586,6 +598,8 @@ interface AstResult {
         name: string;
         line: number;
         receiver?: string;
+        receiverIs?: "new" | "value";
+        within?: string;
     }[];
     importedNames: string[];
     importAliases: ImportAlias[];
@@ -629,7 +643,7 @@ declare function tagsQueryStatus(key: string): TagsQueryStatus;
  */
 declare function extractTags(ext: string, content: string): TagDefinition[];
 
-declare const DEFAULT_GRAMMARS_URL = "https://github.com/maxgfr/codeindex/releases/download/v2.32.6/grammars-2.32.6.tar.gz";
+declare const DEFAULT_GRAMMARS_URL = "https://github.com/maxgfr/codeindex/releases/download/v2.32.7/grammars-2.32.7.tar.gz";
 interface GrammarsPullTarget {
     url: string;
     sha256Url?: string;
@@ -755,6 +769,8 @@ interface ResolveContext {
     luaRoots?: string[];
     svelteKitRoots?: string[];
     root?: string;
+    linkTargets?: LinkTargets;
+    outputs?: ReadonlySet<string>;
     elixirModules?: Map<string, string>;
     warnings: string[];
     jsMemo?: Map<string, Resolution>;
@@ -1087,6 +1103,12 @@ interface DiffSpec {
     mergeBase?: string;
     staged?: boolean;
 }
+/**
+ * Told why a git command failed, by the readers that otherwise answer as if it
+ * had found nothing: "nothing is untracked" and "could not look" are not the
+ * same review.
+ */
+type OnGitError = (error: string) => void;
 declare function isGitWorktree(dir: string): boolean;
 declare function resolveBaseRef(dir: string, base?: string): {
     ref: string;
@@ -1095,9 +1117,9 @@ declare function resolveBaseRef(dir: string, base?: string): {
 } | {
     error: string;
 };
-declare function diffFiles(dir: string, spec: DiffSpec): DiffFile[];
-declare function diffHunks(dir: string, spec: DiffSpec): Map<string, Hunk[]>;
-declare function untrackedFiles(dir: string): string[];
+declare function diffFiles(dir: string, spec: DiffSpec, onError?: OnGitError): DiffFile[];
+declare function diffHunks(dir: string, spec: DiffSpec, onError?: OnGitError): Map<string, Hunk[]>;
+declare function untrackedFiles(dir: string, onError?: OnGitError): string[];
 interface ChurnResult {
     churn: Map<string, number>;
     ok: boolean;
@@ -1108,7 +1130,7 @@ interface ChurnResult {
 declare function gitChurn(dir: string, opts?: {
     since?: string;
 }): ChurnResult;
-declare function changedSince(dir: string, ref: string): Set<string>;
+declare function changedSince(dir: string, ref: string, onError?: OnGitError): Set<string>;
 
 interface SearchHit {
     file: string;
@@ -2172,6 +2194,7 @@ type codeindexEngine_d_NeighborResult = NeighborResult;
 type codeindexEngine_d_Neighborhood = Neighborhood;
 type codeindexEngine_d_OffsetMap = OffsetMap;
 declare const codeindexEngine_d_OffsetMap: typeof OffsetMap;
+type codeindexEngine_d_OnGitError = OnGitError;
 type codeindexEngine_d_OnboardBrief = OnboardBrief;
 type codeindexEngine_d_OnboardOptions = OnboardOptions;
 type codeindexEngine_d_PathVerdict = PathVerdict;
@@ -2437,10 +2460,10 @@ declare const codeindexEngine_d_workerCount: typeof workerCount;
 declare const codeindexEngine_d_writeMemory: typeof writeMemory;
 declare namespace codeindexEngine_d {
   export { codeindexEngine_d_BINARY_EXT as BINARY_EXT, codeindexEngine_d_CORE_GRAMMARS as CORE_GRAMMARS, codeindexEngine_d_DEFAULT_DELTA_DEPTH as DEFAULT_DELTA_DEPTH, codeindexEngine_d_DEFAULT_GRAMMARS_URL as DEFAULT_GRAMMARS_URL, codeindexEngine_d_DEFAULT_MAX_FILES as DEFAULT_MAX_FILES, codeindexEngine_d_EMBED_VERSION as EMBED_VERSION, codeindexEngine_d_ENGINE_VERSION as ENGINE_VERSION, codeindexEngine_d_EXTENDED_GRAMMARS as EXTENDED_GRAMMARS, codeindexEngine_d_EXTRACTOR_VERSION as EXTRACTOR_VERSION, codeindexEngine_d_EXT_GRAMMAR as EXT_GRAMMAR, codeindexEngine_d_IGNORE_DIRS as IGNORE_DIRS, codeindexEngine_d_INDEX_DIR as INDEX_DIR, codeindexEngine_d_LOCKFILES as LOCKFILES, codeindexEngine_d_LspSessionPool as LspSessionPool, codeindexEngine_d_LspTimeout as LspTimeout, codeindexEngine_d_MARKDOWN_EXT as MARKDOWN_EXT, codeindexEngine_d_MAX_FRAME_BYTES as MAX_FRAME_BYTES, codeindexEngine_d_OffsetMap as OffsetMap, codeindexEngine_d_RISK_WEIGHTS as RISK_WEIGHTS, SCHEMA_VERSION$1 as SCHEMA_VERSION, codeindexEngine_d_UNNAMED_RECEIVER as UNNAMED_RECEIVER, codeindexEngine_d_agreementOf as agreementOf, codeindexEngine_d_allGrammarKeys as allGrammarKeys, codeindexEngine_d_applyCentrality as applyCentrality, codeindexEngine_d_basicTokenize as basicTokenize, codeindexEngine_d_betweennessOf as betweennessOf, codeindexEngine_d_brokenImports as brokenImports, codeindexEngine_d_buildArtifactsFromScan as buildArtifactsFromScan, codeindexEngine_d_buildCallerIndex as buildCallerIndex, codeindexEngine_d_buildCodeRecord as buildCodeRecord, codeindexEngine_d_buildEmbeddingIndex as buildEmbeddingIndex, codeindexEngine_d_buildEndpointIndex as buildEndpointIndex, codeindexEngine_d_buildGraph as buildGraph, codeindexEngine_d_buildIndexArtifacts as buildIndexArtifacts, codeindexEngine_d_buildModules as buildModules, codeindexEngine_d_buildRawCallerIndex as buildRawCallerIndex, codeindexEngine_d_buildResolveContext as buildResolveContext, codeindexEngine_d_buildSymbolGraph as buildSymbolGraph, codeindexEngine_d_buildSymbolIndex as buildSymbolIndex, codeindexEngine_d_buildTypeHierarchy as buildTypeHierarchy, codeindexEngine_d_byKey as byKey, codeindexEngine_d_byStr as byStr, codeindexEngine_d_callersWithLsp as callersWithLsp, codeindexEngine_d_categorize as categorize, codeindexEngine_d_changeCoupling as changeCoupling, codeindexEngine_d_changedSince as changedSince, codeindexEngine_d_checkRules as checkRules, codeindexEngine_d_classify as classify, codeindexEngine_d_clip as clip, codeindexEngine_d_clipInline as clipInline, codeindexEngine_d_columnOfSymbol as columnOfSymbol, codeindexEngine_d_communityOf as communityOf, codeindexEngine_d_compileGlobs as compileGlobs, codeindexEngine_d_complexityOfSource as complexityOfSource, codeindexEngine_d_computeDelta as computeDelta, codeindexEngine_d_computeImportPairs as computeImportPairs, codeindexEngine_d_computeSurprises as computeSurprises, codeindexEngine_d_computeSymbolRefs as computeSymbolRefs, codeindexEngine_d_computeTestMap as computeTestMap, codeindexEngine_d_createFramer as createFramer, codeindexEngine_d_decidingRule as decidingRule, codeindexEngine_d_deleteMemory as deleteMemory, codeindexEngine_d_deltaFor as deltaFor, codeindexEngine_d_deltaOfDiff as deltaOfDiff, codeindexEngine_d_deserializeEmbeddings as deserializeEmbeddings, codeindexEngine_d_detectCommunities as detectCommunities, codeindexEngine_d_detectWorkspaces as detectWorkspaces, codeindexEngine_d_diffFiles as diffFiles, codeindexEngine_d_diffHunks as diffHunks, codeindexEngine_d_embedEndpointUrl as embedEndpointUrl, codeindexEngine_d_embedViaEndpoint as embedViaEndpoint, codeindexEngine_d_embeddingUnits as embeddingUnits, codeindexEngine_d_emptyDelta as emptyDelta, codeindexEngine_d_enclosingSymbol as enclosingSymbol, codeindexEngine_d_encode as encode, codeindexEngine_d_encodeMessage as encodeMessage, codeindexEngine_d_encodeQueryViaEndpoint as encodeQueryViaEndpoint, codeindexEngine_d_endpointModelId as endpointModelId, codeindexEngine_d_ensureGrammars as ensureGrammars, codeindexEngine_d_escapeRegExp as escapeRegExp, codeindexEngine_d_explainQuery as explainQuery, codeindexEngine_d_explainSemantic as explainSemantic, codeindexEngine_d_extToLang as extToLang, codeindexEngine_d_extractAst as extractAst, codeindexEngine_d_extractCode as extractCode, codeindexEngine_d_extractGrammarsTarball as extractGrammarsTarball, codeindexEngine_d_extractInParallel as extractInParallel, codeindexEngine_d_extractMarkdown as extractMarkdown, codeindexEngine_d_extractRst as extractRst, codeindexEngine_d_extractSymbols as extractSymbols, codeindexEngine_d_extractTags as extractTags, codeindexEngine_d_extractTarInto as extractTarInto, codeindexEngine_d_fetchExpectedSha256 as fetchExpectedSha256, codeindexEngine_d_fetchGrammarsTarball as fetchGrammarsTarball, codeindexEngine_d_fileUri as fileUri, codeindexEngine_d_findDeadCode as findDeadCode, codeindexEngine_d_findLiteralDuplications as findLiteralDuplications, codeindexEngine_d_findReferences as findReferences, codeindexEngine_d_findSymbol as findSymbol, codeindexEngine_d_foldText as foldText, codeindexEngine_d_formatDeltaPanel as formatDeltaPanel, codeindexEngine_d_gitChurn as gitChurn, codeindexEngine_d_grammarKeyForExt as grammarKeyForExt, codeindexEngine_d_grammarKeysForExts as grammarKeysForExts, codeindexEngine_d_grammarReady as grammarReady, codeindexEngine_d_grepRepo as grepRepo, codeindexEngine_d_grepRepoEx as grepRepoEx, codeindexEngine_d_hasEmbedModel as hasEmbedModel, codeindexEngine_d_have as have, codeindexEngine_d_headCommit as headCommit, codeindexEngine_d_healthzUrl as healthzUrl, codeindexEngine_d_hubThreshold as hubThreshold, codeindexEngine_d_impactOf as impactOf, codeindexEngine_d_implementationsOf as implementationsOf, codeindexEngine_d_indexStatus as indexStatus, codeindexEngine_d_insertAfterSymbol as insertAfterSymbol, codeindexEngine_d_insertBeforeSymbol as insertBeforeSymbol, codeindexEngine_d_intDot as intDot, codeindexEngine_d_isCode as isCode, codeindexEngine_d_isDoc as isDoc, codeindexEngine_d_isGitWorktree as isGitWorktree, codeindexEngine_d_isIgnored as isIgnored, codeindexEngine_d_isSurprising as isSurprising, codeindexEngine_d_isTestFile as isTestFile, codeindexEngine_d_isTestPath as isTestPath, codeindexEngine_d_keptCodeFiles as keptCodeFiles, codeindexEngine_d_keywords as keywords, codeindexEngine_d_languageOf as languageOf, codeindexEngine_d_listMemories as listMemories, codeindexEngine_d_loadEmbedModel as loadEmbedModel, codeindexEngine_d_loadLspConfig as loadLspConfig, codeindexEngine_d_locationsToRefs as locationsToRefs, codeindexEngine_d_lspStatus as lspStatus, codeindexEngine_d_lspUnavailable as lspUnavailable, codeindexEngine_d_memoryRefusal as memoryRefusal, codeindexEngine_d_neighborhood as neighborhood, codeindexEngine_d_neighborsOf as neighborsOf, codeindexEngine_d_onboardBrief as onboardBrief, codeindexEngine_d_openLspSession as openLspSession, codeindexEngine_d_pagerankOf as pagerankOf, codeindexEngine_d_parseGitignore as parseGitignore, codeindexEngine_d_parseLspConfig as parseLspConfig, codeindexEngine_d_parseRules as parseRules, codeindexEngine_d_preloadArtifacts as preloadArtifacts, codeindexEngine_d_preloadSession as preloadSession, codeindexEngine_d_probeEndpoint as probeEndpoint, codeindexEngine_d_pullGrammars as pullGrammars, codeindexEngine_d_quantize as quantize, codeindexEngine_d_rankHotspots as rankHotspots, codeindexEngine_d_rankedKeywords as rankedKeywords, codeindexEngine_d_readDeltaDiff as readDeltaDiff, codeindexEngine_d_readMemory as readMemory, codeindexEngine_d_readPersistedIndex as readPersistedIndex, codeindexEngine_d_readText as readText, codeindexEngine_d_readTextEx as readTextEx, codeindexEngine_d_referencesWithLsp as referencesWithLsp, codeindexEngine_d_relFromUri as relFromUri, codeindexEngine_d_renderGraphJson as renderGraphJson, codeindexEngine_d_renderMermaid as renderMermaid, codeindexEngine_d_renderMermaidClustered as renderMermaidClustered, codeindexEngine_d_renderRepoMap as renderRepoMap, codeindexEngine_d_renderScip as renderScip, codeindexEngine_d_renderSymbolsJson as renderSymbolsJson, codeindexEngine_d_replaceSymbolBody as replaceSymbolBody, codeindexEngine_d_resolveBaseRef as resolveBaseRef, codeindexEngine_d_resolveCallEdges as resolveCallEdges, codeindexEngine_d_resolveDocLink as resolveDocLink, codeindexEngine_d_resolveEmbedEndpoint as resolveEmbedEndpoint, codeindexEngine_d_resolveEmbedModelDir as resolveEmbedModelDir, codeindexEngine_d_resolveEmbedPullUrl as resolveEmbedPullUrl, codeindexEngine_d_resolveGrammarsDir as resolveGrammarsDir, codeindexEngine_d_resolveGrammarsPullTarget as resolveGrammarsPullTarget, codeindexEngine_d_resolveGrammarsTier as resolveGrammarsTier, codeindexEngine_d_resolveImport as resolveImport, codeindexEngine_d_resolveLspConfigPath as resolveLspConfigPath, codeindexEngine_d_resolveRelationEdges as resolveRelationEdges, codeindexEngine_d_resolveRelations as resolveRelations, codeindexEngine_d_resolveUniqueSymbol as resolveUniqueSymbol, codeindexEngine_d_reverseClosure as reverseClosure, codeindexEngine_d_rewriteCommand as rewriteCommand, codeindexEngine_d_riskHotspots as riskHotspots, codeindexEngine_d_roundHalfToEven as roundHalfToEven, codeindexEngine_d_rrf as rrf, codeindexEngine_d_runCli as runCli, codeindexEngine_d_runExtractWorker as runExtractWorker, codeindexEngine_d_runMcpServer as runMcpServer, codeindexEngine_d_scanRepo as scanRepo, codeindexEngine_d_scanRepoParallel as scanRepoParallel, codeindexEngine_d_scanSkips as scanSkips, codeindexEngine_d_scanSummary as scanSummary, codeindexEngine_d_searchIndex as searchIndex, codeindexEngine_d_searchSemantic as searchSemantic, codeindexEngine_d_serializeEmbeddings as serializeEmbeddings, codeindexEngine_d_serverForLang as serverForLang, codeindexEngine_d_sh as sh, codeindexEngine_d_sha1 as sha1, codeindexEngine_d_sharedGrammarsCacheDir as sharedGrammarsCacheDir, codeindexEngine_d_shortHash as shortHash, codeindexEngine_d_skipHistogram as skipHistogram, codeindexEngine_d_slugify as slugify, codeindexEngine_d_spawnLspTransport as spawnLspTransport, codeindexEngine_d_subtokens as subtokens, codeindexEngine_d_symbolComplexity as symbolComplexity, codeindexEngine_d_symbolId as symbolId, codeindexEngine_d_symbolsInHunks as symbolsInHunks, codeindexEngine_d_symbolsOverview as symbolsOverview, codeindexEngine_d_tagsQueryStatus as tagsQueryStatus, codeindexEngine_d_testsForModule as testsForModule, codeindexEngine_d_tierForPath as tierForPath, codeindexEngine_d_toCacheMap as toCacheMap, codeindexEngine_d_tokenize as tokenize, codeindexEngine_d_typeEntry as typeEntry, codeindexEngine_d_uniqueSymbolDefs as uniqueSymbolDefs, codeindexEngine_d_unitHash as unitHash, codeindexEngine_d_untestedModules as untestedModules, codeindexEngine_d_untrackedFiles as untrackedFiles, codeindexEngine_d_walk as walk, codeindexEngine_d_warmGrammars as warmGrammars, codeindexEngine_d_whyPath as whyPath, codeindexEngine_d_wordpiece as wordpiece, codeindexEngine_d_workerCount as workerCount, codeindexEngine_d_writeMemory as writeMemory };
-  export type { codeindexEngine_d_ArchRule as ArchRule, codeindexEngine_d_BrokenImport as BrokenImport, codeindexEngine_d_BuildIndexOptions as BuildIndexOptions, codeindexEngine_d_BuiltinRule as BuiltinRule, codeindexEngine_d_CallerEntry as CallerEntry, codeindexEngine_d_CallerIndex as CallerIndex, codeindexEngine_d_CallerIndexOptions as CallerIndexOptions, codeindexEngine_d_CallerSite as CallerSite, codeindexEngine_d_ChangeCoupling as ChangeCoupling, codeindexEngine_d_ChangedSymbol as ChangedSymbol, codeindexEngine_d_ClusteredMermaidOptions as ClusteredMermaidOptions, codeindexEngine_d_ClusteredMermaidResult as ClusteredMermaidResult, codeindexEngine_d_CodeInfo as CodeInfo, codeindexEngine_d_CodeLiteral as CodeLiteral, codeindexEngine_d_CodeSymbol as CodeSymbol, codeindexEngine_d_CouplingOptions as CouplingOptions, codeindexEngine_d_DeadCodeOptions as DeadCodeOptions, codeindexEngine_d_DeadSymbol as DeadSymbol, codeindexEngine_d_DeltaChange as DeltaChange, codeindexEngine_d_DeltaDiff as DeltaDiff, DeltaError$1 as DeltaError, DeltaModule$1 as DeltaModule, codeindexEngine_d_DeltaOptions as DeltaOptions, DeltaResult$1 as DeltaResult, codeindexEngine_d_DiffFile as DiffFile, codeindexEngine_d_DiffSpec as DiffSpec, codeindexEngine_d_Direction as Direction, codeindexEngine_d_Edge as Edge, codeindexEngine_d_EdgeKind as EdgeKind, codeindexEngine_d_EditResult as EditResult, codeindexEngine_d_EmbedEndpointOptions as EmbedEndpointOptions, codeindexEngine_d_EmbedPullTarget as EmbedPullTarget, codeindexEngine_d_EmbeddingIndex as EmbeddingIndex, codeindexEngine_d_EmbeddingRecord as EmbeddingRecord, codeindexEngine_d_EmbeddingUnit as EmbeddingUnit, codeindexEngine_d_Encoding as Encoding, codeindexEngine_d_ExplainedSearch as ExplainedSearch, codeindexEngine_d_ExplainedSemanticSearch as ExplainedSemanticSearch, codeindexEngine_d_ExtractedRecord as ExtractedRecord, codeindexEngine_d_FileCategory as FileCategory, codeindexEngine_d_FileKind as FileKind, codeindexEngine_d_FileNode as FileNode, codeindexEngine_d_FileRecord as FileRecord, codeindexEngine_d_FindSymbolOptions as FindSymbolOptions, codeindexEngine_d_ForbiddenEdgeRule as ForbiddenEdgeRule, codeindexEngine_d_GrammarsPullResult as GrammarsPullResult, codeindexEngine_d_GrammarsPullTarget as GrammarsPullTarget, codeindexEngine_d_GrammarsTier as GrammarsTier, codeindexEngine_d_GrammarsTierName as GrammarsTierName, codeindexEngine_d_Graph as Graph, codeindexEngine_d_GrepOptions as GrepOptions, codeindexEngine_d_GrepResult as GrepResult, codeindexEngine_d_HierarchyRef as HierarchyRef, codeindexEngine_d_Hotspot as Hotspot, codeindexEngine_d_Hunk as Hunk, codeindexEngine_d_IgnoreRule as IgnoreRule, codeindexEngine_d_ImpactResult as ImpactResult, codeindexEngine_d_ImpactedFile as ImpactedFile, codeindexEngine_d_IndexArtifacts as IndexArtifacts, codeindexEngine_d_IndexStaleness as IndexStaleness, codeindexEngine_d_IndexStatus as IndexStatus, codeindexEngine_d_IndexStatusOptions as IndexStatusOptions, codeindexEngine_d_LiteralDuplication as LiteralDuplication, codeindexEngine_d_LiteralFamily as LiteralFamily, codeindexEngine_d_LiteralSite as LiteralSite, codeindexEngine_d_LiteralsOptions as LiteralsOptions, codeindexEngine_d_LiteralsReport as LiteralsReport, codeindexEngine_d_LspAgreement as LspAgreement, codeindexEngine_d_LspBlock as LspBlock, codeindexEngine_d_LspCallers as LspCallers, codeindexEngine_d_LspCallersBlock as LspCallersBlock, codeindexEngine_d_LspCapabilities as LspCapabilities, codeindexEngine_d_LspConfig as LspConfig, codeindexEngine_d_LspConfigSource as LspConfigSource, codeindexEngine_d_LspIncomingCall as LspIncomingCall, codeindexEngine_d_LspMessage as LspMessage, codeindexEngine_d_LspQueryOptions as LspQueryOptions, codeindexEngine_d_LspRef as LspRef, codeindexEngine_d_LspReferences as LspReferences, codeindexEngine_d_LspServerConfig as LspServerConfig, codeindexEngine_d_LspServerStatus as LspServerStatus, codeindexEngine_d_LspSession as LspSession, codeindexEngine_d_LspSessionOptions as LspSessionOptions, codeindexEngine_d_LspStatus as LspStatus, codeindexEngine_d_LspTransport as LspTransport, codeindexEngine_d_MarkdownInfo as MarkdownInfo, codeindexEngine_d_McpServerOptions as McpServerOptions, codeindexEngine_d_MermaidOptions as MermaidOptions, codeindexEngine_d_ModuleInfo as ModuleInfo, codeindexEngine_d_ModuleNode as ModuleNode, codeindexEngine_d_NeighborLink as NeighborLink, codeindexEngine_d_NeighborResult as NeighborResult, codeindexEngine_d_Neighborhood as Neighborhood, codeindexEngine_d_OnboardBrief as OnboardBrief, codeindexEngine_d_OnboardOptions as OnboardOptions, codeindexEngine_d_PathVerdict as PathVerdict, codeindexEngine_d_PathVerdictReason as PathVerdictReason, codeindexEngine_d_PersistedCacheEntry as PersistedCacheEntry, codeindexEngine_d_PersistedCacheMap as PersistedCacheMap, codeindexEngine_d_PersistedMeta as PersistedMeta, codeindexEngine_d_QueryExplanation as QueryExplanation, codeindexEngine_d_QueryVerdict as QueryVerdict, codeindexEngine_d_RawCallerIndex as RawCallerIndex, codeindexEngine_d_RawCallerSite as RawCallerSite, codeindexEngine_d_RawRef as RawRef, codeindexEngine_d_RawRelation as RawRelation, codeindexEngine_d_RenderScipOptions as RenderScipOptions, codeindexEngine_d_RepoMapOptions as RepoMapOptions, codeindexEngine_d_RepoScan as RepoScan, codeindexEngine_d_Resolution as Resolution, codeindexEngine_d_ResolveContext as ResolveContext, codeindexEngine_d_ResolvedRelation as ResolvedRelation, codeindexEngine_d_RiskHotspot as RiskHotspot, codeindexEngine_d_RuleSeverity as RuleSeverity, codeindexEngine_d_RuleViolation as RuleViolation, codeindexEngine_d_ScanOptions as ScanOptions, codeindexEngine_d_ScanSkip as ScanSkip, codeindexEngine_d_ScanSummary as ScanSummary, codeindexEngine_d_SearchHit as SearchHit, codeindexEngine_d_SearchOptions as SearchOptions, codeindexEngine_d_SearchResult as SearchResult, codeindexEngine_d_SemanticQueryExplanation as SemanticQueryExplanation, codeindexEngine_d_SemanticSearchOptions as SemanticSearchOptions, codeindexEngine_d_SemanticSearchResult as SemanticSearchResult, codeindexEngine_d_ShResult as ShResult, codeindexEngine_d_StaticEmbedModel as StaticEmbedModel, codeindexEngine_d_SurpriseEdge as SurpriseEdge, codeindexEngine_d_SymbolComplexity as SymbolComplexity, codeindexEngine_d_SymbolEdge as SymbolEdge, codeindexEngine_d_SymbolEdgeKind as SymbolEdgeKind, codeindexEngine_d_SymbolGraph as SymbolGraph, codeindexEngine_d_SymbolIndex as SymbolIndex, codeindexEngine_d_SymbolMatch as SymbolMatch, codeindexEngine_d_SymbolNode as SymbolNode, codeindexEngine_d_SymbolReferences as SymbolReferences, codeindexEngine_d_TagDefinition as TagDefinition, codeindexEngine_d_TagsQueryStatus as TagsQueryStatus, codeindexEngine_d_TermDiagnostic as TermDiagnostic, codeindexEngine_d_TestMap as TestMap, codeindexEngine_d_TextRead as TextRead, codeindexEngine_d_Tier as Tier, codeindexEngine_d_TypeHierarchyEntry as TypeHierarchyEntry, codeindexEngine_d_UnusableIndex as UnusableIndex, codeindexEngine_d_WalkEntry as WalkEntry, codeindexEngine_d_WalkOptions as WalkOptions, codeindexEngine_d_WalkResult as WalkResult, codeindexEngine_d_WalkSkip as WalkSkip, codeindexEngine_d_WalkedFile as WalkedFile, codeindexEngine_d_WarmGrammarsOptions as WarmGrammarsOptions, codeindexEngine_d_WarmGrammarsResult as WarmGrammarsResult, codeindexEngine_d_WorkspaceInfo as WorkspaceInfo, codeindexEngine_d_WorkspaceKind as WorkspaceKind, codeindexEngine_d_WorkspacePackage as WorkspacePackage };
+  export type { codeindexEngine_d_ArchRule as ArchRule, codeindexEngine_d_BrokenImport as BrokenImport, codeindexEngine_d_BuildIndexOptions as BuildIndexOptions, codeindexEngine_d_BuiltinRule as BuiltinRule, codeindexEngine_d_CallerEntry as CallerEntry, codeindexEngine_d_CallerIndex as CallerIndex, codeindexEngine_d_CallerIndexOptions as CallerIndexOptions, codeindexEngine_d_CallerSite as CallerSite, codeindexEngine_d_ChangeCoupling as ChangeCoupling, codeindexEngine_d_ChangedSymbol as ChangedSymbol, codeindexEngine_d_ClusteredMermaidOptions as ClusteredMermaidOptions, codeindexEngine_d_ClusteredMermaidResult as ClusteredMermaidResult, codeindexEngine_d_CodeInfo as CodeInfo, codeindexEngine_d_CodeLiteral as CodeLiteral, codeindexEngine_d_CodeSymbol as CodeSymbol, codeindexEngine_d_CouplingOptions as CouplingOptions, codeindexEngine_d_DeadCodeOptions as DeadCodeOptions, codeindexEngine_d_DeadSymbol as DeadSymbol, codeindexEngine_d_DeltaChange as DeltaChange, codeindexEngine_d_DeltaDiff as DeltaDiff, DeltaError$1 as DeltaError, DeltaModule$1 as DeltaModule, codeindexEngine_d_DeltaOptions as DeltaOptions, DeltaResult$1 as DeltaResult, codeindexEngine_d_DiffFile as DiffFile, codeindexEngine_d_DiffSpec as DiffSpec, codeindexEngine_d_Direction as Direction, codeindexEngine_d_Edge as Edge, codeindexEngine_d_EdgeKind as EdgeKind, codeindexEngine_d_EditResult as EditResult, codeindexEngine_d_EmbedEndpointOptions as EmbedEndpointOptions, codeindexEngine_d_EmbedPullTarget as EmbedPullTarget, codeindexEngine_d_EmbeddingIndex as EmbeddingIndex, codeindexEngine_d_EmbeddingRecord as EmbeddingRecord, codeindexEngine_d_EmbeddingUnit as EmbeddingUnit, codeindexEngine_d_Encoding as Encoding, codeindexEngine_d_ExplainedSearch as ExplainedSearch, codeindexEngine_d_ExplainedSemanticSearch as ExplainedSemanticSearch, codeindexEngine_d_ExtractedRecord as ExtractedRecord, codeindexEngine_d_FileCategory as FileCategory, codeindexEngine_d_FileKind as FileKind, codeindexEngine_d_FileNode as FileNode, codeindexEngine_d_FileRecord as FileRecord, codeindexEngine_d_FindSymbolOptions as FindSymbolOptions, codeindexEngine_d_ForbiddenEdgeRule as ForbiddenEdgeRule, codeindexEngine_d_GrammarsPullResult as GrammarsPullResult, codeindexEngine_d_GrammarsPullTarget as GrammarsPullTarget, codeindexEngine_d_GrammarsTier as GrammarsTier, codeindexEngine_d_GrammarsTierName as GrammarsTierName, codeindexEngine_d_Graph as Graph, codeindexEngine_d_GrepOptions as GrepOptions, codeindexEngine_d_GrepResult as GrepResult, codeindexEngine_d_HierarchyRef as HierarchyRef, codeindexEngine_d_Hotspot as Hotspot, codeindexEngine_d_Hunk as Hunk, codeindexEngine_d_IgnoreRule as IgnoreRule, codeindexEngine_d_ImpactResult as ImpactResult, codeindexEngine_d_ImpactedFile as ImpactedFile, codeindexEngine_d_IndexArtifacts as IndexArtifacts, codeindexEngine_d_IndexStaleness as IndexStaleness, codeindexEngine_d_IndexStatus as IndexStatus, codeindexEngine_d_IndexStatusOptions as IndexStatusOptions, codeindexEngine_d_LiteralDuplication as LiteralDuplication, codeindexEngine_d_LiteralFamily as LiteralFamily, codeindexEngine_d_LiteralSite as LiteralSite, codeindexEngine_d_LiteralsOptions as LiteralsOptions, codeindexEngine_d_LiteralsReport as LiteralsReport, codeindexEngine_d_LspAgreement as LspAgreement, codeindexEngine_d_LspBlock as LspBlock, codeindexEngine_d_LspCallers as LspCallers, codeindexEngine_d_LspCallersBlock as LspCallersBlock, codeindexEngine_d_LspCapabilities as LspCapabilities, codeindexEngine_d_LspConfig as LspConfig, codeindexEngine_d_LspConfigSource as LspConfigSource, codeindexEngine_d_LspIncomingCall as LspIncomingCall, codeindexEngine_d_LspMessage as LspMessage, codeindexEngine_d_LspQueryOptions as LspQueryOptions, codeindexEngine_d_LspRef as LspRef, codeindexEngine_d_LspReferences as LspReferences, codeindexEngine_d_LspServerConfig as LspServerConfig, codeindexEngine_d_LspServerStatus as LspServerStatus, codeindexEngine_d_LspSession as LspSession, codeindexEngine_d_LspSessionOptions as LspSessionOptions, codeindexEngine_d_LspStatus as LspStatus, codeindexEngine_d_LspTransport as LspTransport, codeindexEngine_d_MarkdownInfo as MarkdownInfo, codeindexEngine_d_McpServerOptions as McpServerOptions, codeindexEngine_d_MermaidOptions as MermaidOptions, codeindexEngine_d_ModuleInfo as ModuleInfo, codeindexEngine_d_ModuleNode as ModuleNode, codeindexEngine_d_NeighborLink as NeighborLink, codeindexEngine_d_NeighborResult as NeighborResult, codeindexEngine_d_Neighborhood as Neighborhood, codeindexEngine_d_OnGitError as OnGitError, codeindexEngine_d_OnboardBrief as OnboardBrief, codeindexEngine_d_OnboardOptions as OnboardOptions, codeindexEngine_d_PathVerdict as PathVerdict, codeindexEngine_d_PathVerdictReason as PathVerdictReason, codeindexEngine_d_PersistedCacheEntry as PersistedCacheEntry, codeindexEngine_d_PersistedCacheMap as PersistedCacheMap, codeindexEngine_d_PersistedMeta as PersistedMeta, codeindexEngine_d_QueryExplanation as QueryExplanation, codeindexEngine_d_QueryVerdict as QueryVerdict, codeindexEngine_d_RawCallerIndex as RawCallerIndex, codeindexEngine_d_RawCallerSite as RawCallerSite, codeindexEngine_d_RawRef as RawRef, codeindexEngine_d_RawRelation as RawRelation, codeindexEngine_d_RenderScipOptions as RenderScipOptions, codeindexEngine_d_RepoMapOptions as RepoMapOptions, codeindexEngine_d_RepoScan as RepoScan, codeindexEngine_d_Resolution as Resolution, codeindexEngine_d_ResolveContext as ResolveContext, codeindexEngine_d_ResolvedRelation as ResolvedRelation, codeindexEngine_d_RiskHotspot as RiskHotspot, codeindexEngine_d_RuleSeverity as RuleSeverity, codeindexEngine_d_RuleViolation as RuleViolation, codeindexEngine_d_ScanOptions as ScanOptions, codeindexEngine_d_ScanSkip as ScanSkip, codeindexEngine_d_ScanSummary as ScanSummary, codeindexEngine_d_SearchHit as SearchHit, codeindexEngine_d_SearchOptions as SearchOptions, codeindexEngine_d_SearchResult as SearchResult, codeindexEngine_d_SemanticQueryExplanation as SemanticQueryExplanation, codeindexEngine_d_SemanticSearchOptions as SemanticSearchOptions, codeindexEngine_d_SemanticSearchResult as SemanticSearchResult, codeindexEngine_d_ShResult as ShResult, codeindexEngine_d_StaticEmbedModel as StaticEmbedModel, codeindexEngine_d_SurpriseEdge as SurpriseEdge, codeindexEngine_d_SymbolComplexity as SymbolComplexity, codeindexEngine_d_SymbolEdge as SymbolEdge, codeindexEngine_d_SymbolEdgeKind as SymbolEdgeKind, codeindexEngine_d_SymbolGraph as SymbolGraph, codeindexEngine_d_SymbolIndex as SymbolIndex, codeindexEngine_d_SymbolMatch as SymbolMatch, codeindexEngine_d_SymbolNode as SymbolNode, codeindexEngine_d_SymbolReferences as SymbolReferences, codeindexEngine_d_TagDefinition as TagDefinition, codeindexEngine_d_TagsQueryStatus as TagsQueryStatus, codeindexEngine_d_TermDiagnostic as TermDiagnostic, codeindexEngine_d_TestMap as TestMap, codeindexEngine_d_TextRead as TextRead, codeindexEngine_d_Tier as Tier, codeindexEngine_d_TypeHierarchyEntry as TypeHierarchyEntry, codeindexEngine_d_UnusableIndex as UnusableIndex, codeindexEngine_d_WalkEntry as WalkEntry, codeindexEngine_d_WalkOptions as WalkOptions, codeindexEngine_d_WalkResult as WalkResult, codeindexEngine_d_WalkSkip as WalkSkip, codeindexEngine_d_WalkedFile as WalkedFile, codeindexEngine_d_WarmGrammarsOptions as WarmGrammarsOptions, codeindexEngine_d_WarmGrammarsResult as WarmGrammarsResult, codeindexEngine_d_WorkspaceInfo as WorkspaceInfo, codeindexEngine_d_WorkspaceKind as WorkspaceKind, codeindexEngine_d_WorkspacePackage as WorkspacePackage };
 }
 
-declare const VERSION = "7.16.16";
+declare const VERSION = "7.16.17";
 declare const SCHEMA_VERSION = 5;
 
 interface ProseState {
