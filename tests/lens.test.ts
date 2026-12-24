@@ -1,4 +1,7 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { checkMap } from "../src/check.js";
 import { main } from "../src/cli.js";
 import { lensList, lensNew, proposeLensId, questionSlug, questionTerms } from "../src/lens.js";
 import { isBridged, OWN_WORD_WEIGHT, readQuestion, SYNONYM_WEIGHT, verbMethods } from "../src/lens-terms.js";
@@ -39,6 +42,26 @@ describe("lens new", () => {
     expect(pack.text).toContain("Run `ultraview lens save .ultraview/lenses/how-does-cancelling-an-order-work.json`, then `ultraview check`");
     expect(lensNew(repo, QUESTION)).toEqual(pack);
     await expect(pack.text).toMatchFileSnapshot("./__snapshots__/shop.lens-new.txt");
+  });
+
+  it("sends a new answer to a saved question through a draft: a refused one leaves the saved lens as it is", async () => {
+    const repo = await builtShop(cleanups, { views: true });
+    const saved = join(repo, ".ultraview/lenses/how-cancel-works.json");
+    const before = readFileSync(saved, "utf8");
+    const answers = [lensNew(repo, QUESTION, { id: "how-cancel-works" }), lensNew(repo, "Who cancels an order?", { id: "how-cancel-works" })];
+    for (const pack of answers) {
+      const [, target] = /Write the JSON above, filled in, to (\S+?)\.? /.exec(pack.text)!;
+      const draft = join(repo, target!);
+      const good = { ...readModelFile("shop.lens.json"), question: pack.question };
+      mkdirSync(dirname(draft), { recursive: true });
+      writeFileSync(draft, JSON.stringify({ ...good, answer: "Cancelling an order removes it for good." }));
+      const save = ["lens", "save", draft, "--repo", repo, ...(pack.conflict ? ["--force"] : [])];
+      expect((await run(save)).code).toBe(1);
+      expect(readFileSync(saved, "utf8")).toBe(before);
+      expect(checkMap(repo).errors).toEqual([]);
+      writeFileSync(draft, JSON.stringify(good));
+      if (pack.reask) expect((await run(save)).out).toContain("saved      .ultraview/lenses/how-cancel-works.json (replaced)");
+    }
   });
 
   it("keeps the template and instructions inside a small budget", async () => {

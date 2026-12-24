@@ -125,7 +125,7 @@ export interface TurnTemplate {
 export interface LensPack {
   question: string;
   id: string;
-  /** Repo-relative target path. */
+  /** Repo-relative path to write the answer to: the lens's own, or a draft while that one holds an answer. */
   file: string;
   /** A saved lens already holds this question under `id`: saving replaces it (a re-ask). */
   reask: boolean;
@@ -568,7 +568,7 @@ function instructions(pack: Pick<LensPack, "id" | "file" | "reask" | "conflict" 
     ...CITATION_RULE.map((l) => `   ${l}`),
     "3. `nodes`: the node ids the answer is about (pick from the candidates, or any id `ultraview show` knows); `edges` (optional): the links between them that matter; `focus`: the one node to centre the map on.",
     ...edgeRule(pack.neighbourhood).map((l) => `   ${l}`),
-    `4. Write the JSON above, filled in, to ${pack.file}${pack.reask ? " (it already holds this question: the new answer replaces the old one)" : ""}. Leave \`sources\` out: \`lens save\` stamps it.`,
+    `4. Write the JSON above, filled in, to ${pack.file}${pack.reask ? " (a draft: the saved answer stays until the new one passes)" : ""}. Leave \`sources\` out: \`lens save\` stamps it.`,
     `5. Run \`ultraview lens save ${pack.file}\`${pack.conflict ? " --force (the id holds a different question)" : ""}, then \`ultraview check\`, and fix what they report.`,
     `6. Point the user at \`#lens=${pack.id}\` in the map (live when \`ultraview serve\` runs).`,
   ];
@@ -631,7 +631,9 @@ export function lensNew(repoArg: string, question: string, opts: LensNewOptions 
     reask = saved.has(id) && saved.get(id) === q;
     if (saved.has(id) && !reask) conflict = saved.get(id) ?? "(unreadable file)";
   } else ({ id, reask } = proposeLensId(repo, q, supplied));
-  const file = conv ? draftFile(conv.id) : `${LENSES_DIR}/${id}.json`;
+  const lensFile = `${LENSES_DIR}/${id}.json`;
+  // Written over the saved lens, an answer `lens save` refuses would leave neither.
+  const file = conv ? draftFile(conv.id) : reask || conflict !== undefined ? draftFile(id) : lensFile;
 
   const reading = readQuestion(q, supplied);
   const terms = reading.terms;
@@ -672,7 +674,7 @@ export function lensNew(repoArg: string, question: string, opts: LensNewOptions 
     conv ? `thread    ${conv.id} (turn ${conv.turns.length + 1})` : `id        ${id}${reask ? "  (re-ask: a saved lens holds this question)" : ""}`,
     `file      ${file}`,
     ...(context ? [`about     ${context.lines.join("; ")}`] : []),
-    ...(conflict !== undefined ? [`conflict  ${file} holds a different question ("${conflict}"): pick another --id, or save with --force`] : []),
+    ...(conflict !== undefined ? [`conflict  ${lensFile} holds a different question ("${conflict}"): pick another --id, or save with --force`] : []),
     `terms     ${terms.join(", ") || "(none)"}`,
     ...(reading.bridged
       ? [

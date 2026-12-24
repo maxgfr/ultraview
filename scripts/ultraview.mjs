@@ -44383,7 +44383,7 @@ function instructions(pack) {
     ...CITATION_RULE.map((l) => `   ${l}`),
     "3. `nodes`: the node ids the answer is about (pick from the candidates, or any id `ultraview show` knows); `edges` (optional): the links between them that matter; `focus`: the one node to centre the map on.",
     ...edgeRule(pack.neighbourhood).map((l) => `   ${l}`),
-    `4. Write the JSON above, filled in, to ${pack.file}${pack.reask ? " (it already holds this question: the new answer replaces the old one)" : ""}. Leave \`sources\` out: \`lens save\` stamps it.`,
+    `4. Write the JSON above, filled in, to ${pack.file}${pack.reask ? " (a draft: the saved answer stays until the new one passes)" : ""}. Leave \`sources\` out: \`lens save\` stamps it.`,
     `5. Run \`ultraview lens save ${pack.file}\`${pack.conflict ? " --force (the id holds a different question)" : ""}, then \`ultraview check\`, and fix what they report.`,
     `6. Point the user at \`#lens=${pack.id}\` in the map (live when \`ultraview serve\` runs).`
   ];
@@ -44439,7 +44439,8 @@ function lensNew(repoArg, question, opts = {}) {
     reask = saved.has(id) && saved.get(id) === q;
     if (saved.has(id) && !reask) conflict = saved.get(id) ?? "(unreadable file)";
   } else ({ id, reask } = proposeLensId(repo, q, supplied));
-  const file = conv ? draftFile(conv.id) : `${LENSES_DIR}/${id}.json`;
+  const lensFile = `${LENSES_DIR}/${id}.json`;
+  const file = conv ? draftFile(conv.id) : reask || conflict !== void 0 ? draftFile(id) : lensFile;
   const reading = readQuestion(q, supplied);
   const terms = reading.terms;
   const found = findMatches(live, viewPaths(repo).index, supplied ? reading.bridged ? supplied : `${q} ${supplied}` : q);
@@ -44472,7 +44473,7 @@ function lensNew(repoArg, question, opts = {}) {
     conv ? `thread    ${conv.id} (turn ${conv.turns.length + 1})` : `id        ${id}${reask ? "  (re-ask: a saved lens holds this question)" : ""}`,
     `file      ${file}`,
     ...context ? [`about     ${context.lines.join("; ")}`] : [],
-    ...conflict !== void 0 ? [`conflict  ${file} holds a different question ("${conflict}"): pick another --id, or save with --force`] : [],
+    ...conflict !== void 0 ? [`conflict  ${lensFile} holds a different question ("${conflict}"): pick another --id, or save with --force`] : [],
     `terms     ${terms.join(", ") || "(none)"}`,
     ...reading.bridged ? [
       supplied ? "reading   not English: read through --terms (the question's own words weigh less)" : 'reading   not English and no --terms: pass --terms "<English code keywords>" (the words the code would use) and run lens new again'
