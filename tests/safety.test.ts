@@ -414,6 +414,24 @@ describe("diff --staged describes what is staged", () => {
     expect(readGitDiff(repo, { staged: true }).fingerprint).toBe(clean.fingerprint);
   });
 
+  it("names the capabilities of the staged model, not of the one being written", async () => {
+    const repo = await gitShop(cleanups);
+    const model = readModelFile("shop.model.json");
+    const relabel = (label: string) =>
+      writeView(repo, "model.json", { ...model, capabilities: [{ ...model.capabilities[0], label }, ...model.capabilities.slice(1)] });
+    writeFileSync(join(repo, "src/services/orders.ts"), STAGED + read(repo, "src/services/orders.ts"));
+    relabel("Staged name");
+    git(repo, ["add", "-A"]);
+    relabel("Private draft");
+    for (const other of ["nothing else unstaged", "another file unstaged"]) {
+      if (other.startsWith("another")) touch(repo, "src/db.ts");
+      const r = await run(["diff", "--staged", "--json", "--repo", repo, "--no-ast"]);
+      expect(r.code).toBe(0);
+      expect(r.out, other).toContain("Staged name");
+      expect(r.out, other).not.toContain("Private draft");
+    }
+  });
+
   it("works from a package of a monorepo", async () => {
     const top = tempDir();
     const pkg = join(top, "packages/api");

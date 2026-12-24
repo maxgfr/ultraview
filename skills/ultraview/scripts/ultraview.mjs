@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 // src/cli.ts
-import { appendFileSync as appendFileSync2, readFileSync as readFileSync38, realpathSync as realpathSync12 } from "fs";
+import { appendFileSync as appendFileSync2, readFileSync as readFileSync39, realpathSync as realpathSync12 } from "fs";
 import { relative as relative18, resolve as resolve35 } from "path";
 import { fileURLToPath as fileURLToPath5, pathToFileURL as pathToFileURL4 } from "url";
 
@@ -40850,7 +40850,7 @@ async function buildMap(opts) {
 }
 
 // src/changes.ts
-import { existsSync as existsSync24, readFileSync as readFileSync27, rmSync as rmSync10 } from "fs";
+import { existsSync as existsSync24, readFileSync as readFileSync28, rmSync as rmSync10 } from "fs";
 import { basename as basename16, join as join48, posix as posix9, relative as relative14, resolve as resolve21, sep as sep10 } from "path";
 
 // src/mermaid.ts
@@ -40910,7 +40910,7 @@ function mermaidFlowchart(pick, opts = {}) {
 }
 
 // src/staged.ts
-import { constants, copyFileSync, cpSync, existsSync as existsSync22, lstatSync as lstatSync8, mkdirSync as mkdirSync7, mkdtempSync as mkdtempSync4, realpathSync as realpathSync11, rmSync as rmSync8, writeFileSync as writeFileSync10 } from "fs";
+import { constants, copyFileSync, cpSync, existsSync as existsSync22, lstatSync as lstatSync8, mkdirSync as mkdirSync7, mkdtempSync as mkdtempSync4, readFileSync as readFileSync27, realpathSync as realpathSync11, rmSync as rmSync8, writeFileSync as writeFileSync10 } from "fs";
 import { tmpdir as tmpdir2 } from "os";
 import { basename as basename15, dirname as dirname16, join as join47 } from "path";
 var isOurs = (p) => [VIEW_DIR, INDEX_DIR_NAME].some((d) => p === d || p.startsWith(`${d}/`));
@@ -40929,9 +40929,12 @@ function stagedBlobs(repo) {
 }
 async function stagedTree(repo, opts = {}) {
   const unstaged = new Set(listing(repo, ["diff", "--name-only", "--relative", "--no-renames", "--ignore-submodules", "-z"]));
-  if (!unstaged.size && !listing(repo, ["ls-files", "--others", "--exclude-standard", "-z"]).length) return { tree: repo, cleanup: () => {
-  } };
   const paths = viewPaths(repo);
+  const onDisk = existsSync22(paths.model) ? readFileSync27(paths.model, "utf8") : void 0;
+  const model = fileAt(repo, "", MODEL_FILE) ?? onDisk;
+  if (!unstaged.size && model === onDisk && !listing(repo, ["ls-files", "--others", "--exclude-standard", "-z"]).length)
+    return { tree: repo, cleanup: () => {
+    } };
   const root = mkdtempSync4(join47(realpathSync11(tmpdir2()), "ultraview-staged-"));
   const cleanup = () => rmSync8(root, { recursive: true, force: true });
   try {
@@ -40952,9 +40955,9 @@ async function stagedTree(repo, opts = {}) {
       }
     }
     if (indexExists(paths.index)) cpSync(paths.index, join47(tree, INDEX_DIR_NAME), { recursive: true });
-    if (existsSync22(paths.model)) {
+    if (model !== void 0) {
       mkdirSync7(join47(tree, VIEW_DIR));
-      copyFileSync(paths.model, join47(tree, VIEW_DIR, "model.json"));
+      writeFileSync10(join47(tree, MODEL_FILE), model);
     }
     await buildMap({ repo: tree, ...opts.ast !== void 0 ? { ast: opts.ast } : {} });
     return { tree, cleanup };
@@ -41454,7 +41457,7 @@ function readDiff(repo, mode, base, head) {
 }
 function contentHash(repo, rel2) {
   try {
-    return codeindex_engine_exports.sha1(readFileSync27(join48(repo, rel2)));
+    return codeindex_engine_exports.sha1(readFileSync28(join48(repo, rel2)));
   } catch {
     return "";
   }
@@ -41774,7 +41777,7 @@ function refreshViewChanges(repo) {
   if (!existsSync24(abs)) return;
   let view;
   try {
-    view = JSON.parse(readFileSync27(abs, "utf8"));
+    view = JSON.parse(readFileSync28(abs, "utf8"));
   } catch {
     return;
   }
@@ -41967,11 +41970,11 @@ function formatChange(change) {
 }
 
 // src/check.ts
-import { existsSync as existsSync27, readFileSync as readFileSync31 } from "fs";
+import { existsSync as existsSync27, readFileSync as readFileSync32 } from "fs";
 import { join as join51, resolve as resolve26 } from "path";
 
 // src/chat.ts
-import { existsSync as existsSync26, readdirSync as readdirSync8, readFileSync as readFileSync30 } from "fs";
+import { existsSync as existsSync26, readdirSync as readdirSync8, readFileSync as readFileSync31 } from "fs";
 import { join as join50, resolve as resolve25 } from "path";
 
 // src/lens-terms.ts
@@ -42431,7 +42434,7 @@ function questionId(question, opts) {
 }
 
 // src/refresh.ts
-import { readFileSync as readFileSync28 } from "fs";
+import { readFileSync as readFileSync29 } from "fs";
 import { resolve as resolve22 } from "path";
 function carriedOver(viewText) {
   if (viewText === void 0) return {};
@@ -42452,7 +42455,7 @@ function carriedOver(viewText) {
 }
 function readText2(abs) {
   try {
-    return readFileSync28(abs, "utf8");
+    return readFileSync29(abs, "utf8");
   } catch {
     return void 0;
   }
@@ -42482,7 +42485,7 @@ function indexStaleness(repoArg) {
 }
 
 // src/save.ts
-import { existsSync as existsSync25, readFileSync as readFileSync29, statSync as statSync20 } from "fs";
+import { existsSync as existsSync25, readFileSync as readFileSync30, statSync as statSync20 } from "fs";
 import { join as join49, relative as relative15, resolve as resolve24, sep as sep11 } from "path";
 
 // src/show.ts
@@ -42674,7 +42677,7 @@ function save(kind, repoArg, input, opts) {
   const abs = join49(repo, file);
   let replaced = false;
   if (existsSync25(abs)) {
-    const prev = parseJson(readFileSync29(abs, "utf8")).value;
+    const prev = parseJson(readFileSync30(abs, "utf8")).value;
     const prevIdentity = prev && kind.validate(prev).length === 0 ? kind.identity(prev) : void 0;
     if (prevIdentity !== void 0 && prevIdentity !== kind.identity(item) && !opts.force) {
       return fail(
@@ -42729,7 +42732,7 @@ function readConversation(repoArg, id) {
   assertId(id);
   const abs = join50(resolve25(repoArg), conversationFile(id));
   if (!existsSync26(abs)) return void 0;
-  const { value, problems } = parseJson(readFileSync30(abs, "utf8"));
+  const { value, problems } = parseJson(readFileSync31(abs, "utf8"));
   const found = problems.length ? problems : validateConversation(value);
   if (!found.length && value.id !== id)
     found.push({ path: "id", message: `"${value.id}" must match the file name (${id}.json)` });
@@ -43022,7 +43025,7 @@ function contextView(repoArg) {
   const live = liveView(repo);
   let viewText;
   try {
-    viewText = readFileSync30(viewPaths(repo).view, "utf8");
+    viewText = readFileSync31(viewPaths(repo).view, "utf8");
   } catch {
     viewText = void 0;
   }
@@ -43145,7 +43148,7 @@ function checkMap(repoArg, opts = {}) {
   };
   const sources = /* @__PURE__ */ new Map();
   const readCited = (rel2) => {
-    if (!sources.has(rel2)) sources.set(rel2, lineTable2.has(rel2) && existsSync27(join51(repo, rel2)) ? readFileSync31(join51(repo, rel2), "utf8") : void 0);
+    if (!sources.has(rel2)) sources.set(rel2, lineTable2.has(rel2) && existsSync27(join51(repo, rel2)) ? readFileSync32(join51(repo, rel2), "utf8") : void 0);
     return sources.get(rel2);
   };
   const weak = (file, path, text2) => {
@@ -43734,7 +43737,7 @@ function exportView(repoArg, opts = {}) {
 }
 
 // src/hook.ts
-import { existsSync as existsSync28, readFileSync as readFileSync32 } from "fs";
+import { existsSync as existsSync28, readFileSync as readFileSync33 } from "fs";
 import { join as join53, resolve as resolve29 } from "path";
 var HOOK_AGENTS = ["claude"];
 var LOCAL_SETTINGS_FILE = ".claude/settings.local.json";
@@ -43852,7 +43855,7 @@ function oursIn(stop2) {
 function readSettings(repo, file) {
   const abs = join53(repo, file);
   if (!existsSync28(abs)) return { file, abs, before: "", unit: "  " };
-  const before = readFileSync32(abs, "utf8");
+  const before = readFileSync33(abs, "utf8");
   let value;
   try {
     value = JSON.parse(before);
@@ -43987,7 +43990,7 @@ function uninstallHook(repoArg, opts = {}) {
 
 // src/render.ts
 import { spawn as spawn2 } from "child_process";
-import { existsSync as existsSync29, readFileSync as readFileSync33 } from "fs";
+import { existsSync as existsSync29, readFileSync as readFileSync34 } from "fs";
 import { dirname as dirname18, join as join54, relative as relative16, resolve as resolve30 } from "path";
 import { fileURLToPath as fileURLToPath3 } from "url";
 var DATA_TAG = '<script type="application/json" id="ultraview-data">';
@@ -44030,7 +44033,7 @@ function renderMap(opts) {
   } catch {
   }
   const templatePath = opts.template ?? viewerTemplatePath();
-  const template = readFileSync33(templatePath, "utf8");
+  const template = readFileSync34(templatePath, "utf8");
   const chats = embeddedConversations(repo);
   const html = renderHtml(template, view, { root: repo }, chats);
   const out2 = resolve30(opts.out ?? paths.html);
@@ -44072,13 +44075,13 @@ function openFile(file, platform = process.platform) {
 
 // src/ask.ts
 import { spawn as spawn3 } from "child_process";
-import { accessSync as accessSync2, closeSync as closeSync4, constants as constants2, existsSync as existsSync31, mkdtempSync as mkdtempSync5, openSync as openSync4, readFileSync as readFileSync35, rmSync as rmSync11, statSync as statSync22, writeSync } from "fs";
+import { accessSync as accessSync2, closeSync as closeSync4, constants as constants2, existsSync as existsSync31, mkdtempSync as mkdtempSync5, openSync as openSync4, readFileSync as readFileSync36, rmSync as rmSync11, statSync as statSync22, writeSync } from "fs";
 import { tmpdir as tmpdir3 } from "os";
 import { delimiter, dirname as dirname19, join as join56, resolve as resolve32 } from "path";
 import { fileURLToPath as fileURLToPath4 } from "url";
 
 // src/lens.ts
-import { existsSync as existsSync30, readdirSync as readdirSync9, readFileSync as readFileSync34, statSync as statSync21 } from "fs";
+import { existsSync as existsSync30, readdirSync as readdirSync9, readFileSync as readFileSync35, statSync as statSync21 } from "fs";
 import { join as join55, resolve as resolve31 } from "path";
 var LENS_BUDGET = 6e3;
 var CHARS_PER_TOKEN5 = 4;
@@ -44097,7 +44100,7 @@ function savedQuestions(repo) {
   for (const name2 of readdirSync9(dir).filter((n) => n.endsWith(".json")).sort()) {
     let question;
     try {
-      const v = JSON.parse(readFileSync34(join55(dir, name2), "utf8"));
+      const v = JSON.parse(readFileSync35(join55(dir, name2), "utf8"));
       if (typeof v.question === "string") question = v.question;
     } catch {
     }
@@ -44426,7 +44429,7 @@ function lensNew(repoArg, question, opts = {}) {
   if (opts.context && Object.keys(opts.context).length) {
     let viewText;
     try {
-      viewText = readFileSync34(viewPaths(repo).view, "utf8");
+      viewText = readFileSync35(viewPaths(repo).view, "utf8");
     } catch {
       viewText = void 0;
     }
@@ -45009,7 +45012,7 @@ ${repairLines(outcome2.repairs).join("\n")}
       }
       req.onProgress?.("validating", { bytes });
       let reply = out2;
-      if (inv.lastMessageFile && existsSync31(inv.lastMessageFile)) reply = readFileSync35(inv.lastMessageFile, "utf8");
+      if (inv.lastMessageFile && existsSync31(inv.lastMessageFile)) reply = readFileSync36(inv.lastMessageFile, "utf8");
       const json2 = extractLensJson(reply);
       if (!json2) {
         finish2(fail(`${agent.name} replied without a JSON object (see ${ASK_LOG})`));
@@ -45087,7 +45090,7 @@ async function chatAgent(req) {
 }
 
 // src/explain.ts
-import { existsSync as existsSync32, readFileSync as readFileSync36, statSync as statSync23 } from "fs";
+import { existsSync as existsSync32, readFileSync as readFileSync37, statSync as statSync23 } from "fs";
 import { join as join57, posix as posix10 } from "path";
 
 // src/explain-strings.ts
@@ -45342,7 +45345,7 @@ function loadManifests(root, nodes) {
     if (base !== "package.json" && base !== "pyproject.toml") continue;
     let text2;
     try {
-      text2 = readFileSync36(join57(root, rel2), "utf8");
+      text2 = readFileSync37(join57(root, rel2), "utf8");
     } catch {
       continue;
     }
@@ -46187,7 +46190,7 @@ function formatExplanation(x) {
 }
 
 // src/serve.ts
-import { existsSync as existsSync33, readdirSync as readdirSync10, readFileSync as readFileSync37, statSync as statSync24, watch } from "fs";
+import { existsSync as existsSync33, readdirSync as readdirSync10, readFileSync as readFileSync38, statSync as statSync24, watch } from "fs";
 import { createServer } from "http";
 import { isIP } from "net";
 import { dirname as dirname20, join as join58, relative as relative17, resolve as resolve33, sep as sep12 } from "path";
@@ -46294,7 +46297,7 @@ async function startServe(opts) {
   if (askModelError) throw new Error(askModelError);
   const askModel = opts.askModel;
   const agent = resolveAskAgent(opts.ask ?? "auto", env.PATH ?? env.Path);
-  const template = readFileSync37(opts.template ?? viewerTemplatePath(), "utf8");
+  const template = readFileSync38(opts.template ?? viewerTemplatePath(), "utf8");
   let state = { ...freshView(repo), version: 1 };
   ensureViewGitignore(repo);
   writeView(paths.view, state.text);
@@ -46314,7 +46317,7 @@ data: ${JSON.stringify(data)}
   const chatDir = join58(paths.dir, CHAT_DIR);
   const chatStamp = (id) => {
     try {
-      return readFileSync37(join58(chatDir, `${id}.json`), "utf8");
+      return readFileSync38(join58(chatDir, `${id}.json`), "utf8");
     } catch {
       return void 0;
     }
@@ -46478,7 +46481,7 @@ data: ${JSON.stringify(data)}
       if (name2 === "view.json") {
         let disk;
         try {
-          disk = readFileSync37(paths.view, "utf8");
+          disk = readFileSync38(paths.view, "utf8");
         } catch {
           disk = void 0;
         }
@@ -47552,7 +47555,7 @@ async function cmdSave(p, io, what) {
   }
   let text2;
   try {
-    text2 = readFileSync38(resolve35(file), "utf8");
+    text2 = readFileSync39(resolve35(file), "utf8");
   } catch (e) {
     io.err(`ultraview: cannot read ${file}: ${e.message}
 `);
@@ -47840,7 +47843,7 @@ async function cmdLens(p, io) {
 async function cmdSaveTurn(p, io, file, thread) {
   let text2;
   try {
-    text2 = readFileSync38(resolve35(file), "utf8");
+    text2 = readFileSync39(resolve35(file), "utf8");
   } catch (e) {
     io.err(`ultraview: cannot read ${file}: ${e.message}
 `);

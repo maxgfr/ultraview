@@ -7,12 +7,13 @@
 // git's index), the map is built there with the scan options of the real one,
 // and the folder is removed.
 
-import { constants, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { constants, copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { buildMap } from "./build.js";
 import { codeindex, indexExists, loadManifest } from "./engine.js";
 import { fileAt } from "./git.js";
+import { MODEL_FILE } from "./model/load.js";
 import { INDEX_DIR_NAME, VIEW_DIR, viewPaths } from "./paths.js";
 
 const isOurs = (p: string) => [VIEW_DIR, INDEX_DIR_NAME].some((d) => p === d || p.startsWith(`${d}/`));
@@ -43,9 +44,12 @@ export interface StagedTree {
 /** The staged tree of `repo` with a fresh map. `repo`'s own index, when there is one, gives the scan options and the cache. */
 export async function stagedTree(repo: string, opts: { ast?: boolean } = {}): Promise<StagedTree> {
   const unstaged = new Set(listing(repo, ["diff", "--name-only", "--relative", "--no-renames", "--ignore-submodules", "-z"]));
-  if (!unstaged.size && !listing(repo, ["ls-files", "--others", "--exclude-standard", "-z"]).length) return { tree: repo, cleanup: () => {} };
-
   const paths = viewPaths(repo);
+  const onDisk = existsSync(paths.model) ? readFileSync(paths.model, "utf8") : undefined;
+  const model = fileAt(repo, "", MODEL_FILE) ?? onDisk; // staged, or never added to git
+  if (!unstaged.size && model === onDisk && !listing(repo, ["ls-files", "--others", "--exclude-standard", "-z"]).length)
+    return { tree: repo, cleanup: () => {} };
+
   const root = mkdtempSync(join(realpathSync(tmpdir()), "ultraview-staged-"));
   const cleanup = () => rmSync(root, { recursive: true, force: true });
   try {
@@ -67,9 +71,9 @@ export async function stagedTree(repo: string, opts: { ast?: boolean } = {}): Pr
       }
     }
     if (indexExists(paths.index)) cpSync(paths.index, join(tree, INDEX_DIR_NAME), { recursive: true });
-    if (existsSync(paths.model)) {
+    if (model !== undefined) {
       mkdirSync(join(tree, VIEW_DIR));
-      copyFileSync(paths.model, join(tree, VIEW_DIR, "model.json"));
+      writeFileSync(join(tree, MODEL_FILE), model);
     }
     await buildMap({ repo: tree, ...(opts.ast !== undefined ? { ast: opts.ast } : {}) });
     return { tree, cleanup };
