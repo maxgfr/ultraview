@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { buildMap } from "../src/build.js";
 import {
   answerSummary,
   CHAT_TURNS_MAX,
@@ -19,9 +20,10 @@ import {
 } from "../src/chat.js";
 import { checkMap } from "../src/check.js";
 import { main } from "../src/cli.js";
-import { lensNew, proposeLensId } from "../src/lens.js";
+import { lensList, lensNew, proposeLensId } from "../src/lens.js";
 import { guessLang } from "../src/lens-terms.js";
 import type { ChatTurn, Conversation } from "../src/model/types.js";
+import { saveLens } from "../src/save.js";
 import { builtShop, captureIo, touch, writeView } from "./helpers.js";
 
 let cleanups: (() => void)[] = [];
@@ -384,6 +386,32 @@ describe("two saves at once", () => {
     };
     expect(saveTurn(repo, placeTurn(), slow)).toMatchObject({ ok: true, index: 1 });
     expect(loadConversation(repo, "orders").turns.map((t) => t.question)).toEqual(["Who places an order?", placeTurn().question]);
+  });
+});
+
+describe("promoting a stale turn", () => {
+  it("never replaces a saved lens unasked, and does not make the answer look fresh", async () => {
+    const repo = await builtShop(cleanups);
+    chatNew(repo, { title: "Orders", now: NOW });
+    expect(saveTurn(repo, placeTurn(), { thread: "orders", now: NOW }).ok).toBe(true);
+    touch(repo, "src/services/orders.ts");
+    await buildMap({ repo, ast: false });
+    const { question, answer, nodes, focus } = placeTurn();
+    const lens = (id: string) => join(repo, `.ultraview/lenses/${id}.json`);
+    expect(saveLens(repo, { schema: 1, id: "placing", question, answer: answer.replace("refuses", "rejects"), nodes, focus }).ok).toBe(true);
+    const corrected = readFileSync(lens("placing"), "utf8");
+
+    const refused = await run(["chat", "promote", "orders", "1", "--lens-id", "placing", "--repo", repo]);
+    expect(refused).toMatchObject({ code: 1, err: expect.stringContaining("stale") });
+    expect(readFileSync(lens("placing"), "utf8")).toBe(corrected);
+    expect(lensList(repo).lenses).toMatchObject([{ id: "placing", stale: false }]);
+
+    expect((await run(["chat", "promote", "orders", "1", "--lens-id", "placing", "--force", "--repo", repo])).code).toBe(0);
+    expect((await run(["chat", "promote", "orders", "1", "--lens-id", "other", "--repo", repo])).code).toBe(0);
+    expect(lensList(repo).lenses).toMatchObject([
+      { id: "other", stale: true },
+      { id: "placing", stale: true },
+    ]);
   });
 });
 

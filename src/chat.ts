@@ -26,7 +26,7 @@ import { answerProblems, type Repair } from "./gates.js";
 import { stableJson, writeFileAtomic } from "./json.js";
 import { guessLang, questionId } from "./lens-terms.js";
 import { kindOf, SLUG_RE } from "./model/ids.js";
-import { type FileProblem, fileSha256 } from "./model/load.js";
+import { type FileProblem, fileSha256, LENSES_DIR } from "./model/load.js";
 import { splitSentences } from "./model/prose.js";
 import {
   CHAT_MODES,
@@ -582,7 +582,12 @@ export function promoteTurn(
   const t = c.turns[n - 1];
   if (!Number.isInteger(n) || !t) throw new Error(`${id} has no turn ${n} (it holds ${c.turns.length}; turns count from 1)`);
   const lensId = opts.lensId ?? opts.proposeId(t.question);
-  return saveLens(repo, { schema: 1, id: lensId, question: t.question, ...t.answer }, { force: opts.force });
+  const file = `${LENSES_DIR}/${lensId}.json`;
+  if (!opts.force && existsSync(join(repo, file)) && staleTurns(repo, c).includes(n - 1)) {
+    const message = `turn ${n} of ${id} is stale (a file it cites changed) and ${file} already holds an answer: ask again, or pass --force to replace it`;
+    return { ok: false, file, id: lensId, sources: {}, replaced: false, repairs: [], errors: [{ path: "sources", message }] };
+  }
+  return saveLens(repo, { schema: 1, id: lensId, question: t.question, ...t.answer }, { force: opts.force, sources: t.sources });
 }
 
 // --- text ------------------------------------------------------------------------------

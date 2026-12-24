@@ -42670,7 +42670,7 @@ function save(kind, repoArg, input, opts) {
   if (!item) return fail(prepared.errors);
   const file = `${kind.dir}/${item.id}.json`;
   if (prepared.errors.length) return fail(prepared.errors, { file, id: item.id });
-  const sources = prepared.sources;
+  const sources = { ...prepared.sources, ...opts.sources };
   const abs = join49(repo, file);
   let replaced = false;
   if (existsSync25(abs)) {
@@ -43052,7 +43052,12 @@ function promoteTurn(repoArg, id, n, opts) {
   const t = c2.turns[n - 1];
   if (!Number.isInteger(n) || !t) throw new Error(`${id} has no turn ${n} (it holds ${c2.turns.length}; turns count from 1)`);
   const lensId = opts.lensId ?? opts.proposeId(t.question);
-  return saveLens(repo, { schema: 1, id: lensId, question: t.question, ...t.answer }, { force: opts.force });
+  const file = `${LENSES_DIR}/${lensId}.json`;
+  if (!opts.force && existsSync26(join50(repo, file)) && staleTurns(repo, c2).includes(n - 1)) {
+    const message = `turn ${n} of ${id} is stale (a file it cites changed) and ${file} already holds an answer: ask again, or pass --force to replace it`;
+    return { ok: false, file, id: lensId, sources: {}, replaced: false, repairs: [], errors: [{ path: "sources", message }] };
+  }
+  return saveLens(repo, { schema: 1, id: lensId, question: t.question, ...t.answer }, { force: opts.force, sources: t.sources });
 }
 function formatChatList(r) {
   if (!r.conversations.length && !r.invalid.length) return "conversations none yet: `ultraview chat new` starts one\n";

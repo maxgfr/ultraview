@@ -33,6 +33,8 @@ export interface SaveOptions {
   force?: boolean;
   /** Pass `check`'s gates (node ids resolve, every sentence cites) even when nothing is replaced. */
   gated?: boolean;
+  /** The hashes an answer written earlier was saved with (a conversation turn): it stays as stale as it is. */
+  sources?: SourceHashes;
 }
 
 export interface SaveResult {
@@ -172,7 +174,7 @@ function save<T extends { id: string; sources?: SourceHashes }>(kind: Kind<T>, r
   if (!item) return fail(prepared.errors);
   const file = `${kind.dir}/${item.id}.json`;
   if (prepared.errors.length) return fail(prepared.errors, { file, id: item.id });
-  const sources = prepared.sources;
+  const sources = { ...prepared.sources, ...opts.sources };
 
   const abs = join(repo, file);
   let replaced = false;
