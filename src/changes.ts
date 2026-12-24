@@ -654,7 +654,8 @@ export function recordChange(repoArg: string, change: ChangeSet, opts: RecordOpt
   const finishing = !!half && !half.complete;
   let id = finishing ? half.id : change.id;
   if (!finishing) for (let i = 2; existsSync(join(dir, `${id}.json`)); i++) id = `${change.id}-${i}`;
-  const recorded: ChangeSet = { ...change, id };
+  // A change set is history once written: finishing it adds the entry only.
+  const recorded: ChangeSet = finishing ? latestChange(repo)! : { ...change, id };
   const entry: TimelineEntry = {
     at: recorded.at,
     source: opts.source ?? "manual",
@@ -670,7 +671,7 @@ export function recordChange(repoArg: string, change: ChangeSet, opts: RecordOpt
   const invalid = validateTimelineEntry(entry);
   if (invalid.length) return { ok: false, errors: invalid };
   const file = `${CHANGES_DIR}/${id}.json`;
-  writeFileAtomic(join(repo, file), stableJson(recorded));
+  if (!finishing) writeFileAtomic(join(repo, file), stableJson(recorded));
   try {
     appendTimeline(repo, entry);
   } catch (e) {

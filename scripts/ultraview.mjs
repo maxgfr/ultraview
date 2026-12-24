@@ -41801,7 +41801,7 @@ function recordChange(repoArg, change, opts = {}) {
   const finishing = !!half && !half.complete;
   let id = finishing ? half.id : change.id;
   if (!finishing) for (let i2 = 2; existsSync24(join48(dir, `${id}.json`)); i2++) id = `${change.id}-${i2}`;
-  const recorded = { ...change, id };
+  const recorded = finishing ? latestChange(repo) : { ...change, id };
   const entry2 = {
     at: recorded.at,
     source: opts.source ?? "manual",
@@ -41817,7 +41817,7 @@ function recordChange(repoArg, change, opts = {}) {
   const invalid2 = validateTimelineEntry(entry2);
   if (invalid2.length) return { ok: false, errors: invalid2 };
   const file = `${CHANGES_DIR}/${id}.json`;
-  writeFileAtomic(join48(repo, file), stableJson(recorded));
+  if (!finishing) writeFileAtomic(join48(repo, file), stableJson(recorded));
   try {
     appendTimeline(repo, entry2);
   } catch (e) {

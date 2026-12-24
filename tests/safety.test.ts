@@ -23,7 +23,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { askAgent } from "../src/ask.js";
 import { buildMap } from "../src/build.js";
 import { chatNew } from "../src/chat.js";
-import { diffMap, readGitDiff } from "../src/changes.js";
+import { diffMap, readGitDiff, recordChange } from "../src/changes.js";
 import { checkMap } from "../src/check.js";
 import { main } from "../src/cli.js";
 import { httpsRemote } from "../src/git.js";
@@ -477,6 +477,18 @@ describe("recording", () => {
     expect(readdirSync(join(repo, ".ultraview/changes"))).toEqual([file]);
     expect(`${JSON.parse(read(repo, ".ultraview/timeline.jsonl")).change}.json`).toBe(file);
     expect((await run(args)).out).toContain("already recorded");
+  });
+
+  it("finishes it without rewriting the change set", async () => {
+    const repo = await gitShop(cleanups);
+    edit(repo, "src/services/orders.ts", 'status: "PENDING"', 'status: "CANCELLED"');
+    const change = await diffMap(repo, { worktree: true, ast: false, depth: 0, now: new Date("2026-02-03T04:05:06.000Z") });
+    const { file } = recordChange(repo, change);
+    const recorded = read(repo, file!);
+    writeFileSync(join(repo, ".ultraview/timeline.jsonl"), "");
+    expect((await run(["diff", "--worktree", "--record", "--depth", "2", "--repo", repo, "--no-ast"])).out).toContain("timeline entry appended");
+    expect(read(repo, file!)).toBe(recorded);
+    expect(JSON.parse(read(repo, ".ultraview/timeline.jsonl"))).toMatchObject({ at: change.at, change: change.id });
   });
 
   it("refuses a timeline entry whose citations nothing can verify yet", async () => {
