@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, generated automatically from the [Conventional Commits](https://www.conventionalcommits.org/) by [semantic-release](https://github.com/semantic-release/semantic-release).
 
+## [1.14.6](https://github.com/maxgfr/ultraview/compare/v1.14.5...v1.14.6) (2026-12-24)
+
+### Bug Fixes
+
+* **check:** judge the claims in HTML comments and around broken code fences ([ffe3c84](https://github.com/maxgfr/ultraview/commit/ffe3c840208eec6a38791cc59b5fa76da1cc4ea1))
+
 ## [1.14.5](https://github.com/maxgfr/ultraview/compare/v1.14.4...v1.14.5) (2026-12-23)
 
 ### Bug Fixes
