@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here, generated automatically from the [Conventional Commits](https://www.conventionalcommits.org/) by [semantic-release](https://github.com/semantic-release/semantic-release).
 
+## [1.14.7](https://github.com/maxgfr/ultraview/compare/v1.14.6...v1.14.7) (2026-12-24)
+
+### Bug Fixes
+
+* **chat:** do not replace a lens with a stale turn, or make one look fresh ([ad329a5](https://github.com/maxgfr/ultraview/commit/ad329a5303fe4168648329aff91eb5a9988a3d6f))
+* **chat:** keep a turn saved while another one is being checked ([478e0c3](https://github.com/maxgfr/ultraview/commit/478e0c3a7ef0e39215272567fccc69e40acdf8c8))
+* **check:** do not end a tilde fence at a shorter marker ([f02ade7](https://github.com/maxgfr/ultraview/commit/f02ade70701847d8a0040222370d05e72716fe1d))
+* **check:** fail when the index manifest is missing or unreadable ([62e2d7e](https://github.com/maxgfr/ultraview/commit/62e2d7e64f867f72215ba06e52cb47518e298f59))
+* **diff:** do not rewrite a change set when finishing its record ([2ab225a](https://github.com/maxgfr/ultraview/commit/2ab225aeda97a4e414dd9012eb092d697ad0a731))
+* **diff:** read the staged model for diff --staged ([029f894](https://github.com/maxgfr/ultraview/commit/029f8947f9bf6bd82140ca776fb922dcb3420435))
+* **export:** fail on an invalid model instead of exporting a generic map ([4f9a983](https://github.com/maxgfr/ultraview/commit/4f9a9832891aec369dcfe610193b162ffc2bfdd6))
+* **extract:** read the routes whose call carries type arguments ([dbd6b8b](https://github.com/maxgfr/ultraview/commit/dbd6b8bbd9f0ec4e02f3eae51d87cfdb3b1393a4))
+* **facts:** refuse a facts file that holds no fact family ([f42c68d](https://github.com/maxgfr/ultraview/commit/f42c68df39b72b97d5302a77a171edb76ea4f09f))
+* **lens:** keep the saved answer until the new one passes ([c651793](https://github.com/maxgfr/ultraview/commit/c65179373cc631d2f013b0e2b09ad9ec0e56e009))
+* **render:** write the ignore rules before the page and the view ([0a085c8](https://github.com/maxgfr/ultraview/commit/0a085c8d60e4adc769843e1b58badc4ae7b2bcf7))
+
 ## [1.14.6](https://github.com/maxgfr/ultraview/compare/v1.14.5...v1.14.6) (2026-12-24)
 
 ### Bug Fixes
