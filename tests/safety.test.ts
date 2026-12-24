@@ -509,7 +509,7 @@ describe("recording", () => {
 
 describe("corrupt generated files", () => {
   it("facts.json: every reader says so and fails, status and diff repair it", async () => {
-    for (const bad of ["{", "[]", "null", '{ "routes": 5 }']) {
+    for (const bad of ["{", "[]", "null", "{}", '{ "routes": 5 }']) {
       const repo = await builtShop(cleanups);
       writeView(repo, "facts.json", bad);
       for (const argv of [["render"], ["show", "cap:ordering"], ["export", "--md"], ["explain", "cap:ordering"], ["lens", "new", "How are orders placed?"]]) {

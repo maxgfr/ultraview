@@ -40712,8 +40712,8 @@ function readFacts(repo) {
   }
   const shape = value;
   const lists = Object.entries(none).flatMap(([k, v]) => Array.isArray(v) ? [k] : []);
-  if (!shape || typeof shape !== "object" || Array.isArray(shape) || lists.some((k) => shape[k] !== void 0 && !Array.isArray(shape[k])))
-    return { error: "not a facts file: run `ultraview build` to write it again" };
+  const known = shape && typeof shape === "object" && !Array.isArray(shape) ? lists.filter((k) => shape[k] !== void 0) : [];
+  if (!known.length || known.some((k) => !Array.isArray(shape[k]))) return { error: "not a facts file: run `ultraview build` to write it again" };
   return { facts: { ...none, ...shape } };
 }
 function loadViewInputs(repo, overrides = {}) {

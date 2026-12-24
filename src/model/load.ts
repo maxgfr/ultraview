@@ -160,8 +160,8 @@ export function readFacts(repo: string): { facts: Facts } | { error: string } {
   }
   const shape = value as Record<string, unknown> | null;
   const lists = Object.entries(none).flatMap(([k, v]) => (Array.isArray(v) ? [k] : []));
-  if (!shape || typeof shape !== "object" || Array.isArray(shape) || lists.some((k) => shape[k] !== undefined && !Array.isArray(shape[k])))
-    return { error: "not a facts file: run `ultraview build` to write it again" };
+  const known = shape && typeof shape === "object" && !Array.isArray(shape) ? lists.filter((k) => shape[k] !== undefined) : [];
+  if (!known.length || known.some((k) => !Array.isArray(shape![k]))) return { error: "not a facts file: run `ultraview build` to write it again" };
   return { facts: { ...none, ...(shape as Partial<Facts>) } };
 }
 
