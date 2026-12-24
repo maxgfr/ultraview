@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { main } from "../src/cli.js";
 import { exportBrief, exportMermaid, exportSvg, exportView, pickView } from "../src/export.js";
 import { MERMAID_MAX_NODES } from "../src/mermaid.js";
-import { builtShop, captureIo } from "./helpers.js";
+import { builtShop, captureIo, writeView } from "./helpers.js";
 
 let cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -42,6 +42,19 @@ describe("export", () => {
     await expect(brief).toMatchFileSnapshot("./__snapshots__/shop.brief.md");
     expect(brief).toContain("## Insights");
     expect(brief).not.toContain(repo);
+  });
+
+  it("fails on a model it cannot read, and keeps the brief written before", async () => {
+    const repo = await builtShop(cleanups, { views: true });
+    const out = join(repo, "brief.md");
+    const args = ["export", "--md", "--out", out, "--repo", repo];
+    expect((await run(args)).code).toBe(0);
+    const brief = readFileSync(out, "utf8");
+    for (const bad of ["{", '{ "schema": 1 }']) {
+      writeView(repo, "model.json", bad);
+      expect(await run(args)).toMatchObject({ code: 1, out: "", err: expect.stringContaining(".ultraview/model.json is invalid") });
+      expect(readFileSync(out, "utf8")).toBe(brief);
+    }
   });
 
   it("CLI: one format, --out written atomically, usage errors", async () => {

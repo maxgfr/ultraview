@@ -43733,7 +43733,10 @@ function exportView(repoArg, opts = {}) {
   const graph = loadGraph(viewPaths(repo).index);
   if (!graph) throw new Error(`no ultraindex index at ${viewPaths(repo).index}: run \`ultraview build\` first`);
   const insights = opts.insights ? insightsOf(repo, { graph }) : [];
-  return assembleView(loadViewInputs(repo, { graph, insights }).inputs);
+  const { inputs, problems } = loadViewInputs(repo, { graph, insights });
+  const bad = problems.find((p) => p.file === MODEL_FILE);
+  if (bad) throw new Error(`${MODEL_FILE} is invalid: ${bad.path ? `${bad.path}: ` : ""}${bad.message} (\`ultraview check\` lists every problem)`);
+  return assembleView(inputs);
 }
 
 // src/hook.ts
