@@ -22,6 +22,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { embeddedConversations } from "./chat.js";
 import { indexExists } from "./engine.js";
+import { ensureViewGitignore } from "./ignore.js";
 import { writeFileAtomic } from "./json.js";
 import { viewPaths } from "./paths.js";
 import { freshView, indexStaleness, writeView } from "./refresh.js";
@@ -88,6 +89,7 @@ export function renderMap(opts: RenderOptions): RenderResult {
   const missing = !indexExists(paths.index) ? paths.index : !existsSync(paths.facts) ? paths.facts : undefined;
   if (missing) throw new Error(`no ${relative(process.cwd(), missing) || missing}: run \`ultraview build\` first`);
   const viewText = freshView(repo).text;
+  ensureViewGitignore(repo);
   const updated = writeView(paths.view, viewText);
   // The page embeds view.json as written (keys sorted), re-serialised compactly.
   const view: unknown = JSON.parse(viewText);

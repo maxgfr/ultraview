@@ -52,6 +52,7 @@ import {
 } from "./chat.js";
 import { codeindex, indexExists, loadCache, loadManifest, runFind } from "./engine.js";
 import { explainContext, explainRequest } from "./explain.js";
+import { ensureViewGitignore } from "./ignore.js";
 import { modId } from "./model/ids.js";
 import { CHAT_MODES, type ChatMode, type ViewModel, type ViewNode } from "./model/types.js";
 import { INDEX_DIR_NAME, VIEW_DIR, viewPaths } from "./paths.js";
@@ -249,6 +250,7 @@ export async function startServe(opts: ServeOptions): Promise<ServeHandle> {
 
   // --- the live view (src/refresh.ts, the same re-assembly as `render`) -------------
   let state: LiveState = { ...freshView(repo), version: 1 };
+  ensureViewGitignore(repo);
   writeView(paths.view, state.text);
   let html: { version: number; text: string } | undefined;
 

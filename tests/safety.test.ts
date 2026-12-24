@@ -29,7 +29,9 @@ import { main } from "../src/cli.js";
 import { httpsRemote } from "../src/git.js";
 import { installHook, uninstallHook } from "../src/hook.js";
 import { writeFileAtomic } from "../src/json.js";
+import { renderMap } from "../src/render.js";
 import { saveFlow, saveLens } from "../src/save.js";
+import { startServe } from "../src/serve.js";
 import { readStatus } from "../src/status.js";
 import { builtShop, captureIo, git, gitShop, MODELS, readModelFile, touch, writeView } from "./helpers.js";
 
@@ -172,6 +174,17 @@ describe("private files stay out of commits", () => {
     writeFileSync(ignore, "lenses/\n");
     await buildMap({ repo, ast: false });
     expect(readFileSync(ignore, "utf8")).toMatch(/\/facts\.json\n[\s\S]*\nlenses\/\n$/);
+  });
+
+  it("render and serve keep the page and the view out of git when .ultraview/.gitignore is gone", async () => {
+    const repo = await gitShop(cleanups);
+    git(repo, ["rm", "-q", "--cached", ".ultraview/.gitignore"]);
+    const start = async () => (await startServe({ repo, port: 0, ask: "none" })).close();
+    for (const command of [async () => void renderMap({ repo }), start]) {
+      rmSync(join(repo, ".ultraview/.gitignore"), { force: true });
+      await command();
+      expect(committable(repo).filter((f) => /index\.html|view\.json/.test(f))).toEqual([]);
+    }
   });
 
   it("a conversation named like a generated file is committed like the others", async () => {

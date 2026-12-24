@@ -44021,6 +44021,7 @@ function renderMap(opts) {
   const missing = !indexExists(paths.index) ? paths.index : !existsSync29(paths.facts) ? paths.facts : void 0;
   if (missing) throw new Error(`no ${relative16(process.cwd(), missing) || missing}: run \`ultraview build\` first`);
   const viewText = freshView(repo).text;
+  ensureViewGitignore(repo);
   const updated = writeView(paths.view, viewText);
   const view = JSON.parse(viewText);
   let stale = false;
@@ -46295,6 +46296,7 @@ async function startServe(opts) {
   const agent = resolveAskAgent(opts.ask ?? "auto", env.PATH ?? env.Path);
   const template = readFileSync37(opts.template ?? viewerTemplatePath(), "utf8");
   let state = { ...freshView(repo), version: 1 };
+  ensureViewGitignore(repo);
   writeView(paths.view, state.text);
   let html;
   const clients = /* @__PURE__ */ new Set();
