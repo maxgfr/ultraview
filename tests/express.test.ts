@@ -37,6 +37,18 @@ describe("express extractor", () => {
     ]);
   });
 
+  it("reads a route whose call carries type arguments", () => {
+    const routes = routesOf({
+      "src/app.ts": [
+        'import express from "express";',
+        "const app = express();",
+        'app.get<{ id: string }>("/typed/:id", show);',
+        'app.post<\n  Params,\n  Record<string, never>\n>("/typed", create);',
+      ].join("\n"),
+    });
+    expect(routes).toEqual(["GET /typed/:id src/app.ts:3 show", "POST /typed src/app.ts:4 create"]);
+  });
+
   it("walks .route() chains, one route per chained verb, each on its own line", () => {
     const routes = routesOf({
       "src/r.js": ['const { Router } = require("express");', "const router = Router();", 'router.route("/books")', "  .get(list)", "  .post(create);"].join(

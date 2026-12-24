@@ -8,6 +8,14 @@ function routesOf(files: Record<string, string>): string[] {
 }
 
 describe("hono", () => {
+  it("reads a route whose call carries type arguments", () => {
+    const files = {
+      "package.json": pkg({ hono: "4" }),
+      "src/app.ts": 'import { Hono } from "hono";\nconst app = new Hono();\napp.get<{ Params: { id: string } }>("/typed/:id", show);\n',
+    };
+    expect(routesOf(files).join()).toContain("GET /typed/:id");
+  });
+
   const hono = { "package.json": pkg({ hono: "^4" }) };
 
   it("verb routes, on(), chains, basePath, same-file route() mounts", () => {
@@ -80,6 +88,14 @@ describe("hono", () => {
 });
 
 describe("fastify", () => {
+  it("reads a route whose call carries type arguments", () => {
+    const files = {
+      "package.json": pkg({ fastify: "4" }),
+      "src/app.ts": 'import Fastify from "fastify";\nconst app = Fastify();\napp.get<{ Params: { id: string } }>("/typed/:id", show);\n',
+    };
+    expect(routesOf(files).join()).toContain("GET /typed/:id");
+  });
+
   const fastify = { "package.json": pkg({ fastify: "^5", "fastify-plugin": "^5" }) };
 
   it("verbs, route({ method, url }), inline and same-file plugins with prefixes", () => {

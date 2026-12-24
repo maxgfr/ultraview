@@ -171,7 +171,7 @@ function extractHono(input: ExtractInput, ctx: RepoContext): ExtractOutput {
   for (const d of derived) walkChain(d.recv, d.at, { prefix: "", assigned: true });
 
   const names = [...receivers].map((r) => r.replace(/\$/g, "\\$")).join("|");
-  const CALL = new RegExp(`(?<![\\w$.])(${names})\\s*\\.\\s*(get|post|put|patch|delete|all|options|on|route|basePath)\\s*\\(`, "g");
+  const CALL = new RegExp(`(?<![\\w$.])(${names})\\s*\\.\\s*(get|post|put|patch|delete|all|options|on|route|basePath)\\s*(?:<[^()]*>\\s*)?\\(`, "g");
   for (const m of skeleton.matchAll(CALL)) {
     const recv = m[1] as string;
     const name = m[2] as string;
@@ -313,7 +313,7 @@ function extractFastify(input: ExtractInput, ctx: RepoContext): ExtractOutput {
 
   const routes: RawRoute[] = [];
   const names = [...receivers].map((r) => r.replace(/\$/g, "\\$")).join("|");
-  const CALL = new RegExp(`(?<![\\w$.])(${names})\\s*\\.\\s*(get|head|post|put|delete|options|patch|all|route)\\s*\\(`, "g");
+  const CALL = new RegExp(`(?<![\\w$.])(${names})\\s*\\.\\s*(get|head|post|put|delete|options|patch|all|route)\\s*(?:<[^()]*>\\s*)?\\(`, "g");
   const onCall = (recv: string, name: string, args: Arg[], offset: number): boolean => {
     if (FASTIFY_VERBS.has(name)) {
       const path = args[0] ? stringLiteral(args[0].raw) : undefined;

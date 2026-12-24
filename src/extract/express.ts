@@ -79,7 +79,7 @@ function extractExpress(input: ExtractInput): ExtractOutput {
   const routes: RawRoute[] = [];
   const mounts: RawMount[] = [];
 
-  const CALL = new RegExp(`(?<![\\w$.])(${names})\\s*\\.\\s*(${VERBS.join("|")}|route|use)\\s*\\(`, "g");
+  const CALL = new RegExp(`(?<![\\w$.])(${names})\\s*\\.\\s*(${VERBS.join("|")}|route|use)\\s*(?:<[^()]*>\\s*)?\\(`, "g");
   for (const m of skeleton.matchAll(CALL)) {
     const receiver = m[1] as string;
     const method = m[2] as string;

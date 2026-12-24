@@ -34028,7 +34028,7 @@ function extractExpress(input) {
   const imports = relativeImports(text2);
   const routes = [];
   const mounts = [];
-  const CALL = new RegExp(`(?<![\\w$.])(${names})\\s*\\.\\s*(${VERBS.join("|")}|route|use)\\s*\\(`, "g");
+  const CALL = new RegExp(`(?<![\\w$.])(${names})\\s*\\.\\s*(${VERBS.join("|")}|route|use)\\s*(?:<[^()]*>\\s*)?\\(`, "g");
   for (const m of skeleton.matchAll(CALL)) {
     const receiver = m[1];
     const method = m[2];
@@ -38581,7 +38581,7 @@ function extractHono(input, ctx) {
   for (const c2 of created) walkChain(c2.recv, c2.end, { prefix: "", assigned: true });
   for (const d of derived) walkChain(d.recv, d.at, { prefix: "", assigned: true });
   const names = [...receivers].map((r) => r.replace(/\$/g, "\\$")).join("|");
-  const CALL = new RegExp(`(?<![\\w$.])(${names})\\s*\\.\\s*(get|post|put|patch|delete|all|options|on|route|basePath)\\s*\\(`, "g");
+  const CALL = new RegExp(`(?<![\\w$.])(${names})\\s*\\.\\s*(get|post|put|patch|delete|all|options|on|route|basePath)\\s*(?:<[^()]*>\\s*)?\\(`, "g");
   for (const m of skeleton.matchAll(CALL)) {
     const recv = m[1];
     const name2 = m[2];
@@ -38697,7 +38697,7 @@ function extractFastify(input, ctx) {
   };
   const routes = [];
   const names = [...receivers].map((r) => r.replace(/\$/g, "\\$")).join("|");
-  const CALL = new RegExp(`(?<![\\w$.])(${names})\\s*\\.\\s*(get|head|post|put|delete|options|patch|all|route)\\s*\\(`, "g");
+  const CALL = new RegExp(`(?<![\\w$.])(${names})\\s*\\.\\s*(get|head|post|put|delete|options|patch|all|route)\\s*(?:<[^()]*>\\s*)?\\(`, "g");
   const onCall = (recv, name2, args2, offset) => {
     if (FASTIFY_VERBS.has(name2)) {
       const path = args2[0] ? stringLiteral(args2[0].raw) : void 0;
