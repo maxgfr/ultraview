@@ -61,7 +61,7 @@
     "elkjs": "^0.12.2",
     "esbuild": "0.28.2",
     "fflate": "^0.8.4",
-    "preact": "^11.2.0",
+    "preact": "^11.3.0",
     "semantic-release": "^26.0.3",
     "tsup": "^9.0.0",
     "typescript": "^7.1.2",
