@@ -369,6 +369,24 @@ describe("check and promote", () => {
   });
 });
 
+describe("two saves at once", () => {
+  it("keep both turns when one lands while the other is being checked", async () => {
+    const repo = await builtShop(cleanups);
+    chatNew(repo, { title: "Orders", now: NOW });
+    const slow = {
+      thread: "orders",
+      now: NOW,
+      // Read once the conversation is, before the turn is written.
+      get view() {
+        expect(saveTurn(repo, { ...placeTurn(), question: "Who places an order?" }, { thread: "orders", now: NOW })).toMatchObject({ ok: true, index: 0 });
+        return undefined;
+      },
+    };
+    expect(saveTurn(repo, placeTurn(), slow)).toMatchObject({ ok: true, index: 1 });
+    expect(loadConversation(repo, "orders").turns.map((t) => t.question)).toEqual(["Who places an order?", placeTurn().question]);
+  });
+});
+
 describe("chat CLI", () => {
   it("starts, lists, shows and appends to a conversation from the terminal", async () => {
     const repo = await builtShop(cleanups);

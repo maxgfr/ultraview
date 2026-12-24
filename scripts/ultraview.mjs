@@ -42922,11 +42922,11 @@ function saveTurn(repoArg, input, opts = {}) {
   let conv;
   let thread;
   const errors = [];
+  const full = { path: "turns", message: `the conversation already holds ${CHAT_TURNS_MAX} turns: start a new one (\`ultraview chat new\`)` };
   if (opts.thread !== void 0) {
     thread = opts.thread;
     conv = loadConversation(repo, thread);
-    if (conv.turns.length >= CHAT_TURNS_MAX)
-      errors.push({ path: "turns", message: `the conversation already holds ${CHAT_TURNS_MAX} turns: start a new one (\`ultraview chat new\`)` });
+    if (conv.turns.length >= CHAT_TURNS_MAX) errors.push(full);
   } else {
     const question2 = typeof (opts.question ?? rec?.question) === "string" ? String(opts.question ?? rec?.question) : "";
     const title2 = checkTitle(opts.create?.title ?? cut(oneLine(question2), CHAT_TITLE_MAX));
@@ -43002,6 +43002,10 @@ function saveTurn(repoArg, input, opts = {}) {
     at: (opts.now ?? /* @__PURE__ */ new Date()).toISOString(),
     ...opts.ms !== void 0 ? { ms: Math.max(0, Math.round(opts.ms)) } : {}
   };
+  if (conv) {
+    conv = loadConversation(repo, thread);
+    if (conv.turns.length >= CHAT_TURNS_MAX) return fail([full]);
+  }
   const created = !conv;
   const title = checkTitle(opts.create?.title ?? cut(oneLine(lens.question), CHAT_TITLE_MAX));
   const next = conv ? {
@@ -43011,7 +43015,7 @@ function saveTurn(repoArg, input, opts = {}) {
   } : { id: thread, title: typeof title === "string" ? title : DEFAULT_CHAT_TITLE, createdAt: turn.at, turns: [turn] };
   if (created && existsSync26(join50(repo, file))) return fail([{ path: "id", message: `${file} already exists` }]);
   writeFileAtomic(join50(repo, file), stableJson(next));
-  return { ok: true, thread, file, index, created, turn, repairs, errors: [] };
+  return { ok: true, thread, file, index: next.turns.length - 1, created, turn, repairs, errors: [] };
 }
 function contextView(repoArg) {
   const repo = resolve25(repoArg);

@@ -415,11 +415,11 @@ export function saveTurn(repoArg: string, input: unknown, opts: SaveTurnOptions 
   let conv: Conversation | undefined;
   let thread: string;
   const errors: Problem[] = [];
+  const full: Problem = { path: "turns", message: `the conversation already holds ${CHAT_TURNS_MAX} turns: start a new one (\`ultraview chat new\`)` };
   if (opts.thread !== undefined) {
     thread = opts.thread;
     conv = loadConversation(repo, thread);
-    if (conv.turns.length >= CHAT_TURNS_MAX)
-      errors.push({ path: "turns", message: `the conversation already holds ${CHAT_TURNS_MAX} turns: start a new one (\`ultraview chat new\`)` });
+    if (conv.turns.length >= CHAT_TURNS_MAX) errors.push(full);
   } else {
     const question = typeof (opts.question ?? rec?.question) === "string" ? String(opts.question ?? rec?.question) : "";
     const title = checkTitle(opts.create?.title ?? cut(oneLine(question), CHAT_TITLE_MAX));
@@ -502,6 +502,11 @@ export function saveTurn(repoArg: string, input: unknown, opts: SaveTurnOptions 
     at: (opts.now ?? new Date()).toISOString(),
     ...(opts.ms !== undefined ? { ms: Math.max(0, Math.round(opts.ms)) } : {}),
   };
+  if (conv) {
+    // Read again: the gates take a while, and another save may have appended its turn meanwhile.
+    conv = loadConversation(repo, thread);
+    if (conv.turns.length >= CHAT_TURNS_MAX) return fail([full]);
+  }
   const created = !conv;
   const title = checkTitle(opts.create?.title ?? cut(oneLine(lens.question), CHAT_TITLE_MAX));
   const next: Conversation = conv
@@ -513,7 +518,7 @@ export function saveTurn(repoArg: string, input: unknown, opts: SaveTurnOptions 
     : { id: thread, title: typeof title === "string" ? title : DEFAULT_CHAT_TITLE, createdAt: turn.at, turns: [turn] };
   if (created && existsSync(join(repo, file))) return fail([{ path: "id", message: `${file} already exists` }]);
   writeFileAtomic(join(repo, file), stableJson(next));
-  return { ok: true, thread, file, index, created, turn, repairs, errors: [] };
+  return { ok: true, thread, file, index: next.turns.length - 1, created, turn, repairs, errors: [] };
 }
 
 /** The map as its files stand, for resolving node ids and a context (insights: those the last `build` found). */
