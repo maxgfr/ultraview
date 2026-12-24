@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, generated automatically from the [Conventional Commits](https://www.conventionalcommits.org/) by [semantic-release](https://github.com/semantic-release/semantic-release).
 
+## [1.14.8](https://github.com/maxgfr/ultraview/compare/v1.14.7...v1.14.8) (2026-12-24)
+
+### Bug Fixes
+
+* **check:** read "1)" as a list item, so its claim needs its own citation ([9c3e1c0](https://github.com/maxgfr/ultraview/commit/9c3e1c01d539d26a3357ba2a4948ccb5dfba4ecd))
+
 ## [1.14.7](https://github.com/maxgfr/ultraview/compare/v1.14.6...v1.14.7) (2026-12-24)
 
 ### Bug Fixes
