@@ -68,6 +68,11 @@ describe("prose rules", () => {
       expect(splitSentences(`${fence}\nDone here.`), fence).toEqual(["Done here."]);
   });
 
+  it("reads a numbered list written `1)` as a list, one claim per item", () => {
+    expect(uncitedSentences("1) carts never pile up in the shop\n2) a nightly job deletes them [src/a.ts:3]")).toEqual(["carts never pile up in the shop"]);
+    expect(splitSentences("1) ```js\nconst x = 1. Nope\n```\nDone here.")).toEqual(["Done here."]);
+  });
+
   it("does not take a shorter marker for the end of a tilde fence", () => {
     expect(uncitedSentences("~~~~js\nCarts never pile up.\n~~~").join(" ")).toContain("Carts never pile up.");
     expect(uncitedSentences("~~~~js\nCarts never pile up.\n~~~\nMore carts pile up.\n~~~~")).toEqual([]);
