@@ -35,7 +35,7 @@ import { citationlessClaims } from "../engine.js";
  * character, at least as long; inline code, kept as it is so that a comment
  * marker in it is code; an HTML comment (its text in group 2).
  */
-const NOT_PROSE = /^[ \t]*(?:(?:[-*+]|\d+\.)[ \t]+)?(`{3,}(?=[^`\n]*$)|~{3,})[^\n]*\n(?:[^\n]*\n)*?[ \t]*\1[`~]*[ \t]*$|`[^`\n]*`|<!--([\s\S]*?)-->/gm;
+const NOT_PROSE = /^[ \t]*(?:(?:[-*+]|\d+\.)[ \t]+)?(`{3,}(?=[^`\n]*$)|~{3,}(?!~))[^\n]*\n(?:[^\n]*\n)*?[ \t]*\1[`~]*[ \t]*$|`[^`\n]*`|<!--([\s\S]*?)-->/gm;
 /** A marker at the start of a line that opens no fence: inline code between markers, or a fence never closed. */
 const unfenced = (line: string) => line.replace(/^(`{3,})([^`]+)\1/, "`$2`").replace(/^(?:`{3,}|~{3,})\s*/, "");
 const HEADING_OR_RULE = /^(#{1,6}\s|([-*_])\2{2,}\s*$)/;

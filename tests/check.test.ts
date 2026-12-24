@@ -68,6 +68,11 @@ describe("prose rules", () => {
       expect(splitSentences(`${fence}\nDone here.`), fence).toEqual(["Done here."]);
   });
 
+  it("does not take a shorter marker for the end of a tilde fence", () => {
+    expect(uncitedSentences("~~~~js\nCarts never pile up.\n~~~").join(" ")).toContain("Carts never pile up.");
+    expect(uncitedSentences("~~~~js\nCarts never pile up.\n~~~\nMore carts pile up.\n~~~~")).toEqual([]);
+  });
+
   it("flags each substantive sentence without a citation", () => {
     expect(uncitedSentences("Places the order. [src/a.ts:3] It also emails a receipt to the customer.")).toEqual(["It also emails a receipt to the customer."]);
     expect(uncitedSentences("Short one. [src/a.ts:3] Ok.")).toEqual([]);

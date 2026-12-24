@@ -40972,7 +40972,7 @@ import { appendFileSync, closeSync as closeSync3, existsSync as existsSync23, mk
 import { dirname as dirname17, resolve as resolve20 } from "path";
 
 // src/model/prose.ts
-var NOT_PROSE = /^[ \t]*(?:(?:[-*+]|\d+\.)[ \t]+)?(`{3,}(?=[^`\n]*$)|~{3,})[^\n]*\n(?:[^\n]*\n)*?[ \t]*\1[`~]*[ \t]*$|`[^`\n]*`|<!--([\s\S]*?)-->/gm;
+var NOT_PROSE = /^[ \t]*(?:(?:[-*+]|\d+\.)[ \t]+)?(`{3,}(?=[^`\n]*$)|~{3,}(?!~))[^\n]*\n(?:[^\n]*\n)*?[ \t]*\1[`~]*[ \t]*$|`[^`\n]*`|<!--([\s\S]*?)-->/gm;
 var unfenced = (line2) => line2.replace(/^(`{3,})([^`]+)\1/, "`$2`").replace(/^(?:`{3,}|~{3,})\s*/, "");
 var HEADING_OR_RULE = /^(#{1,6}\s|([-*_])\2{2,}\s*$)/;
 var TABLE_SEP = /^[\s:|-]+$/;
