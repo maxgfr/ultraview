@@ -20,7 +20,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { checkCitations, fileLineTable, indexExists, runCheck } from "./engine.js";
+import { checkCitations, fileLineTable, indexExists, loadManifest, runCheck } from "./engine.js";
 import { emptyFacts } from "./extract/index.js";
 import { assembleWithNotes } from "./model/assemble.js";
 import { CHANGES_DIR, changeIds, FACTS_FILE, FLOWS_DIR, LENSES_DIR, loadViewInputs, MODEL_FILE, readChange, readFacts, TIMELINE_FILE } from "./model/load.js";
@@ -103,6 +103,12 @@ export function checkMap(repoArg: string, opts: CheckMapOptions = {}): CheckRepo
       message: `index is stale (${idx.changed.length} changed, ${idx.added.length} added, ${idx.removed.length} removed): run \`ultraview build\`, then check again`,
     });
   }
+  if (!loadManifest(paths.index))
+    errors.push({
+      file: ".ultraindex",
+      path: "",
+      message: "manifest.json is missing or unreadable, so nothing tells whether the index is stale: run `ultraview build`",
+    });
   const facts = readFacts(repo);
   if ("error" in facts) errors.push({ file: FACTS_FILE, path: "", message: facts.error });
   if (!existsSync(paths.model)) errors.push({ file: MODEL_FILE, path: "", message: "missing: write it (systems first, then capabilities)" });

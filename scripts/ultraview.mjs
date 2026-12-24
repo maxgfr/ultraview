@@ -41482,7 +41482,7 @@ function readGitDiff(repoArg, opts = {}) {
 }
 function mapIsStale(repo) {
   const paths = viewPaths(repo);
-  return !indexExists(paths.index) || "error" in readFacts(repo) || runCheck(paths.index, repo).stale;
+  return !indexExists(paths.index) || !loadManifest(paths.index) || "error" in readFacts(repo) || runCheck(paths.index, repo).stale;
 }
 function factIndex(facts) {
   const out2 = /* @__PURE__ */ new Map();
@@ -42476,7 +42476,7 @@ function indexStaleness(repoArg) {
   const repo = resolve22(repoArg);
   const r = runCheck(viewPaths(repo).index, repo);
   return {
-    index: r.stale,
+    index: r.stale || !loadManifest(viewPaths(repo).index),
     changed: r.changed.length,
     added: r.added.length,
     removed: r.removed.length,
@@ -43133,6 +43133,12 @@ function checkMap(repoArg, opts = {}) {
       message: `index is stale (${idx.changed.length} changed, ${idx.added.length} added, ${idx.removed.length} removed): run \`ultraview build\`, then check again`
     });
   }
+  if (!loadManifest(paths.index))
+    errors.push({
+      file: ".ultraindex",
+      path: "",
+      message: "manifest.json is missing or unreadable, so nothing tells whether the index is stale: run `ultraview build`"
+    });
   const facts = readFacts(repo);
   if ("error" in facts) errors.push({ file: FACTS_FILE, path: "", message: facts.error });
   if (!existsSync27(paths.model)) errors.push({ file: MODEL_FILE, path: "", message: "missing: write it (systems first, then capabilities)" });

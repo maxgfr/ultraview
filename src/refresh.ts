@@ -9,7 +9,7 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { runCheck } from "./engine.js";
+import { loadManifest, runCheck } from "./engine.js";
 import { stableJson, writeFileAtomic } from "./json.js";
 import { type AssembleResult, assembleWithNotes } from "./model/assemble.js";
 import { type LoadedInputs, type LoadOverrides, loadViewInputs } from "./model/load.js";
@@ -83,7 +83,7 @@ export function indexStaleness(repoArg: string): StaleState {
   const repo = resolve(repoArg);
   const r = runCheck(viewPaths(repo).index, repo);
   return {
-    index: r.stale,
+    index: r.stale || !loadManifest(viewPaths(repo).index),
     changed: r.changed.length,
     added: r.added.length,
     removed: r.removed.length,

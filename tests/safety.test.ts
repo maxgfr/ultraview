@@ -23,12 +23,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { askAgent } from "../src/ask.js";
 import { buildMap } from "../src/build.js";
 import { chatNew } from "../src/chat.js";
-import { diffMap, readGitDiff, recordChange } from "../src/changes.js";
+import { diffMap, mapIsStale, readGitDiff, recordChange } from "../src/changes.js";
 import { checkMap } from "../src/check.js";
 import { main } from "../src/cli.js";
 import { httpsRemote } from "../src/git.js";
 import { installHook, uninstallHook } from "../src/hook.js";
 import { writeFileAtomic } from "../src/json.js";
+import { indexStaleness } from "../src/refresh.js";
 import { renderMap } from "../src/render.js";
 import { saveFlow, saveLens } from "../src/save.js";
 import { startServe } from "../src/serve.js";
@@ -529,6 +530,20 @@ describe("corrupt generated files", () => {
     writeView(repo, "facts.json", older);
     expect((await run(["render", "--repo", repo])).code).toBe(0);
     expect(checkMap(repo).errors).toEqual([]);
+  });
+
+  it("the index manifest: check does not pass over an index it cannot compare", async () => {
+    const repo = await builtShop(cleanups);
+    for (const bad of [undefined, "{"]) {
+      const manifest = join(repo, ".ultraindex/manifest.json");
+      if (bad === undefined) rmSync(manifest);
+      else writeFileSync(manifest, bad);
+      expect(checkMap(repo).errors).toEqual([{ file: ".ultraindex", path: "", message: expect.stringMatching(/manifest\.json.*run `ultraview build`/) }]);
+      expect(indexStaleness(repo).index).toBe(true);
+      expect(mapIsStale(repo)).toBe(true);
+      await buildMap({ repo, ast: false });
+      expect(checkMap(repo).errors).toEqual([]);
+    }
   });
 
   it("a change set: said, not dropped in silence", async () => {

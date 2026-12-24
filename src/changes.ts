@@ -218,7 +218,7 @@ export function readGitDiff(repoArg: string, opts: Pick<DiffOptions, "base" | "s
 /** The index or facts lag behind the working tree. */
 export function mapIsStale(repo: string): boolean {
   const paths = viewPaths(repo);
-  return !indexExists(paths.index) || "error" in readFacts(repo) || runCheck(paths.index, repo).stale;
+  return !indexExists(paths.index) || !loadManifest(paths.index) || "error" in readFacts(repo) || runCheck(paths.index, repo).stale;
 }
 
 // --- facts of a tree ---------------------------------------------------------
