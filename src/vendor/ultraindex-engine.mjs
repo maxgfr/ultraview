@@ -1,5 +1,5 @@
 /*
-  ENGINE_VERSION = "7.16.17"
+  ENGINE_VERSION = "7.16.20"
   ultraindex's own version, announced first so vendoring tools that read the
   first ENGINE_VERSION statement get ultraindex's, not the embedded codeindex
   engine's (that one stays exported as codeindex.ENGINE_VERSION).
@@ -15739,7 +15739,7 @@ function dependencyPath(graph, from, to, opts = {}) {
     if (members) members.push(rel2);
     else goPackage.set(dir, [rel2]);
   }
-  const successors = (withInferred) => {
+  const successors2 = (withInferred) => {
     const out2 = /* @__PURE__ */ new Map();
     for (const e of graph.fileEdges) {
       if (e.dangling || !DEPENDS_KINDS.has(e.kind)) continue;
@@ -15753,7 +15753,7 @@ function dependencyPath(graph, from, to, opts = {}) {
     return (node) => out2.get(node) ?? [];
   };
   const includeInferred = opts.includeInferred === true;
-  const next = successors(includeInferred);
+  const next = successors2(includeInferred);
   const found = shortestPaths([from], /* @__PURE__ */ new Set([to]), next, maxHops, maxPaths);
   const result = {
     from,
@@ -15768,7 +15768,7 @@ function dependencyPath(graph, from, to, opts = {}) {
     const back = shortestPaths([to], /* @__PURE__ */ new Set([from]), next, maxHops, 0);
     if (back.hops !== null) result.reverseHops = back.hops;
     if (!includeInferred) {
-      const inferred = shortestPaths([from], /* @__PURE__ */ new Set([to]), successors(true), maxHops, 0);
+      const inferred = shortestPaths([from], /* @__PURE__ */ new Set([to]), successors2(true), maxHops, 0);
       if (inferred.hops !== null) result.inferredHops = inferred.hops;
     }
   }
@@ -30264,7 +30264,7 @@ ${HELP}`);
 init_text();
 
 // src/types.ts
-var VERSION = "7.16.17";
+var VERSION = "7.16.20";
 var SCHEMA_VERSION2 = 5;
 
 // src/build.ts
@@ -30386,9 +30386,11 @@ function mergeEntry(spec, existing, migrated) {
   const appended = /* @__PURE__ */ new Map();
   for (const [key, body2] of existingHuman) if (!specKeys.has(key)) appended.set(key, body2);
   if (migrated) {
+    const own = new Set(appended.keys());
     for (const [key, body2] of migrated) {
-      if (specKeys.has(key) || appended.has(key)) continue;
-      const mk = key.startsWith("migrated-from-") || key.startsWith("orphan-") ? key : `migrated-${key}`;
+      if (specKeys.has(key) || own.has(key)) continue;
+      let mk = key.startsWith("migrated-from-") || key.startsWith("orphan-") ? key : `migrated-${key}`;
+      while (appended.has(mk)) mk = `migrated-${mk}`;
       appended.set(mk, body2);
       migratedKeysUsed.push(mk);
     }
@@ -30738,7 +30740,8 @@ function buildManifest(scan2, graph, outRel, sync, builtAt, extraNotes = [], fil
     const digest = sync.proseDigests[m.slug];
     if (digest) {
       const priorProse = prevMod?.prose;
-      const carried = priorProse?.digest === digest ? priorProse.source : void 0;
+      const found = sync.inheritedDigests[m.slug] ?? digest;
+      const carried = priorProse?.digest === found ? priorProse.source : void 0;
       const unearned = carried === void 0 && (prev === void 0 || restored);
       const keepFlag = carried !== void 0 && priorProse?.baselined === true;
       entry2.prose = {
@@ -30793,7 +30796,7 @@ function renderManifestJson(manifest) {
 import { join as join34 } from "path";
 
 // src/output.ts
-import { existsSync as existsSync14, mkdirSync as mkdirSync5, readFileSync as readFileSync23, writeFileSync as writeFileSync7, renameSync as renameSync5, rmSync as rmSync6, readdirSync as readdirSync4 } from "fs";
+import { appendFileSync, existsSync as existsSync14, mkdirSync as mkdirSync5, readFileSync as readFileSync23, writeFileSync as writeFileSync7, renameSync as renameSync5, rmSync as rmSync6, readdirSync as readdirSync4 } from "fs";
 import { dirname as dirname10, join as join33 } from "path";
 function readIfExists(path) {
   try {
@@ -30810,6 +30813,13 @@ function writeFileIfChanged(path, content) {
   writeFileSync7(tmp, content);
   renameSync5(tmp, path);
   return true;
+}
+function writeFilePieces(path, pieces) {
+  mkdirSync5(dirname10(path), { recursive: true });
+  const tmp = `${path}.tmp`;
+  writeFileSync7(tmp, "");
+  for (const piece of pieces) appendFileSync(tmp, piece);
+  renameSync5(tmp, path);
 }
 function moveFile(from, to) {
   if (!existsSync14(from)) return;
@@ -30844,21 +30854,55 @@ function memberOverlap(before, now, hashes) {
     if (left.delete(rel2)) shared++;
     else moved.push(rel2);
   }
+  const kept = shared;
   const byHash = /* @__PURE__ */ new Map();
+  let empty = 0;
   for (const rel2 of left) {
     const h = hashes?.before[rel2];
-    if (h && h !== EMPTY_HASH) byHash.set(h, (byHash.get(h) ?? 0) + 1);
+    if (h === EMPTY_HASH) empty++;
+    else if (h) byHash.set(h, (byHash.get(h) ?? 0) + 1);
   }
   for (const rel2 of moved) {
     const h = hashes?.now[rel2];
+    if (h === EMPTY_HASH) empty++;
     const n = h ? byHash.get(h) ?? 0 : 0;
     if (n > 0) {
       byHash.set(h, n - 1);
       shared++;
     }
   }
-  const union = new Set(before).size + new Set(now).size - shared;
-  return union === 0 ? 0 : shared / union;
+  const union = new Set(before).size + new Set(now).size - shared - empty;
+  return union === 0 ? { score: 0, samePath: false } : { score: shared / union, samePath: kept / union >= MIGRATE_THRESHOLD };
+}
+function successors(entries, goneOld, prevModules, hashes) {
+  const pairs = [];
+  const holders = /* @__PURE__ */ new Map();
+  const signs = (rel2, h) => h && h !== EMPTY_HASH ? [`p${rel2}`, `h${h}`] : [`p${rel2}`];
+  for (const from of goneOld) {
+    for (const rel2 of prevModules[from].members) {
+      for (const sign of signs(rel2, hashes?.before[rel2])) {
+        const s = holders.get(sign);
+        if (s) s.add(from);
+        else holders.set(sign, /* @__PURE__ */ new Set([from]));
+      }
+    }
+  }
+  for (const e of entries) {
+    const candidates = new Set(e.members.flatMap((rel2) => signs(rel2, hashes?.now[rel2])).flatMap((sign) => [...holders.get(sign) ?? []]));
+    for (const from of candidates) {
+      const { score, samePath } = memberOverlap(prevModules[from].members, e.members, hashes);
+      if (score >= MIGRATE_THRESHOLD) pairs.push({ to: e.slug, from, score, samePath });
+    }
+  }
+  pairs.sort((a, b) => Number(b.samePath) - Number(a.samePath) || b.score - a.score || byStr(a.to, b.to) || byStr(a.from, b.from));
+  const out2 = /* @__PURE__ */ new Map();
+  const taken = /* @__PURE__ */ new Set();
+  for (const { to, from, score } of pairs) {
+    if (out2.has(to) || taken.has(from)) continue;
+    out2.set(to, { slug: from, score });
+    taken.add(from);
+  }
+  return out2;
 }
 function syncEntries(outDir, entries, prevModules, hashes) {
   const encDir = join34(outDir, "encyclopedia");
@@ -30870,25 +30914,24 @@ function syncEntries(outDir, entries, prevModules, hashes) {
   const humanKeys = {};
   const proseDigests = {};
   const migrations = {};
+  const inheritedDigests = {};
   const restored = [];
   const goneOld = Object.keys(prevModules).filter((s) => !currentSlugs.has(s));
+  const heirs = goneOld.length ? entries.filter((e) => !readIfExists(entryPath(e.slug))) : [];
+  const inherits = successors(heirs, goneOld, prevModules, hashes);
   for (const e of entries.slice().sort((a, b) => byStr(a.slug, b.slug))) {
     const path = entryPath(e.slug);
     const existing = readIfExists(path);
     let migrated;
     if (!existing) {
-      let best = null;
-      for (const old of goneOld) {
-        if (consumed.has(old)) continue;
-        const score = memberOverlap(prevModules[old].members, e.members, hashes);
-        if (score >= MIGRATE_THRESHOLD && (!best || score > best.score)) best = { slug: old, score };
-      }
+      const best = inherits.get(e.slug);
       if (best) {
         const oldText = readIfExists(entryPath(best.slug));
         if (oldText && parseRegions(oldText).ok) {
           migrated = humanBodies(oldText);
           consumed.add(best.slug);
           migrations[e.slug] = best.slug;
+          inheritedDigests[e.slug] = proseDigest(parseRegions(oldText).regions);
           notes.push(`migrated prose from "${best.slug}" \u2192 "${e.slug}" (member overlap ${best.score.toFixed(2)})`);
         }
       }
@@ -30897,6 +30940,7 @@ function syncEntries(outDir, entries, prevModules, hashes) {
       if (parkedText && parseRegions(parkedText).ok) {
         migrated = humanBodies(parkedText);
         restored.push(e.slug);
+        inheritedDigests[e.slug] = proseDigest(parseRegions(parkedText).regions);
         notes.push(`restored prose of "${e.slug}" from encyclopedia/_orphaned/`);
       }
     }
@@ -30932,11 +30976,11 @@ function syncEntries(outDir, entries, prevModules, hashes) {
     }
   }
   const orphaned = listEntrySlugs(orphanDir).sort(byStr);
-  return { orphaned, restored, notes, humanKeys, proseDigests, migrations };
+  return { orphaned, restored, notes, humanKeys, proseDigests, migrations, inheritedDigests };
 }
 
 // src/store.ts
-import { existsSync as existsSync15, readdirSync as readdirSync5, statSync as statSync14 } from "fs";
+import { existsSync as existsSync15, readFileSync as readFileSync24, readdirSync as readdirSync5, statSync as statSync14 } from "fs";
 import { isAbsolute as isAbsolute11, join as join35, resolve as resolve13 } from "path";
 function indexPaths(outDir) {
   return {
@@ -30962,7 +31006,7 @@ function holdsIndex(outDir) {
   const versioned = [graph, manifest].some((p) => {
     try {
       const doc = JSON.parse(readIfExists(p) ?? "null");
-      return typeof doc?.schemaVersion === "number";
+      return typeof doc?.schemaVersion === "number" && (p === graph ? Array.isArray(doc.files) : typeof doc.fileHashes === "object");
     } catch {
       return false;
     }
@@ -31013,8 +31057,8 @@ function indexedRepo(outDir, manifest = loadManifest(outDir)) {
   return existsSync15(repo) ? repo : void 0;
 }
 function hasOtherContent(root, out2) {
-  const top = out2.split(/[\\/]/)[0];
-  return readdirSync5(root).some((name2) => name2 !== top && (name2 === ".git" || !name2.startsWith(".")));
+  const parts2 = out2.split(/[\\/]/);
+  return parts2.some((part, i2) => readdirSync5(join35(root, ...parts2.slice(0, i2))).some((name2) => name2 !== part && (name2 === ".git" || !name2.startsWith("."))));
 }
 function loadSymbols(outDir) {
   const raw = readIfExists(indexPaths(outDir).symbols);
@@ -31026,11 +31070,48 @@ function loadSymbols(outDir) {
     return void 0;
   }
 }
+var HEAD_END = '"files":{';
+var PIECE = 1 << 24;
+function* cacheText(head, files) {
+  let piece = `${JSON.stringify(head).slice(0, -1)},${HEAD_END}`;
+  let sep10 = "\n";
+  for (const [rel2, entry2] of files) {
+    piece += `${sep10}${JSON.stringify(rel2)}:${JSON.stringify(entry2)}`;
+    sep10 = ",\n";
+    if (piece.length >= PIECE) {
+      yield piece;
+      piece = "";
+    }
+  }
+  yield `${piece}
+}}
+`;
+}
+function saveCache(outDir, head, files) {
+  writeFilePieces(indexPaths(outDir).cache, cacheText(head, files));
+}
+function parseCache(bytes) {
+  const headEnd2 = bytes.indexOf(10);
+  const head = bytes.subarray(0, Math.max(0, headEnd2)).toString("utf8");
+  if (!head.endsWith(HEAD_END)) return JSON.parse(bytes.toString("utf8"));
+  const end = bytes.lastIndexOf("\n}}\n");
+  if (end < headEnd2) throw new SyntaxError("cache.json: cut short");
+  const files = /* @__PURE__ */ Object.create(null);
+  for (let from = headEnd2 + 1; from < end; ) {
+    let to = end;
+    if (end - from > PIECE) {
+      to = bytes.lastIndexOf(10, from + PIECE);
+      if (to < from) to = bytes.indexOf(10, from);
+    }
+    const entries = JSON.parse(`{${bytes.subarray(from, to === end ? to : to - 1).toString("utf8")}}`);
+    for (const rel2 of Object.keys(entries)) files[rel2] = entries[rel2];
+    from = to + 1;
+  }
+  return { ...JSON.parse(`${head}}}`), files };
+}
 function readCache(outDir) {
-  const raw = readIfExists(indexPaths(outDir).cache);
-  if (raw === void 0) return void 0;
   try {
-    const c2 = JSON.parse(raw);
+    const c2 = parseCache(readFileSync24(indexPaths(outDir).cache));
     const current = c2.schemaVersion === SCHEMA_VERSION2 && c2.extractorVersion === EXTRACTOR_VERSION;
     return current && Array.isArray(c2.grammars) && c2.files ? c2 : void 0;
   } catch {
@@ -31412,6 +31493,13 @@ function isCapped(manifest) {
 }
 
 // src/build.ts
+function forgetChanged(prev, files) {
+  const changed = files.filter((f) => (prev.fileHashes[f.rel] ?? f.hash) !== f.hash);
+  if (!changed.length) return void 0;
+  const fileHashes = { ...prev.fileHashes };
+  for (const f of changed) delete fileHashes[f.rel];
+  return { ...prev, fileHashes };
+}
 function runBuild(opts, builtAt) {
   assertBuildable(opts.out);
   const cache = opts.noCache ? void 0 : loadCache(opts.out);
@@ -31469,6 +31557,8 @@ function runBuild(opts, builtAt) {
   }
   const surprises = computeSurprises(graph);
   if (surprises.length) graph.surprises = surprises;
+  const interim = prev && forgetChanged(prev, scan2.files);
+  if (interim) writeFileIfChanged(paths.manifest, renderManifestJson(interim));
   const edgeIndex = buildEntryEdgeIndex(graph, moduleOf);
   const entryInputs = graph.modules.map((m) => ({
     slug: m.slug,
@@ -31527,22 +31617,17 @@ function runBuild(opts, builtAt) {
     prev
   );
   writeFileIfChanged(paths.manifest, renderManifestJson(manifest));
-  if (!opts.noCache) {
-    const files = {};
-    for (const f of scan2.files)
-      files[f.rel] = {
-        hash: f.hash,
-        record: f,
-        size: f.size,
-        mtimeMs: scan2.mtimes.get(f.rel)
-      };
-    const cacheOut = {
+  if (!opts.noCache && scan2.cacheDirty) {
+    const head = {
       schemaVersion: SCHEMA_VERSION2,
       extractorVersion: EXTRACTOR_VERSION,
-      grammars: loadedGrammars(scan2.files.map((f) => f.ext)),
-      files
+      grammars: loadedGrammars(scan2.files.map((f) => f.ext))
     };
-    writeFileIfChanged(paths.cache, JSON.stringify(cacheOut) + "\n");
+    const entry2 = (f) => [
+      f.rel,
+      { hash: f.hash, record: f, size: f.size, mtimeMs: scan2.mtimes.get(f.rel) }
+    ];
+    saveCache(opts.out, head, scan2.files.map(entry2));
   }
   return { outDir: opts.out, graph, manifest, capped: scan2.capped };
 }
@@ -31551,7 +31636,7 @@ function runBuild(opts, builtAt) {
 import { dirname as dirname13, join as join39 } from "path";
 
 // src/verify.ts
-import { existsSync as existsSync16, lstatSync as lstatSync7, readFileSync as readFileSync24, readdirSync as readdirSync6, statSync as statSync15, unlinkSync, writeFileSync as writeFileSync8 } from "fs";
+import { existsSync as existsSync16, lstatSync as lstatSync7, readFileSync as readFileSync25, readdirSync as readdirSync6, statSync as statSync15, unlinkSync, writeFileSync as writeFileSync8 } from "fs";
 import { basename as basename10, dirname as dirname11, join as join36, resolve as resolve14 } from "path";
 
 // src/cite.ts
@@ -31562,8 +31647,24 @@ var LINE_OF_FILE = /^(?!(?:localhost|RFC|ISO|PEP|ISBN):)[^\s:]*[A-Za-z][^\s:]*:\
 function looksLikePath(s) {
   return /\//.test(s) || /\.[A-Za-z0-9]{1,8}(:\d|$)/.test(s) || LINE_OF_FILE.test(s);
 }
+function fencedLines(lines) {
+  const mask = new Array(lines.length).fill(false);
+  for (let i2 = 0; i2 < lines.length; i2++) {
+    const open = /^\s*(?:>\s?)*\s*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}(?=[^`]*$)|~{3,})/.exec(lines[i2])?.[1];
+    if (!open) continue;
+    const close = new RegExp(`^\\s*(?:>\\s?)*\\s*${open[0]}{${open.length},}\\s*$`);
+    const end = lines.findIndex((l, j) => j > i2 && close.test(l));
+    if (end === -1) continue;
+    mask.fill(true, i2, end + 1);
+    i2 = end;
+  }
+  return mask;
+}
+var CODE_SPAN = /(?<!`)(`+)(?!`)([^\n]*?)(?<!`)\1(?!`)/g;
 function stripNonProse(text) {
-  return text.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, " ")).replace(/```[\s\S]*?```/g, (m) => m.replace(/[^\n]/g, " ")).replace(/~~~[\s\S]*?~~~/g, (m) => m.replace(/[^\n]/g, " ")).replace(/`[^`\n]*`/g, (m) => " ".repeat(m.length)).replace(/\[([^\]\n]*)\]\([^)\n]*\)/g, (m, t) => looksLikePath(t.trim()) ? m : " ".repeat(m.length));
+  const lines = text.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, " ")).split("\n");
+  const fenced = fencedLines(lines);
+  return lines.map((l, i2) => fenced[i2] ? " ".repeat(l.length) : l).join("\n").replace(CODE_SPAN, (m) => " ".repeat(m.length)).replace(/\[([^\]\n]*)\]\([^)\n]*\)/g, (m, t) => looksLikePath(t.trim()) ? m : " ".repeat(m.length));
 }
 function parseCitations(text) {
   const prose = stripNonProse(text);
@@ -31591,14 +31692,16 @@ function parseCitations(text) {
   while (m = SIMPLE_TOKEN.exec(prose)) add(m[1]);
   return out2;
 }
+function meansFile(c2) {
+  return c2.path.includes("/") || c2.start !== void 0 && (/\.[A-Za-z][A-Za-z0-9]*$/.test(c2.path) || LINE_OF_FILE.test(c2.raw));
+}
 function checkCitations(text, fileLines) {
   const resolved = [];
   const unresolved = [];
   for (const c2 of parseCitations(text)) {
     const lines = fileLines.get(c2.path);
     if (lines === void 0) {
-      const named = c2.start !== void 0 && (/\.[A-Za-z][A-Za-z0-9]*$/.test(c2.path) || LINE_OF_FILE.test(c2.raw));
-      if (c2.path.includes("/") || named) unresolved.push({ citation: c2, reason: "no such file in the index" });
+      if (meansFile(c2)) unresolved.push({ citation: c2, reason: "no such file in the index" });
       else if (c2.start === void 0 && /\.[A-Za-z][A-Za-z0-9]*:\d[\d\s,;:\u2013-]*$/.test(c2.path)) unresolved.push({ citation: c2, reason: "not a line or a line range \u2014 use [path:line] or [path:start-end]" });
       continue;
     }
@@ -31625,23 +31728,10 @@ function stripHtmlComments(text) {
   return text.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, " "));
 }
 function stripInlineCode(line2) {
-  return line2.replace(/`[^`\n]*`/g, " ");
+  return line2.replace(CODE_SPAN, " ").replace(/`/g, " ");
 }
 function stripInlineCodeText(line2) {
-  return line2.replace(/`([^`\n]*)`/g, "$1");
-}
-function codeMask(lines) {
-  const mask = new Array(lines.length).fill(false);
-  let inFence = false;
-  for (let i2 = 0; i2 < lines.length; i2++) {
-    if (/^\s*(```|~~~)/.test(lines[i2])) {
-      mask[i2] = true;
-      inFence = !inFence;
-      continue;
-    }
-    mask[i2] = inFence;
-  }
-  return mask;
+  return line2.replace(CODE_SPAN, "$2");
 }
 function isHeadingOrRule(t) {
   return /^#{1,6}\s/.test(t) || /^([-*_])\1{2,}$/.test(t);
@@ -31656,11 +31746,11 @@ function tableCells(line2) {
   return line2.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c2) => c2.trim()).join(" ");
 }
 function isListItem(line2) {
-  return /^\s*([-*+]|\d+\.)\s+\S/.test(line2);
+  return /^\s*([-*+]|\d+[.)])\s+\S/.test(line2);
 }
 function extractClaimUnits(text) {
   const lines = stripHtmlComments(text).split("\n");
-  const code = codeMask(lines);
+  const code = fencedLines(lines);
   const units = [];
   let prose = [];
   let proseD = [];
@@ -31679,7 +31769,8 @@ function extractClaimUnits(text) {
     const line2 = stripInlineCode(lines[i2]);
     const lineD = stripInlineCodeText(lines[i2]);
     const t = line2.trim();
-    if (t === "" || isHeadingOrRule(t) || isTableSep(line2)) {
+    const blank2 = lines[i2].trim() === "";
+    if (blank2 || isHeadingOrRule(t) || isTableSep(line2)) {
       flush();
       i2++;
       continue;
@@ -31709,10 +31800,10 @@ function extractClaimUnits(text) {
         const lD = stripInlineCodeText(lines[i2]);
         const tt = l.trim();
         const ttD = lD.trim();
-        if (tt === "" || isHeadingOrRule(tt) || isTableSep(l) || isTableRow(l)) break;
+        if (lines[i2].trim() === "" || isHeadingOrRule(tt) || isTableSep(l) || isTableRow(l)) break;
         if (isListItem(l)) {
-          items.push(l.replace(/^\s*([-*+]|\d+\.)\s+/, "").trim());
-          itemsD.push(lD.replace(/^\s*([-*+]|\d+\.)\s+/, "").trim());
+          items.push(l.replace(/^\s*([-*+]|\d+[.)])\s+/, "").trim());
+          itemsD.push(lD.replace(/^\s*([-*+]|\d+[.)])\s+/, "").trim());
         } else if (items.length) {
           items[items.length - 1] += " " + tt;
           itemsD[itemsD.length - 1] += " " + ttD;
@@ -31740,22 +31831,24 @@ function claimPairs(text) {
   }
   return out2;
 }
+var CLAIM_MAX = 400;
+function cutClaim(claim) {
+  if (claim.length <= CLAIM_MAX) return claim;
+  const mark = `\u2026 [claim cut, ${shortHash(claim)}: read the answer for the rest]`;
+  return claim.slice(0, CLAIM_MAX - mark.length) + mark;
+}
 var EXCERPT_MAX = 800;
 function readExcerpt(repo, c2) {
-  let full;
-  try {
-    full = readFileSync24(join36(repo, c2.path), "utf8");
-  } catch {
-    return "";
-  }
-  const lines = full.split("\n");
-  if (c2.start === void 0) return lines.slice(0, 40).join("\n").slice(0, EXCERPT_MAX).trim();
-  const s = Math.max(1, c2.start) - 1;
-  const e = Math.max(c2.start, c2.end ?? c2.start);
+  const lines = readText(join36(repo, c2.path)).split("\n");
+  const s = Math.max(1, c2.start ?? 1) - 1;
+  const e = c2.start === void 0 ? lines.length : Math.max(c2.start, c2.end ?? c2.start);
   const range = lines.slice(s, e).join("\n");
-  if (range.length <= EXCERPT_MAX) return range.trim();
-  return `${range.slice(0, EXCERPT_MAX).trim()}
-\u2026 [excerpt cut at ${EXCERPT_MAX} of ${range.length} characters, range ${shortHash(range)}: open the file for the rest]`;
+  if (range.trim() === "") return "";
+  const shown = c2.start === void 0 ? lines.slice(0, 40).join("\n") : range;
+  if (shown.length <= EXCERPT_MAX && shown.trimEnd() === range.trimEnd()) return range.trim();
+  const cut = Math.min(shown.length, EXCERPT_MAX);
+  return `${shown.slice(0, cut).trim()}
+\u2026 [excerpt cut at ${cut} of ${range.length} characters, range ${shortHash(range)}: open the file for the rest]`;
 }
 function buildClaimPairs(answerText, repo, opts = {}) {
   const pairs = [];
@@ -31766,7 +31859,7 @@ function buildClaimPairs(answerText, repo, opts = {}) {
     claimNo++;
     const claimId = `C${claimNo}`;
     const normalized = display.replace(/\s+/g, " ").trim();
-    const claimText = opts.complete ? normalized : normalized.slice(0, 400);
+    const claimText = opts.complete ? normalized : cutClaim(normalized);
     for (const c2 of cites) {
       const digest = readExcerpt(repo, c2);
       if (!digest) continue;
@@ -31781,7 +31874,8 @@ function bindClaimIds(pairs) {
   return pairs.map((p) => ({ ...p, claimId: `${p.claimId}-${shortHash(content.get(p.claimId))}` }));
 }
 function unreadableClaimCitations(answerText, repo) {
-  return [...new Set(claimPairs(answerText).flatMap(({ parse: parse2 }) => parseCitations(parse2).filter((c2) => !readExcerpt(repo, c2)).map((c2) => c2.raw)))];
+  const cited = (c2) => meansFile(c2) || existsSync16(join36(repo, c2.path));
+  return [...new Set(claimPairs(answerText).flatMap(({ parse: parse2 }) => parseCitations(parse2).filter((c2) => cited(c2) && !readExcerpt(repo, c2)).map((c2) => c2.raw)))];
 }
 function citationlessClaims(text) {
   const out2 = [];
@@ -31867,7 +31961,7 @@ function loadVerify(dir) {
   const p = join36(dir, "VERIFY.json");
   if (!existsSync16(p)) return void 0;
   try {
-    return JSON.parse(readFileSync24(p, "utf8"));
+    return JSON.parse(readFileSync25(p, "utf8"));
   } catch {
     return void 0;
   }
@@ -32181,7 +32275,7 @@ function lookupSymbols(index, graph, query, loadSites) {
   const moduleOf = new Map(graph.files.map((f) => [f.rel, f.module]));
   const names = Object.keys(index.defs);
   let matches;
-  if (index.defs[query]) {
+  if (Object.hasOwn(index.defs, query)) {
     matches = [query];
   } else {
     let terms = keywords(query).map((t) => t.toLowerCase());
@@ -32228,7 +32322,7 @@ function lookupSymbols(index, graph, query, loadSites) {
   }
   const sites = matches.length ? loadSites?.(matches) : /* @__PURE__ */ new Map();
   const hits = matches.map((name2) => {
-    const refs = index.refs[name2] ?? [];
+    const refs = Object.hasOwn(index.refs, name2) ? index.refs[name2] : [];
     const callSites = sites?.get(name2) ?? [];
     const calling = new Set(callSites.map((c2) => c2.file));
     return {
@@ -32252,12 +32346,17 @@ function runSymbols(outDir, query) {
 var DEFAULT_K = 8;
 var MAX_FILES = 8;
 var MIN_COSINE = 0.25;
+var relatedSlugs = /* @__PURE__ */ new WeakMap();
 function moduleNeighbors(graph, slug) {
-  const ns = [
-    ...graph.moduleEdges.filter((e) => e.from === slug).map((e) => e.to),
-    ...graph.moduleEdges.filter((e) => e.to === slug).map((e) => e.from)
-  ];
-  return [...new Set(ns)].sort(byStr).slice(0, 8);
+  let near = relatedSlugs.get(graph);
+  if (!near) {
+    relatedSlugs.set(graph, near = new Map(graph.modules.map((m) => [m.slug, /* @__PURE__ */ new Set()])));
+    for (const e of graph.moduleEdges) {
+      near.get(e.from)?.add(e.to);
+      near.get(e.to)?.add(e.from);
+    }
+  }
+  return [...near.get(slug) ?? []].sort(byStr).slice(0, 8);
 }
 function textOf(parts2) {
   return parts2.filter(Boolean).join(" ").toLowerCase();
@@ -32657,6 +32756,9 @@ function runCheck(outDir, repo, opts = {}) {
     }
   }
   const nodes = new Set(graph.files.map((f) => f.rel));
+  if (Object.keys(recorded).some((rel2) => !nodes.has(rel2)) || graph.files.some((f) => !(f.rel in recorded))) {
+    errors.push("graph.json and manifest.json do not list the same files (a build that was cut short) \u2014 re-run `ultraindex build`");
+  }
   for (const e of graph.fileEdges) {
     if (!e.dangling && !nodes.has(e.to)) errors.push(`edge ${e.from} \u2192 ${e.to} (${e.kind}) points at a non-existent node`);
   }
@@ -32801,9 +32903,11 @@ function checkAnswer(outDir, answerPath, opts = {}) {
       const pairKey = (p) => `${p.claim}\0${p.citation}\0${p.digest}`;
       const idsOf = /* @__PURE__ */ new Map();
       for (const p of currentPairs) idsOf.set(pairKey(p), [...idsOf.get(pairKey(p)) ?? [], p.claimId]);
+      let foreign = 0;
       const judged = rows.map((row2) => {
-        const ids = idsOf.get(pairKey(row2));
-        if (!ids) return row2;
+        const ids = idsOf.get(pairKey(opts.complete ? row2 : { ...row2, claim: cutClaim(row2.claim) }));
+        if (!ids) foreign++;
+        if (!ids) return repoRoot2 ? { ...row2, claimId: `${row2.claimId} (not in the answer)` } : row2;
         const at = Math.max(0, ids.indexOf(row2.claimId));
         const [claimId] = ids.splice(at, 1);
         if (claimId === void 0) {
@@ -32834,8 +32938,9 @@ function checkAnswer(outDir, answerPath, opts = {}) {
         if (opts.complete) result.ok = false;
       }
       const expected = currentPairs.length;
-      const adjudicated = new Set(rows.map(pairKey));
-      const covered = currentPairs.filter((p) => adjudicated.has(pairKey(p))).length;
+      const open = currentPairs.filter((p) => idsOf.get(pairKey(p)).includes(p.claimId));
+      const covered = expected - open.length;
+      const edited = foreign > 0 || open.length > 0 && currentPairs.indexOf(open[0]) < covered;
       result.coverage = { mode: opts.complete ? "complete" : "sampled", expected, covered };
       if (opts.complete && expected === 0) {
         result.ok = false;
@@ -32847,7 +32952,7 @@ function checkAnswer(outDir, answerPath, opts = {}) {
           `--semantic: none of the answer's ${expected} verifiable claim\u2194citation pair(s) match the adjudicated verdicts \u2014 the answer was not actually verified (stale or foreign VERIFY.json); re-run \`verify\` on a fresh worklist`
         );
       } else if (covered < expected) {
-        if (opts.complete || expected <= VERIFY_MAX) {
+        if (opts.complete || expected <= VERIFY_MAX || edited) {
           result.ok = false;
           errors.push(
             `--semantic: only ${covered} of the answer's ${expected} verifiable claim\u2194citation pair(s) are adjudicated \u2014 ${expected - covered} claim(s) carry no verdict (a deleted verdict, or a claim added/edited after \`verify --apply\`); re-run \`verify\` on a fresh worklist and re-adjudicate before gating`
@@ -32947,7 +33052,8 @@ function runImpact(outDir, target, depth = Infinity) {
 
 // src/delta.ts
 import { join as join41, relative as relative12, isAbsolute as isAbsolute13 } from "path";
-import { statSync as statSync16 } from "fs";
+import { createHash as createHash4 } from "crypto";
+import { readFileSync as readFileSync26, statSync as statSync16 } from "fs";
 var DEFAULT_DEPTH = 2;
 function withEntries(res) {
   return { ...res, modules: res.modules.map((m) => ({ ...m, entry: `encyclopedia/${m.slug}.md` })) };
@@ -32972,13 +33078,17 @@ function runDelta(outDir, repo, opts) {
     base = { ref: r.ref, mergeBase: r.mergeBase, staged: false };
   }
   const spec = opts.staged ? { staged: true } : { mergeBase: base.mergeBase };
-  let files = diffFiles(repo, spec);
+  let failed2;
+  const onError = (e) => void (failed2 ??= e);
+  let files = diffFiles(repo, spec, onError);
+  const hunks = diffHunks(repo, spec, onError);
   if (!opts.staged) {
     const known = new Set(files.map((f) => f.path));
-    for (const u of untrackedFiles(repo)) {
+    for (const u of untrackedFiles(repo, onError)) {
       if (!known.has(u)) files.push({ path: u, status: "added" });
     }
   }
+  if (failed2 !== void 0) return { error: `the changes could not be read \u2014 ${failed2}` };
   const outRel = relative12(repo, outDir);
   if (!isAbsolute13(outRel) && !outRel.startsWith("..")) {
     const prefix = outRel.replace(/\/+$/, "") + "/";
@@ -32990,6 +33100,8 @@ function runDelta(outDir, repo, opts) {
     const maxBytes = manifest.scan?.maxBytes ?? 1024 * 1024;
     const stale = [];
     const absent = [];
+    const partly = [];
+    const blobs = opts.staged ? stagedBlobs(repo) : void 0;
     for (const f of files) {
       if (f.status === "deleted") {
         if (manifest.fileHashes[f.path] !== void 0) stale.push(f.path);
@@ -33016,6 +33128,11 @@ function runDelta(outDir, repo, opts) {
       const recorded = manifest.fileHashes[f.path];
       if (recorded === void 0) absent.push(f.path);
       else if (sha1(text) !== recorded) stale.push(f.path);
+      else if (blobs && blobs.get(f.path) !== blobId(abs)) {
+        const blob = sh("git", ["-C", repo, "cat-file", "blob", `:./${f.path}`]);
+        const lf = (t) => t.replace(/\r\n/g, "\n");
+        if (!blob.ok || lf(blob.stdout) !== lf(text)) partly.push(f.path);
+      }
     }
     if (stale.length) {
       stale.sort(byStr);
@@ -33024,6 +33141,13 @@ function runDelta(outDir, repo, opts) {
         stale
       };
     }
+    if (partly.length) {
+      partly.sort(byStr);
+      for (const path of partly) hunks.delete(path);
+      notes.push(
+        `${partly.length} staged file(s) also have unstaged changes (${partly.slice(0, 5).join(", ")}${partly.length > 5 ? ", \u2026" : ""}) \u2014 no symbol attribution for them; commit or stash the unstaged part to get it`
+      );
+    }
     if (absent.length) {
       absent.sort(byStr);
       notes.push(
@@ -33031,7 +33155,7 @@ function runDelta(outDir, repo, opts) {
       );
     }
   }
-  const res = computeDelta(graph, symbols, { files, hunks: diffHunks(repo, spec), base, notes }, opts.depth ?? DEFAULT_DEPTH);
+  const res = computeDelta(graph, symbols, { files, hunks, base, notes }, opts.depth ?? DEFAULT_DEPTH);
   const decorated = withEntries(res);
   return {
     ...decorated,
@@ -33039,6 +33163,17 @@ function runDelta(outDir, repo, opts) {
       (n) => n === "symbol index missing \u2014 symbol-level attribution disabled" ? "symbols.json missing \u2014 symbol-level attribution disabled" : n
     )
   };
+}
+function stagedBlobs(repo) {
+  const res = sh("git", ["-C", repo, "ls-files", "--stage", "-z"]);
+  return new Map(res.stdout.split("\0").flatMap((line2) => {
+    const m = /^\d+ ([0-9a-f]+) 0\t([\s\S]+)$/.exec(line2);
+    return m ? [[m[2], m[1]]] : [];
+  }));
+}
+function blobId(path) {
+  const bytes = readFileSync26(path);
+  return createHash4("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
 }
 
 // src/evidence.ts
