@@ -26,6 +26,8 @@
   digit, `¿`/`¡` or a markup opener follow; a paragraph or item with no such
   break is one sentence, full stop or not. `#` headings, code fences and
   tables are skipped. A sentence of 15 characters or fewer is not checked.
+  A fence that is never closed is text. So is an HTML comment, which the
+  viewer shows; a citation in it does not count.
 - A bold label (`**How it works.**`, `**In short:**`, alone on its line or
   not) is part of the sentence it introduces, so that sentence's citation
   covers it; a bold label with nothing after it is checked as a sentence.

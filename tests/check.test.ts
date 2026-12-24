@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildMap } from "../src/build.js";
 import { checkMap, FILES_IN_SYSTEMS_MIN, MODULES_IN_CAPABILITIES_MIN } from "../src/check.js";
+import { parseMarkdown } from "../viewer/lib/markdown.js";
 import { CITATION_EXAMPLE, CITATION_RULE, splitSentences, uncitedSentences } from "../src/model/prose.js";
 import { saveTurn } from "../src/chat.js";
 import { main } from "../src/cli.js";
@@ -30,6 +31,41 @@ describe("prose rules", () => {
       "Two",
     ]);
     expect(splitSentences("# Title\n\n```ts\nconst x = 1. Nope\n```\nDone here.")).toEqual(["Done here."]);
+  });
+
+  it("checks a claim in an HTML comment, which the viewer shows as text", () => {
+    const cited = "A job deletes expired carts [src/a.ts:3].";
+    expect(parseMarkdown(`${cited}\n\n<!-- Carts never pile up. -->`)[1]).toEqual({ t: "p", c: [{ t: "text", v: "<!-- Carts never pile up. -->" }] });
+    expect(uncitedSentences(`${cited}\n\n<!-- Carts never pile up. -->`)).toEqual(["Carts never pile up."]);
+    expect(uncitedSentences(`${cited} <!-- carts never pile up -->`)).toEqual(["carts never pile up"]);
+    expect(uncitedSentences(`<!--\nCarts never pile up.\nEvery payment is refunded.\n-->\n${cited}`)).toEqual([
+      "Carts never pile up.",
+      "Every payment is refunded.",
+    ]);
+    // `check` resolves no citation written in a comment: it proves nothing.
+    expect(uncitedSentences("<!-- Carts never pile up [src/gone.ts:3]. -->")).toEqual(["Carts never pile up (src/gone.ts:3)."]);
+    // A note too short to be a claim, and a comment that is code, are not checked.
+    expect(uncitedSentences(`${cited} <!-- draft -->`)).toEqual([]);
+    expect(uncitedSentences(`${cited}\n\n\`\`\`html\n<!-- Carts never pile up. -->\n\`\`\``)).toEqual([]);
+    const quoted = "The banner opens with `<!--` in the page [src/a.ts:1]. The template closes it with `-->` [src/a.ts:2].";
+    expect(uncitedSentences(quoted)).toEqual([]);
+    expect(uncitedSentences(quoted.replace(" [src/a.ts:1]", ""))).toEqual(["The banner opens with <!-- in the page."]);
+  });
+
+  it("skips a code fence only, not the prose around a fence that is not one", () => {
+    const claim = "Carts never pile up.";
+    for (const before of [
+      "```\nnpm test", // never closed
+      "```txt\n~~~\n```", // the other marker inside a fence
+      "````md\n```\n````", // a longer fence around a shorter one
+      "- ```sh\n  npm test\n  ```\n", // in a list item
+    ])
+      expect(uncitedSentences(`${before}\n${claim}`).join(" "), before).toContain(claim);
+    expect(uncitedSentences("```npm test``` deletes every cart of the shop.")).toHaveLength(1);
+    expect(uncitedSentences("- ```npm test``` deletes every cart of the shop.")).toHaveLength(1);
+    expect(uncitedSentences("```npm test``` deletes every cart of the shop [src/a.ts:3].")).toEqual([]);
+    for (const fence of ["```ts\nconst carts = never.pile(up);\n```", "~~~\nCarts never pile up.\n~~~", "- ```\n  Carts never pile up.\n  ```"])
+      expect(splitSentences(`${fence}\nDone here.`), fence).toEqual(["Done here."]);
   });
 
   it("flags each substantive sentence without a citation", () => {

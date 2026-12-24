@@ -10,7 +10,9 @@
 // The rule, exactly (the prompts state it from CITATION_RULE below):
 //   - Units: each paragraph (consecutive non-blank lines, joined) and each
 //     list item; code fences, `#` headings, rules and table separators are
-//     dropped.
+//     dropped. A fence is opened and closed: a marker never closed is text.
+//   - The text of an HTML comment is judged on its own, as the viewer shows
+//     it; a citation in it does not count, since no gate resolves it.
 //   - A unit splits into sentences after `.`, `!` or `?` (and the closing
 //     quotes, brackets, `*` / `_` and citations right after it, a citation
 //     path holding up to two levels of brackets) when
@@ -27,7 +29,15 @@
 
 import { citationlessClaims } from "../engine.js";
 
-const FENCE = /^\s*(```|~~~)/;
+/**
+ * What is taken out of the text before it is cut into lines, first match first:
+ * a code fence (a list item may open one) up to a marker line of the same
+ * character, at least as long; inline code, kept as it is so that a comment
+ * marker in it is code; an HTML comment (its text in group 2).
+ */
+const NOT_PROSE = /^[ \t]*(?:(?:[-*+]|\d+\.)[ \t]+)?(`{3,}(?=[^`\n]*$)|~{3,})[^\n]*\n(?:[^\n]*\n)*?[ \t]*\1[`~]*[ \t]*$|`[^`\n]*`|<!--([\s\S]*?)-->/gm;
+/** A marker at the start of a line that opens no fence: inline code between markers, or a fence never closed. */
+const unfenced = (line: string) => line.replace(/^(`{3,})([^`]+)\1/, "`$2`").replace(/^(?:`{3,}|~{3,})\s*/, "");
 const HEADING_OR_RULE = /^(#{1,6}\s|([-*_])\2{2,}\s*$)/;
 const TABLE_SEP = /^[\s:|-]+$/;
 const LIST_ITEM = /^\s*([-*+]|\d+\.)\s+/;
@@ -44,7 +54,19 @@ const SENTENCE_BREAK = /(?<=[.!?]["'”»)*_]*(?:\s*\[(?:[^[\]\n]|\[(?:[^[\]\n]|
 /** A bold label: a sentence or a line that is only `**…**` or `__…__`, with trailing punctuation (`**In short:**`, `**Title**.`). */
 const BOLD_LABEL = /^(\*\*|__)(?:(?!\1).)+\1[\s.:!?;,]*$/u;
 
-/** Paragraphs and list items of markdown-ish prose; code fences, headings and table rules dropped. */
+/** `text` without its code fences and HTML comments, and the text of each comment. */
+function splitComments(text: string): { prose: string; comments: string[] } {
+  const comments: string[] = [];
+  const prose = text.replace(NOT_PROSE, (token, fence: string | undefined, comment: string | undefined) => {
+    if (fence !== undefined) return "\n";
+    if (comment === undefined) return token;
+    comments.push(comment);
+    return " ";
+  });
+  return { prose, comments };
+}
+
+/** Paragraphs and list items of markdown-ish prose; code fences, comments, headings and table rules dropped. */
 function proseUnits(text: string): string[] {
   const units: string[] = [];
   let cur: string[] = [];
@@ -52,22 +74,15 @@ function proseUnits(text: string): string[] {
     if (cur.length) units.push(cur.join(" "));
     cur = [];
   };
-  let inFence = false;
-  for (const raw of text.replace(/<!--[\s\S]*?-->/g, " ").split(/\r?\n/)) {
-    if (FENCE.test(raw)) {
-      flush();
-      inFence = !inFence;
-      continue;
-    }
-    if (inFence) continue;
-    const t = raw.trim();
+  for (const raw of splitComments(text).prose.split(/\r?\n/)) {
+    const t = unfenced(raw.trim());
     if (!t || HEADING_OR_RULE.test(t) || (t.includes("|") && TABLE_SEP.test(t) && t.includes("-"))) {
       flush();
       continue;
     }
     if (LIST_ITEM.test(raw)) {
       flush();
-      cur.push(raw.replace(LIST_ITEM, "").trim());
+      cur.push(unfenced(raw.replace(LIST_ITEM, "").trim()));
       continue;
     }
     cur.push(t);
@@ -97,9 +112,12 @@ export function splitSentences(text: string): string[] {
   return out;
 }
 
+/** The sentences written in the HTML comments of `text`; their brackets become parentheses, so nothing in them reads as a citation. */
+const commentSentences = (text: string): string[] => splitComments(text).comments.flatMap((c) => splitSentences(c.replaceAll("[", "(").replaceAll("]", ")")));
+
 /** The substantive sentences of `text` that carry no citation. */
 export function uncitedSentences(text: string): string[] {
-  return splitSentences(text).flatMap((s) => citationlessClaims(s));
+  return [...splitSentences(text), ...commentSentences(text)].flatMap((s) => citationlessClaims(s));
 }
 
 /** Told to every agent that is handed repository text (the packs, the Ask bridge's prompts). */
