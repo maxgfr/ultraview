@@ -41588,7 +41588,9 @@ function readDiff(repo, mode, base, head) {
   if (mode === "base" && base === void 0 && raw.base.ref === "HEAD") assertNoDefaultBranch(repo);
   const notes = [...raw.notes, ...unreadParts(repo, raw)];
   const files = raw.files.filter((f) => !isOwn(f.path) && !(f.oldPath !== void 0 && isOwn(f.oldPath) && f.status !== "renamed"));
-  return { ...raw, files, notes, hunks: new Map([...raw.hunks].filter(([p]) => !isOwn(p))) };
+  const own = { ...raw, files, notes, hunks: new Map([...raw.hunks].filter(([p]) => !isOwn(p))) };
+  delete own.partlyStaged;
+  return own;
 }
 function contentHash(repo, rel2) {
   try {

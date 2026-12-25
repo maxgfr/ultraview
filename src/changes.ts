@@ -178,7 +178,11 @@ function readDiff(repo: string, mode: DiffMode, base: string | undefined, head: 
   const notes = [...raw.notes, ...unreadParts(repo, raw)];
   // ultraview's own files (model, timeline, change sets) are never part of a change.
   const files = raw.files.filter((f) => !isOwn(f.path) && !(f.oldPath !== undefined && isOwn(f.oldPath) && f.status !== "renamed"));
-  return { ...raw, files, notes, hunks: new Map([...raw.hunks].filter(([p]) => !isOwn(p))) };
+  const own: GitDelta & { partlyStaged?: unknown } = { ...raw, files, notes, hunks: new Map([...raw.hunks].filter(([p]) => !isOwn(p))) };
+  // The engine names no symbol in a file that also has unstaged changes, for an index of the
+  // files on disk. Ours is built from what is staged (src/staged.ts): the lines are the right ones.
+  delete own.partlyStaged;
+  return own;
 }
 
 function contentHash(repo: string, rel: string): string {
