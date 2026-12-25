@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, generated automatically from the [Conventional Commits](https://www.conventionalcommits.org/) by [semantic-release](https://github.com/semantic-release/semantic-release).
 
+## [1.14.10](https://github.com/maxgfr/ultraview/compare/v1.14.9...v1.14.10) (2026-12-25)
+
+### Bug Fixes
+
+* **diff:** name the staged symbols of a file that also has unstaged changes ([181a5f2](https://github.com/maxgfr/ultraview/commit/181a5f2a3bcae5daa5c1455e4c0e44117da07af9))
+
 ## [1.14.9](https://github.com/maxgfr/ultraview/compare/v1.14.8...v1.14.9) (2026-12-24)
 
 ### Bug Fixes
