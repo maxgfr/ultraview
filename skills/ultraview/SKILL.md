@@ -3,7 +3,7 @@ name: ultraview
 description: Draw an interactive, cited map of a repository, for the business and for developers, with its capabilities, systems, data, flows, saved questions and every change the agent makes. Use only when the user explicitly asks for ultraview or for a visual map of their codebase, e.g. "map my app with ultraview", "show me how this app fits together", "save this answer as a view", "what did you change, on the map", "fais-moi une carte de l'app".
 license: MIT
 metadata:
-  version: 1.14.10
+  version: 1.14.11
 ---
 
 # ultraview
