@@ -65,27 +65,27 @@ import { join as join23 } from "path";
 import { spawn } from "child_process";
 import { realpathSync as realpathSync6 } from "fs";
 import { join as join24 } from "path";
-import { isAbsolute as isAbsolute6, posix as posix7, relative as relative6, resolve as resolve9, sep as sep6 } from "path";
+import { isAbsolute as isAbsolute6, join as join25, posix as posix7, relative as relative6, resolve as resolve9, sep as sep6 } from "path";
 import { isAbsolute as isAbsolute7, posix as posix8, relative as relative7 } from "path";
 import { readFileSync as readFileSync17 } from "fs";
-import { extname as extname4, join as join25 } from "path";
+import { extname as extname4, join as join26 } from "path";
 import { randomUUID } from "crypto";
 import { lstatSync as lstatSync5, readlinkSync as readlinkSync2, renameSync as renameSync4, rmSync as rmSync4, writeFileSync as writeFileSync4 } from "fs";
-import { join as join26 } from "path";
+import { join as join27 } from "path";
 import { mkdirSync as mkdirSync3, readFileSync as readFileSync18 } from "fs";
 import { dirname as dirname7 } from "path";
 import { realpathSync as realpathSync7, statSync as statSync9 } from "fs";
-import { isAbsolute as isAbsolute8, join as join27, relative as relative8, sep as sep7 } from "path";
+import { isAbsolute as isAbsolute8, join as join28, relative as relative8, sep as sep7 } from "path";
 import { existsSync as existsSync11, mkdtempSync as mkdtempSync3, rmSync as rmSync5, statSync as statSync10, watch as watchFs, writeFileSync as writeFileSync5 } from "fs";
 import { tmpdir } from "os";
-import { join as join28 } from "path";
-import { readFileSync as readFileSync19, statSync as statSync11 } from "fs";
 import { join as join29 } from "path";
+import { readFileSync as readFileSync19, statSync as statSync11 } from "fs";
+import { join as join30 } from "path";
 import { pathToFileURL as pathToFileURL3 } from "url";
 import { readFileSync as readFileSync20, realpathSync as realpathSync8, statSync as statSync12 } from "fs";
-import { basename as basename6, isAbsolute as isAbsolute9, join as join30, relative as relative9, resolve as resolve10, sep as sep8 } from "path";
+import { basename as basename6, isAbsolute as isAbsolute9, join as join31, relative as relative9, resolve as resolve10, sep as sep8 } from "path";
 import { existsSync as existsSync12, readFileSync as readFileSync21 } from "fs";
-import { dirname as dirname8, join as join31, relative as relative10, resolve as resolve11, sep as sep9 } from "path";
+import { dirname as dirname8, join as join32, relative as relative10, resolve as resolve11, sep as sep9 } from "path";
 import { lstatSync as lstatSync3, realpathSync as realpathSync3 } from "fs";
 import { extname as extname2, isAbsolute as isAbsolute2, join as join4, relative as relative3, sep as sep4 } from "path";
 import { basename as basename3 } from "path";
@@ -98,27 +98,27 @@ import { gunzipSync } from "zlib";
 import { join as join18 } from "path";
 import { pathToFileURL as pathToFileURL2 } from "url";
 import { existsSync as existsSync13, lstatSync as lstatSync6, mkdirSync as mkdirSync4, readFileSync as readFileSync22, statSync as statSync13, writeFileSync as writeFileSync6 } from "fs";
-import { basename as basename7, dirname as dirname9, isAbsolute as isAbsolute10, join as join32, resolve as resolve12 } from "path";
+import { basename as basename7, dirname as dirname9, isAbsolute as isAbsolute10, join as join33, resolve as resolve12 } from "path";
 import { basename as basename9, relative as relative11, isAbsolute as isAbsolute12 } from "path";
-import { join as join34 } from "path";
+import { join as join35 } from "path";
 import { appendFileSync, existsSync as existsSync14, mkdirSync as mkdirSync5, readFileSync as readFileSync23, writeFileSync as writeFileSync7, renameSync as renameSync5, rmSync as rmSync6, readdirSync as readdirSync4 } from "fs";
-import { dirname as dirname10, join as join33 } from "path";
+import { dirname as dirname10, join as join34 } from "path";
 import { existsSync as existsSync15, readFileSync as readFileSync24, readdirSync as readdirSync5, statSync as statSync14 } from "fs";
-import { isAbsolute as isAbsolute11, join as join35, resolve as resolve13 } from "path";
+import { isAbsolute as isAbsolute11, join as join36, resolve as resolve13 } from "path";
 import { closeSync, fstatSync, openSync, readSync } from "fs";
 import { closeSync as closeSync2, fstatSync as fstatSync2, openSync as openSync2 } from "fs";
 import { basename as basename8 } from "path";
-import { dirname as dirname13, join as join39 } from "path";
+import { dirname as dirname13, join as join40 } from "path";
 import { existsSync as existsSync16, lstatSync as lstatSync7, readFileSync as readFileSync25, readdirSync as readdirSync6, statSync as statSync15, unlinkSync, writeFileSync as writeFileSync8 } from "fs";
-import { basename as basename10, dirname as dirname11, join as join36, resolve as resolve14 } from "path";
-import { join as join37, dirname as dirname12 } from "path";
+import { basename as basename10, dirname as dirname11, join as join37, resolve as resolve14 } from "path";
+import { join as join38, dirname as dirname12 } from "path";
 import { existsSync as existsSync17 } from "fs";
-import { join as join38, basename as basename11, extname as extname5 } from "path";
-import { join as join40 } from "path";
-import { join as join41, relative as relative12, isAbsolute as isAbsolute13 } from "path";
+import { join as join39, basename as basename11, extname as extname5 } from "path";
+import { join as join41 } from "path";
+import { join as join42, relative as relative12, isAbsolute as isAbsolute13 } from "path";
 import { createHash as createHash4 } from "crypto";
 import { readFileSync as readFileSync26, statSync as statSync16 } from "fs";
-import { join as join42, extname as extname6 } from "path";
+import { join as join43, extname as extname6 } from "path";
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
   for (var name2 in all)
@@ -370,9 +370,9 @@ var UNNAMED_RECEIVER;
 var init_types = __esm({
   "src/types.ts"() {
     "use strict";
-    ENGINE_VERSION = "2.32.7";
+    ENGINE_VERSION = "2.32.12";
     SCHEMA_VERSION = 5;
-    EXTRACTOR_VERSION = 30;
+    EXTRACTOR_VERSION = 34;
     UNNAMED_RECEIVER = "?";
   }
 });
@@ -1784,7 +1784,7 @@ function diffHunks(dir, spec, onError) {
       const count2 = m[3] === void 0 ? 1 : Number(m[3]);
       body2 = (m[1] === void 0 ? 1 : Number(m[1])) + count2;
       if (!current) continue;
-      if (count2 === 0) current.push({ start: Math.max(start2, 1), end: Math.max(start2, 1), approx: true });
+      if (count2 === 0) current.push({ start: Math.max(start2, 1), end: Math.max(start2, 1), approx: true, ...start2 < 1 ? { before: true } : {} });
       else current.push({ start: start2, end: start2 + count2 - 1 });
     }
   }
@@ -1814,6 +1814,10 @@ function cUnquote(quoted) {
     }
   }
   return Buffer.from(out2).toString("utf8");
+}
+function unstagedFiles(dir, onError) {
+  const res = worktreeDiff(dir, ["-z", "--no-renames", "--name-only"], onError);
+  return new Set(res?.stdout.split("\0").filter((p) => p.length > 0));
 }
 function untrackedFiles(dir, onError) {
   const res = sh("git", [...gitArgs(dir), "ls-files", "--others", "--exclude-standard", "-z"]);
@@ -2957,11 +2961,75 @@ function maskBraced(src, lex2) {
   }
   return mask.done();
 }
+function maskLua(src) {
+  const mask = new Mask(src);
+  const span = /--\[(=*)\[[^]*?(?:\]\1\]|$)|--[^\n]*|\[(=*)\[[^]*?(?:\]\2\]|$)|"(?:\\[^]|[^"\\\n])*"?|'(?:\\[^]|[^'\\\n])*'?/g;
+  for (const m of src.matchAll(span)) mask.blank(m.index, m.index + m[0].length);
+  return mask.done();
+}
+function maskBlocks(src, closerOf) {
+  const mask = new Mask(src);
+  const starts = [0];
+  for (let at = src.indexOf("\n"); at !== -1; at = src.indexOf("\n", at + 1)) starts.push(at + 1);
+  const lineAt22 = (i2) => src.slice(starts[i2], starts[i2 + 1] ?? src.length).trimEnd();
+  const unclosed = /* @__PURE__ */ new Set();
+  for (let i2 = 0; i2 < starts.length; i2++) {
+    const closer = closerOf(lineAt22(i2));
+    if (!closer || unclosed.has(closer.source)) continue;
+    let end = i2 + 1;
+    while (end < starts.length && !closer.test(lineAt22(end))) end++;
+    if (end === starts.length) unclosed.add(closer.source);
+    else {
+      mask.blank(starts[i2 + 1], starts[end]);
+      i2 = end;
+    }
+  }
+  return mask.done();
+}
+function matchesInCode(re, content, language) {
+  const all = [...content.matchAll(re)];
+  const last = all[all.length - 1];
+  if (!last) return all;
+  const { opener, mask, whole } = QUOTING[language];
+  const first = content.search(opener);
+  if (first === -1 || first > last.index) return all;
+  const code = mask(whole ? content : content.slice(0, last.index + last[0].length));
+  return all.filter((m) => code.charCodeAt(m.index + m[0].search(/\S/)) !== SPACE);
+}
 function pyJoin(mod, name2) {
   return /^\.+$/.test(mod) ? mod + name2 : `${mod}.${name2}`;
 }
 function relSpec(path) {
   return /^\.\.?\//.test(path) ? path : "./" + path;
+}
+function rustInlineModules(content) {
+  const head = /\bmod\s+([A-Za-z_]\w*)\s*\{/g;
+  if (!head.test(content)) return () => [];
+  const code = maskBraced(content, { nested: true, squote: "char", multiline: true, raw: "r" });
+  const opens = /* @__PURE__ */ new Map();
+  head.lastIndex = 0;
+  for (let m = head.exec(code); m; m = head.exec(code)) opens.set(head.lastIndex - 1, m[1]);
+  const stack = [];
+  const names = [];
+  let i2 = 0;
+  return (at) => {
+    for (; i2 < at; i2++) {
+      const c2 = code.charCodeAt(i2);
+      if (c2 === LBRACE) {
+        const mod = opens.get(i2);
+        stack.push(mod !== void 0);
+        if (mod !== void 0) names.push(mod);
+      } else if (c2 === RBRACE && stack.pop()) names.pop();
+    }
+    return names;
+  };
+}
+function fromFileModule(path, depth) {
+  const segs = path.split("::").map((s) => s.trim());
+  let ups = 0;
+  while (segs[ups] === "super") ups++;
+  if (!ups) return path;
+  return ups > depth ? segs.slice(depth).join("::") : ["self", ...segs.slice(ups)].join("::");
 }
 function extractImports(ext, content) {
   const specs = /* @__PURE__ */ new Map();
@@ -3043,33 +3111,37 @@ function extractImports(ext, content) {
       if (single) hard(single[1]);
     }
   } else if (ext === ".rs") {
-    let m;
     const pathed = /* @__PURE__ */ new Set();
     const pathRe = /#\[\s*path\s*=\s*"([^"]+)"\s*\]\s*(?:(?:#\[[^\]]*\]|\/\/[^\n]*)\s*)*(?:pub(?:\([^)]*\))?\s+)?mod\s+[A-Za-z_]\w*\s*;/g;
-    while (m = pathRe.exec(content)) {
+    for (const m of matchesInCode(pathRe, content, "rust")) {
       hard(`mod-path ${m[1]}`);
       pathed.add(m.index + m[0].length);
     }
     const modRe = /^[^\S\r\n]*(?:pub(?:\([^)]*\))?\s+)?mod\s+([A-Za-z_]\w*)\s*;/gm;
-    while (m = modRe.exec(content)) if (!pathed.has(m.index + m[0].length)) hard(`mod ${m[1]}`);
+    const holders = rustInlineModules(content);
+    for (const m of matchesInCode(modRe, content, "rust")) {
+      if (!pathed.has(m.index + m[0].length)) hard(`mod ${[...holders(m.index), m[1]].join("::")}`);
+    }
     const useRe = /^[^\S\r\n]*(?:pub(?:\([^)]*\))?\s+)?use\s+([^;]+);/gm;
-    while (m = useRe.exec(content)) {
-      for (const p of expandUseGroups(m[1].trim())) hard(p);
+    let inline;
+    for (const m of matchesInCode(useRe, content, "rust")) {
+      const depth = m[1].includes("super") ? (inline ??= rustInlineModules(content))(m.index).length : 0;
+      for (const p of expandUseGroups(m[1].trim())) hard(depth ? fromFileModule(p, depth) : p);
     }
   } else if (ext === ".java") {
-    let m;
     const imp = /^[^\S\r\n]*import\s+(?:static\s+)?([\w.]+(?:\.\*)?)\s*;/gm;
-    while (m = imp.exec(content)) hard(m[1]);
+    for (const m of matchesInCode(imp, content, "java")) hard(m[1]);
   } else if (ext === ".rb" || ext === ".rake") {
-    let m;
     const rel2 = /^[^\S\r\n]*require_relative\s+['"]([^'"]+)['"]/gm;
-    while (m = rel2.exec(content)) hard(relSpec(m[1]));
+    for (const m of matchesInCode(rel2, content, "ruby")) hard(relSpec(m[1]));
     const req = /^[^\S\r\n]*require\s+['"]([^'"]+)['"]/gm;
-    while (m = req.exec(content)) hard(m[1]);
+    for (const m of matchesInCode(req, content, "ruby")) hard(m[1]);
   } else if (C_CPP.has(ext)) {
-    let m;
-    const inc = /^[^\S\r\n]*#\s*include\s*"([^"]+)"/gm;
-    while (m = inc.exec(content)) hard(m[1]);
+    const inc = /^[^\S\r\n]*#\s*include\s*(?:"([^"]+)"|(<[^>\r\n]+>))/gm;
+    for (const m of matchesInCode(inc, content, "c")) {
+      if (m[1] !== void 0) hard(m[1]);
+      else soft(m[2]);
+    }
   } else if (ext === ".php") {
     let m;
     const firstType = PHP_TYPE_DECL.exec(content)?.index ?? Infinity;
@@ -3086,27 +3158,25 @@ function extractImports(ext, content) {
     }
     PHP_INCLUDE.lastIndex = Math.max(0, content.indexOf("<?"));
     while (m = PHP_INCLUDE.exec(content)) {
-      const { here, up, levels, path } = m.groups;
+      const { here, up, levels, open } = m.groups;
+      const path = m.groups.path?.replace(/\\([^])/g, (escape, c2) => c2 === open ? c2 : escape);
       if (path === void 0) continue;
       if (here) hard(relSpec(path.replace(/^\/+/, "")));
       else if (up) hard("../".repeat(Number(levels ?? 1)) + path.replace(/^\/+/, ""));
       else hard(relSpec(path));
     }
   } else if (ext === ".cs") {
-    let m;
-    const using = /^[^\S\r\n]*(?:global\s+)?using\s+(?:static\s+)?([A-Za-z_][\w.]*)\s*;/gm;
-    while (m = using.exec(content)) hard(m[1]);
+    const using = /^[^\S\r\n]*(?:global\s+)?using\s+(?:static\s+)?(?:global\s*::\s*)?([A-Za-z_][\w.]*)\s*;/gm;
+    for (const m of matchesInCode(using, content, "csharp")) hard(m[1]);
   } else if (KOTLIN.has(ext)) {
-    let m;
     const imp = /^[ \t]*import[ \t]+([\w.`*]+)/gm;
-    while (m = imp.exec(content)) {
+    for (const m of matchesInCode(imp, content, "jvm")) {
       const p = jvmPath(m[1]);
       if (p) hard(p);
     }
   } else if (SCALA.has(ext)) {
-    let m;
     const imp = /^[ \t]*import[ \t]+((?:[^\n;{]|\{[^}]*\})+)/gm;
-    while (m = imp.exec(content)) {
+    for (const m of matchesInCode(imp, content, "jvm")) {
       const out2 = [];
       let depth = 0;
       let cur = "";
@@ -3122,13 +3192,11 @@ function extractImports(ext, content) {
       for (const p of out2) hard(p);
     }
   } else if (ext === ".dart") {
-    let m;
     const re = /^[ \t]*(?:import|export|part)[ \t]+(?:'([^'\n]+)'|"([^"\n]+)")/gm;
-    while (m = re.exec(content)) hard(m[1] ?? m[2]);
+    for (const m of matchesInCode(re, content, "dart")) hard(m[1] ?? m[2]);
   } else if (ext === ".lua") {
-    let m;
     const re = /\brequire\s*\(?\s*['"]([\w-]+(?:[./][\w-]+)*)['"]/g;
-    while (m = re.exec(content)) hard(m[1]);
+    for (const m of matchesInCode(re, content, "lua")) hard(m[1]);
   } else if (SHELL.has(ext)) {
     let m;
     const re = /(?:^|[;&|]|\b(?:then|do|else)\b)[ \t]*(?:source|\.)[ \t]+([^\n]+)/gm;
@@ -3137,9 +3205,8 @@ function extractImports(ext, content) {
       if (p) hard(p);
     }
   } else if (ext === ".ex" || ext === ".exs") {
-    let m;
     const re = /^[ \t]*(?:alias|import|require|use)[ \t]+([A-Z]\w*(?:\.[A-Z]\w*)*)(?:\.\{([^}]*)\})?/gm;
-    while (m = re.exec(content)) {
+    for (const m of matchesInCode(re, content, "elixir")) {
       if (m[2] === void 0) {
         hard(m[1]);
         continue;
@@ -3156,8 +3223,8 @@ function extractImports(ext, content) {
   );
 }
 function extractPackage(ext, content) {
-  if (ext === ".java") return /^\s*package\s+([\w.]+)\s*;/m.exec(content)?.[1];
-  if (ext === ".cs") return /^\s*(?:file-scoped\s+)?namespace\s+([\w.]+)/m.exec(content)?.[1];
+  if (ext === ".java") return /^[^\S\r\n]*package\s+([\w.]+)\s*;/m.exec(content)?.[1];
+  if (ext === ".cs") return /^[^\S\r\n]*(?:file-scoped\s+)?namespace\s+([\w.]+)/m.exec(content)?.[1];
   if (KOTLIN.has(ext)) {
     const m = /^[ \t]*package[ \t]+([\w.`]+)/m.exec(content);
     return m ? m[1].replace(/`/g, "") : void 0;
@@ -3193,6 +3260,11 @@ var REGEX_AFTER;
 var REGEX_AFTER_WORD;
 var JSDOC_IMPORT;
 var CHAR_LITERAL;
+var elixirCloser;
+var rubyCloser;
+var BLOCK_COMMENT;
+var COMMENT_OR_TEXT;
+var QUOTING;
 var ID2;
 var JS_FROM;
 var JS_BARE;
@@ -3279,6 +3351,29 @@ var init_imports = __esm({
     ]);
     JSDOC_IMPORT = /\bimport\(\s*['"][^'"\n]*['"]\s*[,)]|@import\b[^'"@]{0,2048}?\bfrom\s*['"][^'"\n]*['"]/g;
     CHAR_LITERAL = /'(?:\\(?:u\{[0-9A-Fa-f]{1,6}\}|u[0-9A-Fa-f]{4}|x[0-9A-Fa-f]{2}|.)|[^\\'\n])'/y;
+    elixirCloser = (line2) => {
+      const open = /^(?!\s*#).*("""|''')$/.exec(line2);
+      return open ? new RegExp(`^\\s*${open[1]}`) : void 0;
+    };
+    rubyCloser = (line2) => {
+      if (/^=begin\b/.test(line2)) return /^=end\b/;
+      const open = /^(?!\s*#).*?<<(?:[~-]?(?:(["'`])(?<quoted>\w+)\1|(?<name>[A-Z]\w*))|[~-](?<any>[a-z_]\w*))/.exec(line2);
+      const tag = open && (open.groups.quoted ?? open.groups.name ?? open.groups.any);
+      return tag ? new RegExp(`^\\s*${tag}$`) : void 0;
+    };
+    BLOCK_COMMENT = /\/\*/;
+    COMMENT_OR_TEXT = /\/\*|"""|'''/;
+    QUOTING = {
+      java: { opener: COMMENT_OR_TEXT, mask: (src) => maskBraced(src, { triple: true, squote: "char" }) },
+      csharp: { opener: COMMENT_OR_TEXT, mask: (src) => maskBraced(src, { triple: true, squote: "char" }) },
+      c: { opener: BLOCK_COMMENT, mask: (src) => maskBraced(src, { squote: "char" }) },
+      jvm: { opener: COMMENT_OR_TEXT, mask: (src) => maskBraced(src, { nested: true, triple: true, squote: "char" }) },
+      dart: { opener: COMMENT_OR_TEXT, mask: (src) => maskBraced(src, { nested: true, triple: true, squote: "string" }) },
+      rust: { opener: /\/\*|"/, mask: (src) => maskBraced(src, { nested: true, squote: "char", multiline: true, raw: "r" }) },
+      ruby: { opener: /^=begin\b|<</m, mask: (src) => maskBlocks(src, rubyCloser), whole: true },
+      elixir: { opener: /"""|'''/, mask: (src) => maskBlocks(src, elixirCloser), whole: true },
+      lua: { opener: /--|\[=*\[|["']/, mask: maskLua }
+    };
     ID2 = "[\\w$\\u00a0-\\uffff]+";
     JS_FROM = new RegExp(
       `(?:^|[^\\w$.])(?:import|export)\\b\\s*(?:(?:type|typeof|defer|source)\\s+)?(?:${ID2}\\s*,\\s*)?(?:${ID2}|\\*\\s*(?:as\\s+${ID2})?|\\{[^{}]*\\})\\s*from\\s*['"]([^'"]+)['"]`,
@@ -3300,7 +3395,7 @@ var init_imports = __esm({
         /(?:\/\/|#(?!\[))[^\r\n?]*(?:\?(?!>)[^\r\n?]*)*/,
         /<<<[ \t]*(?<quote>['"]?)(?<tag>\w+)\k<quote>(?=\r?\n)[^]*?(?:\n[ \t]*\k<tag>\b|$)/,
         /\?>[^]*?(?:<\?(?!xml)|$)/,
-        /(?<!(?:[\w$\\]|->\s*|::\s*|\bfunction\s+))(?:require|include)(?:_once)?\s*(?:\(\s*)?(?:(?<here>__DIR__|dirname\(\s*__FILE__\s*\))\s*\.\s*|(?<up>dirname\(\s*__DIR__\s*(?:,\s*(?<levels>\d+)\s*)?\))\s*\.\s*)?['"](?<path>[^'"\r\n]+)['"]/
+        /(?<!(?:[\w$\\]|->\s*|::\s*|\bfunction\s+))(?:require|include)(?:_once)?\s*(?:\(\s*)?(?:(?<here>__DIR__|dirname\(\s*__FILE__\s*\))\s*\.\s*|(?<up>dirname\(\s*__DIR__\s*(?:,\s*(?<levels>\d+)\s*)?\))\s*\.\s*)?(?<open>['"])(?<path>(?:\\[^\r\n]|(?!\k<open>)[^\\\r\n])+)\k<open>/
       ].map((r) => r.source).join("|"),
       "gi"
     );
@@ -3819,7 +3914,7 @@ var init_c = __esm({
       // typedef struct/enum/union NAME {
       { re: /^\s*(?:typedef\s+)?(?:struct|enum|union)\s+(?<name>[A-Za-z_]\w+)\s*\{/, kind: "struct", exported: true },
       // function definition: <type ...> name(<args>) [const] {?  at column 0-ish
-      { re: new RegExp(`^${NOT_KEYWORD}[A-Za-z_][\\w\\s\\*&<>:,]*?\\b(?<name>[A-Za-z_]\\w+)\\s*\\([^;{]*\\)\\s*(?:const)?\\s*\\{?\\s*$`), kind: "function", exported: true }
+      { re: new RegExp(`^${NOT_KEYWORD}[A-Za-z_][\\w\\s\\*&<>:,]*?\\b(?<name>[A-Za-z_]\\w+)\\s*\\([^;{]*\\)\\s*(?:const\\s*)?(?:\\{\\s*)?$`), kind: "function", exported: true }
     ];
     c = {
       lang: "c/cpp",
@@ -9551,6 +9646,87 @@ var init_doc = __esm({
     DECORATION = /decorator|annotation|modifiers/;
   }
 });
+function rubyBareCalls(root, symbols, relations) {
+  const out2 = /* @__PURE__ */ new Set();
+  const declared2 = /* @__PURE__ */ new Set();
+  const methodsOf = /* @__PURE__ */ new Map();
+  for (const s of symbols) {
+    if (s.kind !== "def" && s.kind !== "attr") continue;
+    declared2.add(s.name);
+    let own = methodsOf.get(s.parent);
+    if (!own) methodsOf.set(s.parent, own = /* @__PURE__ */ new Set());
+    own.add(s.name);
+  }
+  if (!declared2.size) return out2;
+  const reaches = (type, name2) => {
+    if (methodsOf.get(void 0)?.has(name2)) return true;
+    if (type === void 0) return false;
+    const from = /* @__PURE__ */ new Set([type]);
+    for (const t of from) {
+      if (methodsOf.get(t)?.has(name2)) return true;
+      for (const r of relations) if (r.from === t) from.add(r.to);
+    }
+    return false;
+  };
+  const scopes = [{ type: void 0, bound: /* @__PURE__ */ new Set(), sites: [] }];
+  const stack = [{ node: root, scope: scopes[0] }];
+  while (stack.length) {
+    const { node, scope } = stack.pop();
+    const type = node.type;
+    let inner = scope;
+    if (SCOPES.has(type)) {
+      const own = type === "class" || type === "module" ? node.childForFieldName("name")?.text : void 0;
+      scopes.push(inner = { type: own ?? scope.type, bound: /* @__PURE__ */ new Set(), sites: [] });
+    }
+    if (type === "regex") for (const m of node.text.matchAll(/\(\?<(\w+)>/g)) inner.bound.add(m[1]);
+    const kids = node.namedChildren;
+    const named = type === "call" ? node.childForFieldName("method") : SCOPES.has(type) ? node.childForFieldName("name") : null;
+    for (let i2 = 0; i2 < kids.length; i2++) {
+      const c2 = kids[i2];
+      if (c2.type === "hash_key_symbol" && type === "keyword_pattern") inner.bound.add(c2.text);
+      if (c2.type !== "identifier") {
+        stack.push({ node: c2, scope: inner });
+        continue;
+      }
+      const binds = BINDERS.has(type) || i2 === 0 && FIRST.has(type) || i2 === 1 && (type === "match_pattern" || type === "test_pattern");
+      if (binds) inner.bound.add(c2.text);
+      else if (!NAMES.has(type) && c2.startIndex !== named?.startIndex && declared2.has(c2.text)) inner.sites.push(c2);
+    }
+  }
+  for (const { type, bound, sites } of scopes)
+    for (const s of sites) if (!bound.has(s.text) && reaches(type, s.text)) out2.add(s.startIndex);
+  return out2;
+}
+var SCOPES;
+var BINDERS;
+var FIRST;
+var NAMES;
+var init_ruby_calls = __esm({
+  "src/ast/ruby-calls.ts"() {
+    "use strict";
+    SCOPES = /* @__PURE__ */ new Set(["method", "singleton_method", "class", "module", "singleton_class"]);
+    BINDERS = /* @__PURE__ */ new Set([
+      "method_parameters",
+      "block_parameters",
+      "lambda_parameters",
+      "destructured_parameter",
+      "splat_parameter",
+      "hash_splat_parameter",
+      "block_parameter",
+      "left_assignment_list",
+      "destructured_left_assignment",
+      "rest_assignment",
+      "exception_variable",
+      "array_pattern",
+      "find_pattern",
+      "as_pattern",
+      "keyword_pattern",
+      "alternative_pattern"
+    ]);
+    FIRST = /* @__PURE__ */ new Set(["optional_parameter", "keyword_parameter", "assignment", "operator_assignment", "for", "in_clause"]);
+    NAMES = /* @__PURE__ */ new Set(["setter", "alias", "undef", "scope_resolution"]);
+  }
+});
 function heritageNodes(clause) {
   if (!clause) return [];
   const out2 = [];
@@ -9613,12 +9789,14 @@ function pythonAll(root) {
     return out2;
   };
   const isAll = (n) => n?.type === "identifier" && n.text === "__all__";
-  const added = (stmt) => {
+  const added = (stmt, inBlock) => {
     const e = stmt.namedChildren[0];
     if (!e) return [];
     if ((e.type === "assignment" || e.type === "augmented_assignment") && isAll(e.childForFieldName("left"))) {
-      if (e.type === "assignment") declared2 = true;
-      else if (e.childForFieldName("operator")?.text !== "+=") return void 0;
+      if (e.type === "assignment") {
+        declared2 = true;
+        if (!inBlock) names.clear();
+      } else if (e.childForFieldName("operator")?.text !== "+=") return void 0;
       return literals2(e.childForFieldName("right"));
     }
     const fn = e.type === "call" ? e.childForFieldName("function") : null;
@@ -9629,14 +9807,14 @@ function pythonAll(root) {
     const one = method === "append" && arg?.length === 1 ? literal2(arg[0]) : void 0;
     return one === void 0 ? void 0 : [one];
   };
-  const visit = (container) => {
+  const visit = (container, inBlock = false) => {
     for (const stmt of container.namedChildren) {
       if (MODULE_BLOCKS.has(stmt.type)) {
-        if (!visit(stmt)) return false;
+        if (!visit(stmt, true)) return false;
         continue;
       }
       if (stmt.type !== "expression_statement") continue;
-      const values = added(stmt);
+      const values = added(stmt, inBlock);
       if (values === void 0) return false;
       for (const v of values) names.add(v);
     }
@@ -9745,6 +9923,7 @@ var init_specs = __esm({
     "use strict";
     init_node();
     init_doc();
+    init_ruby_calls();
     heritageTargets = (clause) => heritageNodes(clause).map((t) => t.to);
     childOfType = (node, type) => node.namedChildren.find((c2) => c2.type === type);
     rel = (kind, from, to, node) => ({
@@ -10185,6 +10364,7 @@ var init_specs = __esm({
         // Ruby models every invocation — dotted, parenthesized, or bare command form
         // (`puts "x"`) — as a `call` node whose callee is the `method` field.
         calls: { call: "function" },
+        bareCalls: rubyBareCalls,
         // A bare `private` switches every following definition in the body to
         // private. It is a method call, not a keyword, so nothing but position says so.
         sectionVisibility: (node) => (node.type === "identifier" || node.type === "call") && /^(private|protected)$/.test(node.text) ? false : node.type === "identifier" && node.text === "public" ? true : void 0,
@@ -10261,8 +10441,12 @@ var init_specs = __esm({
           "annotation_type_body",
           "program",
           // A record's components ARE its public accessors.
-          "formal_parameters"
+          "formal_parameters",
+          // A class, record, enum or interface may be local to a method.
+          "block",
+          "constructor_body"
         ]),
+        codeBlocks: /* @__PURE__ */ new Set(["block", "constructor_body"]),
         exported: byPublicKeyword,
         imports: { import_declaration: "path" },
         calls: { method_invocation: "function", object_creation_expression: "constructor" },
@@ -10388,7 +10572,8 @@ var init_specs = __esm({
           // user-defined conversion and a finalizer were not, and both are part of
           // the type's surface.
           conversion_operator_declaration: "operator",
-          destructor_declaration: "destructor"
+          destructor_declaration: "destructor",
+          local_function_statement: "function"
         },
         containers: /* @__PURE__ */ new Set([
           "namespace_declaration",
@@ -10400,8 +10585,12 @@ var init_specs = __esm({
           // an ERROR, its members listed there.
           "ERROR",
           // A positional record's parameters ARE its public properties.
-          "parameter_list"
+          "parameter_list",
+          // Local functions, in a member or in a file's top-level statements.
+          "block",
+          "global_statement"
         ]),
+        codeBlocks: /* @__PURE__ */ new Set(["block", "global_statement"]),
         exported: byPublicKeyword,
         calls: { invocation_expression: "function", object_creation_expression: "constructor" },
         kindFrom: {
@@ -10678,8 +10867,12 @@ var init_specs = __esm({
           "class_parameters",
           "parameters",
           // The `def`s an `extension` block introduces hang directly off it.
-          "extension_definition"
+          "extension_definition",
+          // Types and `def`s local to a method, in braces or indented.
+          "block",
+          "indented_block"
         ]),
+        codeBlocks: /* @__PURE__ */ new Set(["block", "indented_block"]),
         parentFrom: {
           // `extension (queue: String) def shout` adds `shout` TO String. Without
           // this the def surfaced unparented, reading as a top-level `shout` — the
@@ -11134,7 +11327,7 @@ function readJs(node, out2) {
             if (spec.type !== "import_specifier") continue;
             const name2 = spec.childForFieldName("name")?.text;
             const alias = spec.childForFieldName("alias")?.text;
-            if (name2 && alias && alias !== name2) out2.push({ local: alias, name: unquote2(name2), from });
+            if (name2) out2.push({ local: alias ?? unquote2(name2), name: unquote2(name2), from });
           }
         }
       }
@@ -11299,7 +11492,7 @@ function capCallSites(sites, max) {
   }
   return kept.sort((a, b) => byStr(a.name, b.name) || a.line - b.line || byStr(a.receiver ?? "", b.receiver ?? "") || byStr(a.receiverIs ?? "", b.receiverIs ?? "") || byStr(a.within ?? "", b.within ?? ""));
 }
-function collectAll(root, spec, defNames, maxCalls) {
+function collectAll(root, spec, defNames, maxCalls, bareCalls) {
   const identsFound = /* @__PURE__ */ new Set();
   const wantCalls = spec.calls !== void 0;
   const calls = [];
@@ -11329,6 +11522,7 @@ function collectAll(root, spec, defNames, maxCalls) {
   while (stack.length) {
     const node = stack.pop();
     const type = node.type;
+    if (bareCalls && type === "identifier" && bareCalls.has(node.startIndex)) addCall(node.text, node);
     const kids = node.namedChildren;
     const flags2 = typeFlagsOf(type);
     if (csharp2 && (type === "using_directive" || type === "namespace_declaration" || type === "file_scoped_namespace_declaration")) {
@@ -11433,12 +11627,10 @@ function extractAst(rel2, ext, content, opts = {}) {
   if (!key || !grammarReady(key)) return void 0;
   const spec = SPECS[key];
   if (!spec) return void 0;
-  const parser2 = parserFor(key);
-  if (!parser2) return void 0;
   const lang = SPECS[grammarKeyForExt(ext) ?? key]?.lang ?? spec.lang;
   let tree = null;
   try {
-    tree = parser2.parse(content);
+    tree = parserFor(key)?.parse(content);
     if (!tree) return void 0;
     const maxSymbols = opts.maxSymbols ?? MAX_SYMBOLS;
     const symbols = [];
@@ -11484,6 +11676,7 @@ function extractAst(rel2, ext, content, opts = {}) {
     const walkChildren = (container, ctx) => {
       let sectionPublic = ctx.sectionPublic;
       const bareKind = spec.bareMembers?.[container.type];
+      if (!ctx.inFunctionBody && spec.codeBlocks?.has(container.type)) ctx = { ...ctx, inFunctionBody: true };
       if (spec.localNames && !spec.localNames(container).length) ctx = { ...ctx, locals: { names: /* @__PURE__ */ new Set(), up: ctx.locals } };
       for (const c2 of container.namedChildren) {
         if (spec.localNames) for (const name2 of spec.localNames(c2)) ctx.locals.names.add(name2);
@@ -11820,7 +12013,8 @@ function extractAst(rel2, ext, content, opts = {}) {
       root,
       spec,
       new Set(symbols.map((s) => s.name)),
-      opts.maxCalls ?? DEFAULT_MAX_CALLS
+      opts.maxCalls ?? DEFAULT_MAX_CALLS,
+      spec.bareCalls?.(root, symbols, relations)
     );
     const wantImports = opts.imports !== false;
     const refs = wantImports ? extractImports(ext, content) : [];
@@ -11896,7 +12090,7 @@ var init_extract = __esm({
     MAX_LITERAL_LEN2 = 80;
     MAX_FUNC_DEPTH = 2;
     MAX_WALK_DEPTH = 256;
-    NESTED_TYPE_KINDS = /* @__PURE__ */ new Set(["class", "struct", "enum", "interface", "trait", "type", "record", "union"]);
+    NESTED_TYPE_KINDS = /* @__PURE__ */ new Set(["class", "struct", "enum", "interface", "trait", "type", "record", "union", "object"]);
     ANON_DEFAULT_FN = /* @__PURE__ */ new Set([
       "function",
       "function_expression",
@@ -12515,6 +12709,9 @@ function buildCodeRecord(rel2, ext, size, content, hash, lang, opts = {}) {
   }
   return record22;
 }
+function detached(record22) {
+  return JSON.parse(JSON.stringify(record22));
+}
 function normalizeScope(root, scope) {
   let s = scope.replace(/\\/g, "/");
   if (isAbsolute(s)) {
@@ -12700,7 +12897,7 @@ function scanRepo(root, opts = {}) {
       }
     }
     if (kind === "doc" && content) docText.set(f.rel, content);
-    files.push(record22);
+    files.push(detached(record22));
   }
   files.sort(byKey((f) => f.rel));
   if (cache !== void 0 && files.length !== cache.size) {
@@ -12848,6 +13045,45 @@ function parseCacheEntries(value) {
   }
   return cache;
 }
+function* cacheText(head, files) {
+  let piece = `${JSON.stringify(head).slice(0, -1)},${HEAD_END}`;
+  let sep102 = "\n";
+  for (const [rel2, entry2] of files) {
+    piece += `${sep102}${JSON.stringify(rel2)}:${JSON.stringify(entry2)}`;
+    sep102 = ",\n";
+    if (piece.length >= PIECE) {
+      yield piece;
+      piece = "";
+    }
+  }
+  yield `${piece}
+}}
+`;
+}
+function parseCacheText(bytes, piece = PIECE) {
+  const headEnd2 = bytes.indexOf(10);
+  const head = headEnd2 === -1 ? "" : bytes.subarray(0, headEnd2).toString("utf8");
+  if (!head.endsWith(HEAD_END)) return JSON.parse(bytes.toString("utf8"));
+  const end = bytes.length - "\n}}\n".length;
+  if (bytes.subarray(end).toString("utf8") !== "\n}}\n") throw new SyntaxError("cache.json: cut short");
+  const value = JSON.parse(`${head}}}`);
+  const files = /* @__PURE__ */ Object.create(null);
+  for (let from = headEnd2 + 1; from < end; ) {
+    let to = end;
+    if (end - from > piece) {
+      to = bytes.lastIndexOf(10, from + piece);
+      if (to < from) to = bytes.indexOf(10, from);
+      if (to > end) to = end;
+    }
+    const last = to === end;
+    if (!last && bytes[to - 1] !== COMMA) throw new SyntaxError("cache.json: an entry follows the last one");
+    const entries = JSON.parse(`{${bytes.subarray(from, last ? to : to - 1).toString("utf8")}}`);
+    for (const rel2 of Object.keys(entries)) files[rel2] = entries[rel2];
+    from = to + 1;
+  }
+  value.files = files;
+  return value;
+}
 function extractionProfile(files, maxCallsPerFile, ast, known) {
   const grammars = grammarKeysForExts(files.filter((f) => f.kind === "code").map((f) => f.ext)).filter(ast);
   const profile = maxCallsPerFile === void 0 ? { grammars } : { grammars, maxCallsPerFile };
@@ -12934,6 +13170,9 @@ var kinds;
 var symbolText;
 var fileText;
 var fileLists;
+var HEAD_END;
+var PIECE;
+var COMMA;
 var init_cache = __esm({
   "src/cache.ts"() {
     "use strict";
@@ -12949,6 +13188,9 @@ var init_cache = __esm({
     symbolText = ["parent", "parentPath", "signature", "doc"];
     fileText = ["title", "summary", "pkg"];
     fileLists = ["idents", "importedNames", "terms"];
+    HEAD_END = '"files":{';
+    PIECE = 1 << 24;
+    COMMA = 44;
   }
 });
 function resolveEngineUrl(here = fileURLToPath2(import.meta.url)) {
@@ -13166,11 +13408,11 @@ function readPersistedIndex(repo, indexDir = INDEX_DIR) {
   return "unusable" in read ? void 0 : read;
 }
 function inspectPersistedIndex(repo, indexDir = INDEX_DIR) {
-  let text2;
+  let bytes;
   let written;
   try {
     const path = join6(indexDirPath(repo, indexDir), "cache.json");
-    text2 = readFileSync5(path, "utf8");
+    bytes = readFileSync5(path);
     written = statSync4(path).mtimeMs;
   } catch (e) {
     const code = e.code;
@@ -13178,7 +13420,7 @@ function inspectPersistedIndex(repo, indexDir = INDEX_DIR) {
   }
   let parsed2;
   try {
-    parsed2 = JSON.parse(text2);
+    parsed2 = parseCacheText(bytes);
   } catch {
     return { unusable: "corrupt" };
   }
@@ -13626,6 +13868,10 @@ function tolerantJsonParse(text2) {
     return void 0;
   }
 }
+function parseManifest(text2) {
+  const value = tolerantJsonParse(text2);
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? value : void 0;
+}
 function resolveExtends(fileSet, fromDir, ext, packages) {
   const base = norm(posix2.join(fromDir, ext));
   const cands = ext.endsWith(".json") ? [base] : [base + ".json", posix2.join(base, "tsconfig.json")];
@@ -13647,17 +13893,24 @@ function resolveExtends(fileSet, fromDir, ext, packages) {
   }
   return void 0;
 }
-function readTsConfig(root, fileSet, rel2, warnings, seen, packages) {
-  if (seen.has(rel2)) return void 0;
+function readTsConfig(root, fileSet, rel2, warnings, seen, packages, known) {
+  if (known.configs.has(rel2)) return known.configs.get(rel2);
+  if (seen.has(rel2)) {
+    known.cuts++;
+    return void 0;
+  }
   seen.add(rel2);
+  const cuts = known.cuts;
   try {
-    return readTsConfigOnce(root, fileSet, rel2, warnings, seen, packages);
+    const eff = readTsConfigOnce(root, fileSet, rel2, warnings, seen, packages, known);
+    if (known.cuts === cuts) known.configs.set(rel2, eff);
+    return eff;
   } finally {
     seen.delete(rel2);
   }
 }
-function readTsConfigOnce(root, fileSet, rel2, warnings, seen, packages) {
-  const cfg = tolerantJsonParse(readText(join10(root, rel2)));
+function readTsConfigOnce(root, fileSet, rel2, warnings, seen, packages, known) {
+  const cfg = parseManifest(readText(join10(root, rel2)));
   if (cfg === void 0) {
     warnings.push(`unparseable ${rel2} \u2014 its path aliases were ignored`);
     return void 0;
@@ -13672,7 +13925,7 @@ function readTsConfigOnce(root, fileSet, rel2, warnings, seen, packages) {
       if (/^\.\.?\//.test(ext)) warnings.push(`${rel2} extends "${ext}" which is missing \u2014 its path aliases were ignored`);
       continue;
     }
-    const inherited = readTsConfig(root, fileSet, baseRel, warnings, seen, packages);
+    const inherited = readTsConfig(root, fileSet, baseRel, warnings, seen, packages, known);
     if (inherited?.baseUrl !== void 0) {
       eff.baseUrl = inherited.baseUrl;
       eff.baseUrlDir = inherited.baseUrlDir;
@@ -13709,6 +13962,9 @@ function flattenExportTargets(value, out2) {
     for (const k of keys) flattenExportTargets(value[k], out2);
   }
 }
+function byPrecedence(a, b) {
+  return Number(a.star) - Number(b.star) || b.key.indexOf("*") - a.key.indexOf("*") || b.key.length - a.key.length || byStr(a.key, b.key);
+}
 function parseExportEntries(exportsField) {
   if (exportsField === void 0 || exportsField === null) return [];
   const entries = [];
@@ -13727,7 +13983,7 @@ function parseExportEntries(exportsField) {
       push2(".", exportsField);
     }
   }
-  entries.sort((a, b) => Number(a.star) - Number(b.star) || b.key.length - a.key.length || (a.key < b.key ? -1 : 1));
+  entries.sort(byPrecedence);
   return entries;
 }
 function parseImportEntries(importsField) {
@@ -13739,7 +13995,7 @@ function parseImportEntries(importsField) {
     flattenExportTargets(value, targets);
     if (targets.length) entries.push({ key, star: key.includes("*"), targets });
   }
-  entries.sort((a, b) => Number(a.star) - Number(b.star) || b.key.length - a.key.length || byStr(a.key, b.key));
+  entries.sort(byPrecedence);
   return entries;
 }
 function matchEntryTargets(entries, key) {
@@ -13891,7 +14147,7 @@ function buildResolveContext(scan2) {
   const packageScopes = [];
   for (const rel2 of fileSet) {
     if (rel2 !== "package.json" && !rel2.endsWith("/package.json")) continue;
-    const pkg = tolerantJsonParse(readText(join10(scan2.root, rel2)));
+    const pkg = parseManifest(readText(join10(scan2.root, rel2)));
     if (pkg === void 0) {
       pkgWarnings.push(`unparseable ${rel2} \u2014 skipped for workspace resolution`);
       continue;
@@ -13913,12 +14169,13 @@ function buildResolveContext(scan2) {
   workspacePackages.sort((a, b) => b.name.length - a.name.length);
   packageScopes.sort((a, b) => b.dir.length - a.dir.length || byStr(a.dir, b.dir));
   const tsConfigs = [];
+  const known = { configs: /* @__PURE__ */ new Map(), cuts: 0 };
   for (const rel2 of fileSet) {
     const base = rel2.slice(rel2.lastIndexOf("/") + 1);
     const isRootBase = rel2 === "tsconfig.base.json";
     if (base !== "tsconfig.json" && base !== "jsconfig.json" && !isRootBase) continue;
     const dir = rel2.includes("/") ? posix2.dirname(rel2) : "";
-    const eff = readTsConfig(scan2.root, fileSet, rel2, warnings, /* @__PURE__ */ new Set(), workspacePackages);
+    const eff = readTsConfig(scan2.root, fileSet, rel2, warnings, /* @__PURE__ */ new Set(), workspacePackages, known);
     if (!eff || !eff.paths && eff.baseUrl === void 0) continue;
     const baseUrl = eff.baseUrl === void 0 ? eff.pathsDir : eff.baseUrl.startsWith(CONFIG_DIR) ? norm(posix2.join(dir, eff.baseUrl.slice(CONFIG_DIR.length))).replace(/^\.$/, "") : norm(posix2.join(eff.baseUrlDir, eff.baseUrl)).replace(/^\.$/, "");
     const fromBase = posix2.relative(baseUrl, dir) || ".";
@@ -13989,7 +14246,7 @@ function buildResolveContext(scan2) {
   const phpPsr4 = [];
   for (const rel2 of fileSet) {
     if (rel2 !== "composer.json" && !rel2.endsWith("/composer.json")) continue;
-    const composer = tolerantJsonParse(readText(join10(scan2.root, rel2)));
+    const composer = parseManifest(readText(join10(scan2.root, rel2)));
     if (!composer) {
       warnings.push(`unparseable ${rel2} \u2014 skipped for PHP PSR-4 resolution`);
       continue;
@@ -14007,8 +14264,15 @@ function buildResolveContext(scan2) {
   }
   phpPsr4.sort((a, b) => b.prefix.length - a.prefix.length);
   const csharpNamespaces = /* @__PURE__ */ new Map();
+  const csharpTypes = /* @__PURE__ */ new Map();
   for (const f of scan2.files) {
     if (f.ext !== ".cs" || !f.pkg) continue;
+    for (const s of f.symbols) {
+      if (s.parent || !CSHARP_TYPE_KINDS.has(s.kind)) continue;
+      const name2 = `${f.pkg}.${s.name}`;
+      const cur = csharpTypes.get(name2);
+      if (cur === void 0 || byStr(f.rel, cur) < 0) csharpTypes.set(name2, f.rel);
+    }
     let arr2 = csharpNamespaces.get(f.pkg);
     if (!arr2) csharpNamespaces.set(f.pkg, arr2 = []);
     arr2.push(f.rel);
@@ -14060,6 +14324,7 @@ function buildResolveContext(scan2) {
     rubyLibRoots: [...rubyLibRoots].sort(byLen),
     phpPsr4,
     csharpNamespaces,
+    csharpTypes,
     warnings
   };
 }
@@ -14215,6 +14480,7 @@ function resolvePython(fromRel, spec, ctx) {
     const init2 = firstExisting(ctx, [posix2.join(dir, "__init__.py")]);
     return init2 ? { kind: "resolved", target: init2 } : { kind: "external" };
   }
+  if (ctx.pyMisses?.has(spec)) return { kind: "external" };
   const enclosing = [];
   const others = [];
   for (const root of ctx.pyRoots) {
@@ -14224,17 +14490,31 @@ function resolvePython(fromRel, spec, ctx) {
     const hit = probeModule(root, spec);
     if (hit) return { kind: "resolved", target: hit };
   }
+  (ctx.pyMisses ??= /* @__PURE__ */ new Set()).add(spec);
   return { kind: "external" };
 }
 function resolveGo(fromRel, spec, ctx) {
   if (!ctx.goModules.length) return { kind: "external" };
+  const dir = fromRel.includes("/") ? posix2.dirname(fromRel) : "";
+  const homes = ctx.goHomeMemo ??= /* @__PURE__ */ new Map();
+  let home = homes.get(dir);
+  if (home === void 0) {
+    home = ctx.goModules.find((g) => !g.dir || dir === g.dir || dir.startsWith(g.dir + "/")) ?? null;
+    homes.set(dir, home);
+  }
+  const key = (home ? home.dir : "\0") + "\0" + spec;
+  const memo3 = ctx.goMemo ??= /* @__PURE__ */ new Map();
+  let r = memo3.get(key);
+  if (!r) memo3.set(key, r = resolveGoFrom(home, spec, ctx));
+  return { ...r };
+}
+function resolveGoFrom(home, spec, ctx) {
   const probePkg = (dir) => {
     const d = norm(dir).replace(/^\.$/, "");
     const inDir = filesInDir(ctx, d, ".go");
     const rep = inDir.find((f) => !f.endsWith("_test.go")) ?? inDir[0];
     return rep ? { kind: "resolved", target: rep } : { kind: "dangling", reason: "missing-package" };
   };
-  const home = ctx.goModules.find((g) => !g.dir || fromRel === g.dir || fromRel.startsWith(g.dir + "/"));
   if (home) {
     for (const r of home.replaces) {
       if (spec !== r.from && !spec.startsWith(r.from + "/")) continue;
@@ -14271,8 +14551,9 @@ function resolveRust(fromRel, spec, ctx) {
   const isRootish = stem22 === "mod" || stem22 === "lib" || stem22 === "main";
   const childDir = isRootish ? fromDir : posix2.join(fromDir, stem22);
   if (spec.startsWith("mod ")) {
-    const name2 = spec.slice(4);
-    const hit2 = probeMod(childDir, name2) ?? (isRootish ? void 0 : probeMod(fromDir, name2));
+    const path = spec.slice(4).split("::");
+    const name2 = path.pop();
+    const hit2 = probeMod(posix2.join(childDir, ...path), name2) ?? (isRootish ? void 0 : probeMod(posix2.join(fromDir, ...path), name2));
     return hit2 ? { kind: "resolved", target: hit2 } : { kind: "dangling", reason: "missing-module" };
   }
   if (spec.startsWith("mod-path ")) {
@@ -14402,6 +14683,7 @@ function resolveJvm(fromRel, spec, ctx) {
   return hit ? { kind: "resolved", target: hit } : { kind: "external" };
 }
 function resolveC(fromRel, spec, ctx) {
+  if (spec.startsWith("<")) return resolveBracketed(spec, ctx);
   const fromDir = fromRel.includes("/") ? posix2.dirname(fromRel) : "";
   let hit = firstExisting(ctx, [posix2.join(fromDir, spec)]);
   if (!hit) {
@@ -14423,6 +14705,24 @@ function resolveC(fromRel, spec, ctx) {
   if (hit) return { kind: "resolved", target: hit };
   if (SYSTEM_HEADERS.has(spec) || SYSTEM_HEADER_DIR.test(spec)) return { kind: "external" };
   return { kind: "dangling", reason: "missing-include" };
+}
+function resolveBracketed(spec, ctx) {
+  const memo3 = ctx.cRootMemo ??= /* @__PURE__ */ new Map();
+  let hit = memo3.get(spec);
+  if (hit === void 0) {
+    const name2 = spec.slice(1, -1).trim();
+    const found = /* @__PURE__ */ new Set();
+    if (!SYSTEM_HEADERS.has(name2) && !SYSTEM_HEADER_DIR.test(name2)) {
+      for (const root of ctx.cIncludeRoots) {
+        const target = firstExisting(ctx, [posix2.join(root, name2)]);
+        if (target) found.add(target);
+        if (found.size > 1) break;
+      }
+    }
+    hit = found.size === 1 ? [...found][0] : null;
+    memo3.set(spec, hit);
+  }
+  return hit ? { kind: "resolved", target: hit } : { kind: "external" };
 }
 function resolveRuby(fromRel, spec, ctx) {
   if (spec.startsWith(".")) {
@@ -14475,7 +14775,14 @@ function resolveCsharp(spec, ctx) {
   const exact = ctx.csharpNamespaces.get(spec);
   if (exact?.length) return { kind: "resolved", target: exact[0] };
   const best = (ctx.csharpPrefix ??= buildCsharpPrefix(ctx.csharpNamespaces)).get(spec);
-  return best ? { kind: "resolved", target: best } : { kind: "external" };
+  if (best) return { kind: "resolved", target: best };
+  if (ctx.csharpTypes && spec.length <= MAX_CSHARP_NAME) {
+    for (let name2 = spec; name2.includes("."); name2 = name2.slice(0, name2.lastIndexOf("."))) {
+      const file = ctx.csharpTypes.get(name2);
+      if (file !== void 0) return { kind: "resolved", target: file };
+    }
+  }
+  return { kind: "external" };
 }
 function csharpTree(namespaces) {
   const root = { within: /* @__PURE__ */ new Map() };
@@ -14595,6 +14902,7 @@ var CONDITION_PRIORITY;
 var MAX_EXPORT_TARGETS;
 var SYSTEM_HEADERS;
 var SYSTEM_HEADER_DIR;
+var CSHARP_TYPE_KINDS;
 var MAX_CSHARP_NAME;
 var RESOLVER_EXTS;
 var init_resolve = __esm({
@@ -14712,6 +15020,7 @@ var init_resolve = __esm({
       "windows.h"
     ]);
     SYSTEM_HEADER_DIR = /^(?:sys|arpa|netinet|net)\//;
+    CSHARP_TYPE_KINDS = /* @__PURE__ */ new Set(["class", "struct", "interface", "enum", "record"]);
     MAX_CSHARP_NAME = 1023;
     RESOLVER_EXTS = /* @__PURE__ */ new Set([".go", ".rs", ".java", ".rb", ".rake", ".php", ".cs", ".dart", ".lua", ".ex", ".exs"]);
   }
@@ -14925,17 +15234,20 @@ function resolveAll(scan2, importPairs, ctx) {
     for (const r of f.relations) {
       const said = r.within === void 0 ? void 0 : scope.csharpBase(f, r).files;
       const renamed = said ? { name: r.to, files: said } : aliases.names.get(r.to);
+      const own = renamed !== void 0 && "own" in renamed;
       const name2 = renamed?.name ?? r.to;
       const group = defs.get(name2)?.get(family);
       if (!group) continue;
       let target;
-      if (renamed) {
+      if (renamed && !(own && group.byFile.has(f.rel))) {
         if (!renamed.files) continue;
         target = pickCandidate(f.rel, scope.within(group, [...renamed.files], name2), scope.namespaceOf);
-      } else {
+      }
+      if (!renamed || own && !target) {
         const imported = scope.reached(group, f, name2);
         const local = group.byFile.get(f.rel);
         if (local) imported.push(local);
+        if (!imported.length && scope.importedFromPackage(f, name2)) continue;
         target = pickCandidate(f.rel, imported.length ? imported : group.list, scope.namespaceOf);
       }
       if (!target) continue;
@@ -15335,9 +15647,29 @@ var init_paths = __esm({
 function symbolId(s) {
   return s.parent ? `${s.file}#${s.parent}/${s.name}` : `${s.file}#${s.name}`;
 }
-function toNode(s) {
+function sharedIdsOf(symbols) {
+  let shared = sharedIds.get(symbols);
+  if (shared !== void 0) return shared;
+  shared = null;
+  const pathOf = /* @__PURE__ */ new Map();
+  for (const s of symbols) {
+    if (s.parent === void 0 || REFERENCE_KINDS.has(s.kind)) continue;
+    const id = symbolId(s);
+    const path = s.parentPath ?? s.parent;
+    const known = pathOf.get(id);
+    if (known === void 0) pathOf.set(id, path);
+    else if (known !== path) (shared ??= /* @__PURE__ */ new Set()).add(id);
+  }
+  sharedIds.set(symbols, shared);
+  return shared;
+}
+function symbolIdIn(symbols, s) {
+  const id = symbolId(s);
+  return s.parentPath !== void 0 && sharedIdsOf(symbols)?.has(id) ? `${s.file}#${s.parentPath}/${s.name}` : id;
+}
+function toNode(s, id) {
   return {
-    id: symbolId(s),
+    id,
     name: s.name,
     kind: s.kind,
     file: s.file,
@@ -15351,12 +15683,15 @@ function toNode(s) {
 function buildSymbolGraph(scan2, importPairs) {
   const nodes = /* @__PURE__ */ new Map();
   const perFile = /* @__PURE__ */ new Map();
+  const symbolsOf = new Map(scan2.files.map((f) => [f.rel, f.symbols]));
+  const idOf = (s) => symbolIdIn(symbolsOf.get(s.file) ?? [], s);
   for (const f of scan2.files) {
     const usable = [];
     for (const s of f.symbols) {
       if (REFERENCE_KINDS.has(s.kind)) continue;
       usable.push(s);
-      nodes.set(symbolId(s), toNode(s));
+      const id = idOf(s);
+      nodes.set(id, toNode(s, id));
     }
     perFile.set(f.rel, usable);
   }
@@ -15377,7 +15712,7 @@ function buildSymbolGraph(scan2, importPairs) {
       const caller = enclosingAmong(own, c2.line);
       if (!caller) continue;
       const hit = bind(c2, caller);
-      if (hit) add(symbolId(caller), symbolId(hit.def), "calls");
+      if (hit) add(idOf(caller), idOf(hit.def), "calls");
     }
   }
   const typeIdByNameFile = /* @__PURE__ */ new Map();
@@ -15392,7 +15727,7 @@ function buildSymbolGraph(scan2, importPairs) {
     const to = typeIdByNameFile.get(`${r.to} ${r.toFile}`);
     if (from && to) add(from, to, r.kind);
   }
-  for (const { sub, sup } of overridePairs(scan2, relations)) add(symbolId(sub), symbolId(sup), "overrides");
+  for (const { sub, sup } of overridePairs(scan2, relations)) add(idOf(sub), idOf(sup), "overrides");
   const edges = [...agg.values()].sort(
     (a, b) => byStr(a.from, b.from) || byStr(a.kind, b.kind) || byStr(a.to, b.to)
   );
@@ -15455,11 +15790,14 @@ function overridePairs(scan2, relations) {
 function rootIdsFor(graph, ref2) {
   if (graph.nodes.has(ref2)) return [ref2];
   for (const reading of symbolRefReadings(ref2)) {
-    const parent = reading.parent?.slice(reading.parent.lastIndexOf("/") + 1);
+    const asked = reading.parent;
+    const last = asked?.slice(asked.lastIndexOf("/") + 1);
     const ids = (graph.byName.get(reading.name) ?? []).filter((id) => {
       const n = graph.nodes.get(id);
       if (reading.file !== void 0 && n.file !== reading.file) return false;
-      return parent === void 0 || id === `${n.file}#${parent}/${n.name}`;
+      if (asked === void 0) return true;
+      const path = id.slice(n.file.length + 1, -n.name.length - 1);
+      return path === last || path === asked || path.endsWith(`/${asked}`);
     });
     if (ids.length) return ids;
   }
@@ -15555,6 +15893,7 @@ function callPath(graph, fromRef, toRef, opts = {}) {
 }
 var SEP2;
 var REFERENCE_KINDS;
+var sharedIds;
 var METHOD_KINDS;
 var MAX_DEPTH;
 var MAX_NODES;
@@ -15573,6 +15912,7 @@ var init_symbolgraph = __esm({
     init_util();
     SEP2 = "\0";
     REFERENCE_KINDS = /* @__PURE__ */ new Set(["reexport", "reexport-all", "default"]);
+    sharedIds = /* @__PURE__ */ new WeakMap();
     METHOD_KINDS = /* @__PURE__ */ new Set(["method", "function", "def", "getter", "setter", "operator"]);
     MAX_DEPTH = 5;
     MAX_NODES = 400;
@@ -16283,7 +16623,7 @@ function runSearch(scan2, query, opts = {}) {
   }
   scored.sort((a, b) => b.score - a.score || byStr(a.d.file, b.d.file));
   const kept = (opts.exact ? scored.filter((s) => s.matched.length) : scored).slice(0, opts.limit ?? DEFAULT_LIMIT).map(resultOf);
-  return { results: kept, explain: explainOf(query, terms, df, fuzzyCandidates, kept, keep) };
+  return { results: kept, explain: explainOf(query, terms, docs, df, fuzzyCandidates, kept, keep) };
 }
 function resultOf({ d, score, matched, matchedFields, symbolTerms, fuzzyHit }) {
   const ranked = d.decls.map((decl) => {
@@ -16308,7 +16648,7 @@ function resultOf({ d, score, matched, matchedFields, symbolTerms, fuzzyHit }) {
   if (!matched.length) result.bridgedOnly = true;
   return result;
 }
-function explainOf(query, terms, df, fuzzyCandidates, kept, keep) {
+function explainOf(query, terms, docs, df, fuzzyCandidates, kept, keep) {
   const diagnostics = terms.map((term) => {
     const frequency = df.get(term) ?? 0;
     const candidates = frequency === 0 ? fuzzyCandidates.get(term) ?? [] : [];
@@ -16318,7 +16658,7 @@ function explainOf(query, terms, df, fuzzyCandidates, kept, keep) {
   const unresolvedTerms = diagnostics.filter((d) => d.df === 0 && !d.bridge).map((d) => d.term).sort(byStr);
   const single = !/\s/.test(query.trim()) && !hasCjk(query);
   const parts2 = single ? keywords(query, keep).map((k) => subtokens(k)[0]).filter((t) => t !== void 0) : [];
-  const wholeIdentifier = !single || !terms.length ? void 0 : parts2.length > 1 ? { term: query.trim(), df: Math.min(...parts2.map((t) => df.get(t) ?? 0)) } : { term: terms[0], df: df.get(terms[0]) ?? 0 };
+  const wholeIdentifier = !single || !terms.length ? void 0 : parts2.length > 1 ? { term: query.trim(), df: docs.filter((d) => parts2.every((t) => d.all.has(t))).length } : { term: terms[0], df: df.get(terms[0]) ?? 0 };
   const bridgedOnlyResults = kept.filter((r) => r.bridgedOnly).length;
   const allBridged = kept.length > 0 && bridgedOnlyResults === kept.length;
   const missingIdentifier = wholeIdentifier?.df === 0;
@@ -17274,9 +17614,76 @@ function createBindScope(scan2, pairs, ctxIn) {
     if (!alias) return { name: r.to };
     return { name: alias.name, files: alias.files === null ? [] : alias.files.length ? alias.files : void 0 };
   };
+  let repoNames;
+  const namesOfRepo = () => {
+    if (repoNames) return repoNames;
+    repoNames = { packages: /* @__PURE__ */ new Set(), segments: /* @__PURE__ */ new Set(), modules: /* @__PURE__ */ new Set(), php: /* @__PURE__ */ new Set() };
+    for (const file of scan2.files) {
+      const family = familyOf(file.lang);
+      if (JVM.has(family) && file.pkg !== void 0) {
+        repoNames.packages.add(file.pkg);
+        for (const seg of file.pkg.split(".").slice(1)) repoNames.segments.add(seg);
+      } else if (family === "python") {
+        for (const seg of file.rel.replace(/\.\w+$/, "").split("/")) repoNames.modules.add(seg);
+      } else if (family === "php") repoNames.php.add(file.rel.split("/").slice(-2).join("/").toLowerCase());
+    }
+    return repoNames;
+  };
+  const isOutside = (f, spec, own) => {
+    if (resolveImport(f.rel, f.ext, spec, ctx).kind !== "external") return false;
+    switch (familyOf(f.lang)) {
+      case "rust": {
+        const head = spec.split("::")[0].trim();
+        return RUST_STD.has(head) || ctx.rustCrates.length > 0 && !["crate", "super", "self"].includes(head) && !own.has(head);
+      }
+      case "java":
+      case "kotlin":
+      case "scala": {
+        const segs = spec.split(".");
+        const { packages, segments } = namesOfRepo();
+        return !segments.has(segs[0]) && !segs.some((_, i2) => i2 > 0 && packages.has(segs.slice(0, i2).join(".")));
+      }
+      case "python": {
+        const head = spec.split(".")[0];
+        if (spec.startsWith(".")) return false;
+        if (!namesOfRepo().modules.has(head)) return true;
+        const beside = dirOf(f.rel) ? `${dirOf(f.rel)}/${head}` : head;
+        return PYTHON_STD.has(head) && !ctx.fileSet.has(`${beside}.py`) && !ctx.fileSet.has(`${beside}.pyi`) && !ctx.dirSet.has(beside);
+      }
+      case "php": {
+        const segs = spec.split("\\");
+        return segs.length > 1 && ctx.phpPsr4.some((p) => p.prefix) && !namesOfRepo().php.has(`${segs.slice(-2).join("/")}.php`.toLowerCase());
+      }
+      default:
+        return false;
+    }
+  };
+  const outsideNames = (f) => {
+    const family = familyOf(f.lang);
+    const sep102 = family === "rust" ? "::" : family === "php" ? "\\" : ".";
+    const specs = /* @__PURE__ */ new Map();
+    const declared2 = new Set(f.symbols.filter((s) => !REFERENCE_KINDS3.has(s.kind)).map((s) => s.name));
+    const own = new Set(declared2);
+    for (const r of f.refs) {
+      if (r.kind !== "import" || family === "python" && !r.soft && r.spec.includes(".")) continue;
+      if (r.spec.startsWith("mod ")) {
+        own.add(r.spec.slice(4).split("::").pop());
+        continue;
+      }
+      const at = r.spec.lastIndexOf(sep102);
+      const name2 = r.spec.slice(at === -1 ? 0 : at + sep102.length).trim();
+      if (!/^\w+$/.test(name2)) continue;
+      const from = family === "python" && r.soft ? r.spec.slice(0, Math.max(at, 0)) || "." : r.spec;
+      specs.set(name2, [...specs.get(name2) ?? [], from]);
+    }
+    if (family === "rust") for (const name2 of specs.keys()) own.add(name2);
+    const renamed = new Set((f.importAliases ?? []).map((a) => a.name));
+    return [...specs].filter(([name2, from]) => !renamed.has(name2) && !declared2.has(name2) && from.every((spec) => isOutside(f, spec, own))).map(([name2]) => name2);
+  };
   const aliases = (f) => {
     const goFile = f.lang === "go";
-    if (!f.importAliases?.length && !(goFile && f.refs.length)) return NO_ALIASES;
+    const plain2 = NAMED_IMPORTS.has(familyOf(f.lang)) && f.refs.length > 0;
+    if (!f.importAliases?.length && !(goFile && f.refs.length) && !plain2) return NO_ALIASES;
     const files = aliasFiles();
     let a = files.get(f.rel);
     if (a) return a;
@@ -17326,14 +17733,35 @@ function createBindScope(scan2, pairs, ctxIn) {
           }
         }
         if (a.names.has(al.local)) continue;
+        if (al.name === al.local && familyOf(f.lang) === "js") {
+          if (t) a.names.set(al.local, { name: al.name, files: [t], own: true });
+          else if (isPackageOutside(al.from) && external(al.from)) a.names.set(al.local, { name: al.name, files: null, external: true });
+          continue;
+        }
         const name2 = al.name === "default" ? (t ? defaultOf(t) : void 0) ?? al.local : al.name;
         a.names.set(al.local, { name: name2, files: t ? [t] : null, ...t ? {} : { external: external(al.from) } });
       }
     }
+    if (plain2) {
+      for (const name2 of outsideNames(f)) if (!a.names.has(name2) && !a.modules.has(name2)) a.names.set(name2, { name: name2, files: null, external: true });
+    }
     files.set(f.rel, a);
     return a;
   };
-  return { namespaceOf: (rel2) => fileOf(rel2)?.pkg, targets: (rel2) => targetsOf.get(rel2), reached, within: within3, aliases, csharpType, csharpBase };
+  const isPackageOutside = (spec) => /^(?:node|bun|npm|jsr|https?):/.test(spec) || /^(?:@[\w.-]+\/)?[\w.-]+(?:\/|$)/.test(spec) && !spec.startsWith(".") && !ctx.workspacePackages.some((p) => spec === p.name || spec.startsWith(`${p.name}/`));
+  const jsOutside = /* @__PURE__ */ new Map();
+  const importedFromPackage = (f, name2) => {
+    if (familyOf(f.lang) !== "js" || !f.importedNames?.includes(name2)) return false;
+    let outside = jsOutside.get(f.rel);
+    if (outside === void 0) {
+      ctx ??= resolveContextFor(scan2);
+      const unplaced = f.refs.filter((r) => r.kind === "import" && resolveImport(f.rel, f.ext, r.spec, ctx).kind !== "resolved");
+      outside = unplaced.length > 0 && unplaced.every((r) => isPackageOutside(r.spec));
+      jsOutside.set(f.rel, outside);
+    }
+    return outside;
+  };
+  return { importedFromPackage, namespaceOf: (rel2) => fileOf(rel2)?.pkg, targets: (rel2) => targetsOf.get(rel2), reached, within: within3, aliases, csharpType, csharpBase };
 }
 function addTo(t, s, member) {
   addDef(t.any, s.name, s);
@@ -17462,7 +17890,11 @@ function createCallBinder(scan2, pairs, opts = {}) {
     }
     return found === void 0 ? void 0 : [found];
   };
-  const inFunction = (s) => s.parent !== void 0 && fnParentsOf(s.file).has(s.parent);
+  const inFunction = (s) => {
+    if (s.parent === void 0) return false;
+    const functions = fnParentsOf(s.file);
+    return functions.has(s.parent) || s.parentPath !== void 0 && functions.size > 0 && s.parentPath.split("/").some((p) => functions.has(p));
+  };
   const isMember = (s) => s.parent !== void 0 && !fnParentsOf(s.file).has(s.parent);
   const byName = /* @__PURE__ */ new Map();
   for (const f of scan2.files) {
@@ -17532,6 +17964,38 @@ function createCallBinder(scan2, pairs, opts = {}) {
         ownTypes.add(s.parent);
       } else if (!ownFree.has(s.name)) ownFree.set(s.name, s);
     }
+    let nested;
+    const nestedOf = (name2) => {
+      if (nested) return nested.get(name2);
+      nested = /* @__PURE__ */ new Map();
+      const own = f.symbols.filter((s) => !REFERENCE_KINDS3.has(s.kind) && !NOT_CALLABLE.has(s.kind));
+      const holders = /* @__PURE__ */ new Map();
+      for (const s of f.symbols) {
+        if (!fnParents.has(s.name) || s.endLine === void 0) continue;
+        const list = holders.get(s.name);
+        if (list) list.push(s);
+        else holders.set(s.name, [s]);
+      }
+      const inside = /* @__PURE__ */ new Set();
+      for (const s of own) {
+        if (s.parent === void 0 || !fnParents.has(s.parent)) continue;
+        let holder;
+        for (const h of holders.get(s.parent) ?? []) {
+          if (h !== s && h.line <= s.line && h.endLine >= (s.endLine ?? s.line) && (!holder || h.line >= holder.line)) holder = h;
+        }
+        if (!holder) continue;
+        inside.add(s);
+        const at = { def: s, from: holder.line, to: holder.endLine };
+        const known = nested.get(s.name);
+        if (known) known.inner.push(at);
+        else nested.set(s.name, { inner: [at], outer: null });
+      }
+      for (const s of own) {
+        const known = nested.get(s.name);
+        if (known && !known.outer && !inside.has(s) && !(bareIsFree && isOwnMember(s))) known.outer = s;
+      }
+      return nested.get(name2);
+    };
     let usable;
     let ownMemberOf;
     let ownTypeByLower;
@@ -17694,6 +18158,12 @@ function createCallBinder(scan2, pairs, opts = {}) {
         if (!r2) byClass.set(enclosing ?? null, r2 = readInherited(enclosing));
         return r2;
       }
+      if (receiver === void 0 && family === "ruby" && !recall && ownTypes.size > 1) {
+        enclosing ??= enclosingOf(c2);
+        let r2 = byClass.get(enclosing ?? null);
+        if (!r2) byClass.set(enclosing ?? null, r2 = { ...reading("bare"), inside: typeAround(enclosing) });
+        return r2;
+      }
       if (receiver === void 0) return BARE;
       if (receiver === UNNAMED_RECEIVER) return UNNAMED;
       if (family === "rust" && receiver === "super") {
@@ -17755,12 +18225,13 @@ function createCallBinder(scan2, pairs, opts = {}) {
       if (family === "go" && goReceiverVar(e) === receiver) return self(e.parent);
       const d = e?.signature ? declaredType(e.signature, receiver) : void 0;
       if (d?.qualifier !== void 0 && !recall && aliases.modules.get(d.qualifier) === null) return OUTSIDE;
+      if (d !== void 0 && d.qualifier === void 0 && !recall && aliases.names.get(d.type)?.external === true) return OUTSIDE;
       if (d !== void 0 && ownTypes.has(d.type)) return self(d.type);
       const named = d === void 0 ? typeNamedLike(receiver) : void 0;
       if (named) return self(named);
       return reading("foreign", receiver, void 0, d?.type ?? aliases.names.get(receiver)?.name ?? receiver, d === void 0 && namesType(receiver));
     };
-    const resolve132 = (name2, how) => {
+    const resolve132 = (name2, how, scoped) => {
       const { shape, receiver, selfType, typeHint } = how;
       let named;
       const namedAfter = () => how.inside ?? (typeHint ?? receiver ?? "").replace(/^_+/, "").replace(/^[a-z]/, (c2) => c2.toUpperCase());
@@ -17826,8 +18297,10 @@ function createCallBinder(scan2, pairs, opts = {}) {
       const reachable = (d) => !(bareRust && d.kind === "enum-member" && !variantInScope(d)) && !(scopeLine !== void 0 && (d.file !== f.rel || modScope(d.line) !== scopeLine)) && !isHomonym(d);
       let local;
       if (recall) local = ownAny.get(name2);
-      else if (shape === "bare") local = bareIsFree ? ownFree.get(name2) : ownAny.get(name2);
-      else if (shape === "self") {
+      else if (shape === "bare") {
+        if (family === "ruby" && how.inside !== void 0) local = memberOf2(how.inside, name2);
+        local ??= scoped === void 0 ? bareIsFree ? ownFree.get(name2) : ownAny.get(name2) : scoped ?? void 0;
+      } else if (shape === "self") {
         local = selfType !== void 0 ? memberOf2(selfType, name2) : void 0;
         if (receiver === "super") {
           for (let t = selfType, hops = 0; !local && t !== void 0 && hops < MAX_BASE_HOPS; hops++) {
@@ -17846,8 +18319,10 @@ function createCallBinder(scan2, pairs, opts = {}) {
       if (local) return only && !only.has(local.name) ? null : { hit: { def: local, corroborated: true }, local: true };
       let restrict;
       let callee2 = name2;
+      let ownName = false;
       if (shape === "bare") {
         const renamed = aliases.names.get(name2);
+        ownName = renamed?.own === true;
         if (how.files) restrict = [...how.files];
         else if (renamed) ({ name: callee2, files: restrict } = renamed);
       } else if (shape === "module") restrict = rustModules?.get(receiver) ?? aliases.modules.get(receiver);
@@ -17867,7 +18342,7 @@ function createCallBinder(scan2, pairs, opts = {}) {
           const chosen2 = pickCandidate(f.rel, hits, scope.namespaceOf);
           if (chosen2) return { hit: { def: chosen2, corroborated: true }, local: false };
           if (hits.length || shape === "bare" && how.files) return null;
-          if (!recall && STRICT.has(family)) return null;
+          if (!recall && STRICT.has(family) && !ownName) return null;
         }
       }
       if (family === "csharp" && how.typed && !recall) {
@@ -17914,8 +18389,17 @@ function createCallBinder(scan2, pairs, opts = {}) {
     return (c2, enclosing) => {
       const how = read(c2, enclosing);
       if (how === UNNAMED && !recall) return void 0;
-      let r = how.results.get(c2.name);
-      if (r === void 0) how.results.set(c2.name, r = resolve132(c2.name, how));
+      let key = c2.name;
+      let scoped;
+      const inner = fnParents.size && how.shape === "bare" && !recall && LEXICAL.has(family) ? nestedOf(c2.name) : void 0;
+      if (inner) {
+        let from = 0;
+        scoped = inner.outer;
+        for (const n of inner.inner) if (c2.line >= n.from && c2.line <= n.to && n.from > from) from = n.from, scoped = n.def;
+        key = `${c2.name}\0${scoped ? scoped.line : ""}`;
+      }
+      let r = how.results.get(key);
+      if (r === void 0) how.results.set(key, r = resolve132(c2.name, how, scoped));
       if (!r) return void 0;
       if (r.local && r.hit.def.line === c2.line) return void 0;
       return r.hit;
@@ -17927,6 +18411,7 @@ var REFERENCE_KINDS3;
 var STRICT;
 var SHAPED;
 var BARE_IS_FREE;
+var LEXICAL;
 var TYPE_CASE;
 var STATED_BASES;
 var VALUE_KINDS;
@@ -17941,6 +18426,10 @@ var PRIVATE_REACH;
 var NOT_CALLABLE;
 var INLINE_SUPER;
 var MAX_BASE_HOPS;
+var NAMED_IMPORTS;
+var JVM;
+var RUST_STD;
+var PYTHON_STD;
 var PRELUDE_VARIANTS;
 var RUBY_CORE;
 var CSHARP_OBJECT;
@@ -17971,6 +18460,7 @@ var init_bind = __esm({
     STRICT = /* @__PURE__ */ new Set(["js", "go"]);
     SHAPED = /* @__PURE__ */ new Set(["go", "python"]);
     BARE_IS_FREE = /* @__PURE__ */ new Set([...SHAPED, "php"]);
+    LEXICAL = /* @__PURE__ */ new Set(["js", "python", "rust", "csharp", "kotlin", "scala", "swift", "dart"]);
     TYPE_CASE = /* @__PURE__ */ new Set(["js", "python", "java", "ruby", "rust", "kotlin", "scala", "php", "c", "swift", "dart"]);
     STATED_BASES = /* @__PURE__ */ new Set(["java", "kotlin"]);
     VALUE_KINDS = /* @__PURE__ */ new Set(["property", "field", "const", "event"]);
@@ -17985,6 +18475,12 @@ var init_bind = __esm({
     NOT_CALLABLE = /* @__PURE__ */ new Set(["mod", "module", "package", "namespace"]);
     INLINE_SUPER = "super\0inline\0";
     MAX_BASE_HOPS = 8;
+    NAMED_IMPORTS = /* @__PURE__ */ new Set(["rust", "java", "kotlin", "scala", "python", "php"]);
+    JVM = /* @__PURE__ */ new Set(["java", "kotlin", "scala"]);
+    RUST_STD = /* @__PURE__ */ new Set(["std", "core", "alloc"]);
+    PYTHON_STD = new Set(
+      "abc aifc annotationlib argparse array ast asynchat asyncio asyncore atexit audioop base64 bdb binascii bisect builtins bz2 cProfile calendar cgi cgitb chunk cmath cmd code codecs codeop collections colorsys compileall compression concurrent configparser contextlib contextvars copy copyreg crypt csv ctypes curses dataclasses datetime dbm decimal difflib dis distutils doctest email encodings ensurepip enum errno faulthandler fcntl filecmp fileinput fnmatch fractions ftplib functools gc genericpath getopt getpass gettext glob graphlib grp gzip hashlib heapq hmac html http imaplib imghdr imp importlib inspect io ipaddress itertools json keyword lib2to3 linecache locale logging lzma mailbox mailcap marshal math mimetypes mmap modulefinder msilib msvcrt multiprocessing netrc nis nntplib ntpath nturl2path numbers opcode operator optparse os ossaudiodev pathlib pdb pickle pickletools pipes pkgutil platform plistlib poplib posix posixpath pprint profile profiling pstats pty pwd py_compile pyclbr pydoc pydoc_data pyexpat queue quopri random re readline reprlib resource rlcompleter runpy sched secrets select selectors shelve shlex shutil signal site smtpd smtplib sndhdr socket socketserver spwd sqlite3 ssl stat statistics string stringprep struct subprocess sunau symtable sys sysconfig syslog tabnanny tarfile telnetlib tempfile termios textwrap threading time timeit tkinter token tokenize tomllib trace traceback tracemalloc tty turtle types typing unicodedata unittest urllib uu uuid venv warnings wave weakref webbrowser winreg winsound wsgiref xdrlib xml xmlrpc zipapp zipfile zipimport zlib zoneinfo".split(" ")
+    );
     PRELUDE_VARIANTS = /* @__PURE__ */ new Set(["Ok", "Err", "Some", "None"]);
     RUBY_CORE = new Set(
       "absolute_path? add? alive? all? allbits? any? anybits? ascii_compatible? ascii_only? autoclose? autoload? between? binmode? blockdev? capitalize! casecmp? casefold? chardev? chomp! chop! class_variable_defined? close_on_exec? closed? collect! compact! compare_by_identity? const_defined? coredump? cover? delete! delete? delete_prefix! delete_suffix! directory? disjoint? downcase! dst? dummy? empty? encode! end_with? eof? eql? equal? even? exclude_end? executable? executable_real? exist? exited? file? filter! finite? fixed_encoding? flatten! fnmatch? friday? frozen? gmt? grpowned? gsub! has_key? has_value? identical? include? infinite? instance_of? instance_variable_defined? integer? intersect? is_a? key? kind_of? lambda? locked? lstrip! map! match? member? merge! method_defined? monday? nan? negative? next! nil? nobits? none? nonzero? odd? one? overlap? owned? pending_interrupt? pipe? positive? private_method_defined? proper_subset? proper_superset? protected_method_defined? public_method_defined? readable? readable_real? real? reject! respond_to? reverse! rotate! rstrip! saturday? scrub! select! setgid? setuid? shuffle! signaled? singleton_class? size? slice! socket? sort! sort_by! squeeze! start_with? sticky? stop? stopped? strip! sub! subset? succ! success? sunday? superset? swapcase! symlink? thread_variable? thursday? tr! tr_s! transform_keys! transform_values! tty? tuesday? unicode_normalize! unicode_normalized? uniq! upcase! utc? valid_encoding? value? wednesday? world_readable? world_writable? writable? writable_real? zero?".split(" ")
@@ -18212,6 +18708,7 @@ function buildGraph(scan2, ctx, modules, moduleOf, meta) {
       return false;
     };
     const langOf = new Map(scan2.files.map((f) => [f.rel, f.lang]));
+    const scope = createBindScope(scan2, importPairs, ctx);
     for (const f of scan2.files) {
       if (f.kind !== "code" || !f.idents?.length) continue;
       const renamed = f.lang === "csharp" ? [] : f.importAliases ?? [];
@@ -18220,7 +18717,7 @@ function buildGraph(scan2, ctx, modules, moduleOf, meta) {
       const perTarget = /* @__PURE__ */ new Map();
       for (const id of f.idents) {
         const target = unique.get(id);
-        if (!target || target === f.rel || imported.has(id)) continue;
+        if (!target || target === f.rel || imported.has(id) || scope.aliases(f).names.get(id)?.external) continue;
         if (familyOf(langOf.get(target) ?? "") !== family) continue;
         perTarget.set(target, (perTarget.get(target) ?? 0) + 1);
       }
@@ -18339,6 +18836,7 @@ var init_graph = __esm({
     init_types();
     init_resolve();
     init_calls();
+    init_bind();
     init_relations();
     init_derived();
     init_sort();
@@ -18362,8 +18860,8 @@ function symbolAt(scan2, rel2, line2) {
   const inner = enclosingAmong(f.symbols, line2);
   if (!inner) return { file: rel2, line: line2, symbol: null, enclosing: [] };
   const reach2 = Math.max(line2, inner.endLine ?? line2);
-  const enclosing = f.symbols.filter((s) => s !== inner && !REFERENCE_KINDS5.has(s.kind) && s.endLine !== void 0 && s.line <= inner.line && s.endLine >= reach2).sort((a, b) => a.line - b.line || b.endLine - a.endLine || byStr(a.name, b.name)).map(symbolId);
-  const id = symbolId(inner);
+  const enclosing = f.symbols.filter((s) => s !== inner && !REFERENCE_KINDS5.has(s.kind) && s.endLine !== void 0 && s.line <= inner.line && s.endLine >= reach2).sort((a, b) => a.line - b.line || b.endLine - a.endLine || byStr(a.name, b.name)).map((s) => symbolIdIn(f.symbols, s));
+  const id = symbolIdIn(f.symbols, inner);
   return {
     file: rel2,
     line: line2,
@@ -18378,8 +18876,9 @@ function withCallerIds(scan2, entry2) {
   return {
     ...entry2,
     callers: entry2.callers.map((c2) => {
-      const s = enclosingAmong(byRel.get(c2.file)?.symbols ?? [], c2.line);
-      return s ? { ...c2, caller: symbolId(s) } : { ...c2 };
+      const symbols = byRel.get(c2.file)?.symbols ?? [];
+      const s = enclosingAmong(symbols, c2.line);
+      return s ? { ...c2, caller: symbolIdIn(symbols, s) } : { ...c2 };
     })
   };
 }
@@ -18913,7 +19412,7 @@ function outlineOf(rel2, ext, text2, record22) {
 }
 function relocate(sym, outline) {
   const here = outline.symbols.filter((s) => s.name === sym.name && s.line === sym.line && !REFERENCE_KINDS6.has(s.kind));
-  const found = here.find((s) => s.kind === sym.kind && s.parent === sym.parent) ?? here[0];
+  const found = here.find((s) => s.kind === sym.kind && s.parent === sym.parent) ?? here.find((s) => s.parent === sym.parent || s.parent === void 0 || sym.parent === void 0);
   if (!found) {
     throw new Error(`"${sym.name}" is no longer declared at ${sym.file}:${sym.line} \u2014 the file changed after it was indexed; re-scan and retry`);
   }
@@ -23736,7 +24235,7 @@ var init_viz = __esm({
     degreeOf = (m) => m.degIn + m.degOut;
   }
 });
-function symbolsInHunks(defs, hunks) {
+function symbolsInHunks(defs, hunks, indented = false) {
   const out2 = [];
   const seen = /* @__PURE__ */ new Set();
   const push2 = (d, approx) => {
@@ -23755,10 +24254,14 @@ function symbolsInHunks(defs, hunks) {
   };
   const span = (d) => (d.endLine ?? d.line) - d.line;
   for (const h of hunks) {
-    const enclosing = defs.filter((d) => d.line <= h.end && (d.endLine ?? d.line) >= h.start);
-    if (enclosing.length) {
-      enclosing.sort((a, b) => span(a) - span(b) || b.line - a.line || byStr(a.name, b.name));
-      for (const d of enclosing) push2(d, false);
+    if (h.before) continue;
+    const last = h.approx ? h.start + 1 : h.start;
+    const enclosing = defs.filter((d) => d.line <= h.end && (d.endLine ?? d.line) >= last);
+    const ended = h.approx && indented ? defs.filter((d) => d.line < h.start && d.endLine === h.start) : [];
+    if (enclosing.length || ended.length) {
+      const inner = (a, b) => span(a) - span(b) || b.line - a.line || byStr(a.name, b.name);
+      for (const d of ended.sort(inner)) push2(d, true);
+      for (const d of enclosing.sort(inner)) push2(d, false);
     } else {
       const above = defs.filter((d) => d.line <= h.start && d.endLine === void 0);
       const near = above[above.length - 1];
@@ -23773,9 +24276,16 @@ function percentile(values, mine) {
   for (const v of values) if (v < mine) smaller++;
   return smaller / (values.length - 1);
 }
+function namedByPackage(from, ext, spec, root, ctx) {
+  const at = spec.lastIndexOf(".");
+  const pkg = resolveImport(from, ext, /^\.+$/.test(spec.slice(0, at + 1)) ? spec.slice(0, at + 1) : spec.slice(0, at), ctx);
+  if (pkg.kind !== "resolved") return false;
+  const text2 = readText(join25(root, pkg.target));
+  return new RegExp(`\\b${spec.slice(at + 1)}\\b|\\bimport\\s*\\*|\\b__getattr__\\b`).test(text2);
+}
 function brokenImports(scan2, graph, removed) {
   const dangling = graph.fileEdges.filter((e) => e.dangling && (e.kind === "import" || e.kind === "doc-link"));
-  if (!dangling.length || !removed.length) return [];
+  if (!removed.length) return [];
   const ctx = buildResolveContext(scan2);
   const renamedTo = /* @__PURE__ */ new Map();
   for (const r of removed) {
@@ -23791,14 +24301,33 @@ function brokenImports(scan2, graph, removed) {
   if (!renamedTo.size) return [];
   const extOf2 = new Map(scan2.files.map((f) => [f.rel, f.ext]));
   const out2 = [];
+  const resolveRef = (from, ext, kind, spec, within3) => kind === "doc-link" ? resolveDocLink(from, spec, within3) : resolveImport(from, ext, spec, within3);
+  const add = (from, kind, spec, target) => {
+    const to = renamedTo.get(target);
+    out2.push({ from, spec, kind, target, ...to !== void 0 ? { renamedTo: to } : {} });
+  };
+  const seen = /* @__PURE__ */ new Set();
   for (const e of dangling) {
     const ext = extOf2.get(e.from);
     if (ext === void 0) continue;
     const kind = e.kind === "doc-link" ? "doc-link" : "import";
-    const r = kind === "doc-link" ? resolveDocLink(e.from, e.to, ctx) : resolveImport(e.from, ext, e.to, ctx);
-    if (r.kind !== "resolved" || !renamedTo.has(r.target)) continue;
-    const to = renamedTo.get(r.target);
-    out2.push({ from: e.from, spec: e.to, kind, target: r.target, ...to !== void 0 ? { renamedTo: to } : {} });
+    seen.add(`${e.from}\0${kind}\0${e.to}`);
+    const r = resolveRef(e.from, ext, kind, e.to, ctx);
+    if (r.kind === "resolved" && renamedTo.has(r.target)) add(e.from, kind, e.to, r.target);
+  }
+  let live;
+  for (const f of scan2.files) {
+    for (const ref2 of f.refs) {
+      const key = `${f.rel}\0${ref2.kind}\0${ref2.spec}`;
+      if (seen.has(key)) continue;
+      const r = resolveRef(f.rel, f.ext, ref2.kind, ref2.spec, ctx);
+      if (r.kind !== "resolved" || !renamedTo.has(r.target)) continue;
+      seen.add(key);
+      live ??= buildResolveContext(scan2);
+      if (resolveRef(f.rel, f.ext, ref2.kind, ref2.spec, live).kind === "resolved") continue;
+      if (ref2.soft && f.lang === "python" && namedByPackage(f.rel, f.ext, ref2.spec, scan2.root, live)) continue;
+      add(f.rel, ref2.kind, ref2.spec, r.target);
+    }
   }
   return out2.sort((a, b) => byStr(a.target, b.target) || byStr(a.from, b.from) || byStr(a.spec, b.spec));
 }
@@ -23819,6 +24348,7 @@ function computeDelta(graph, symbols, diff, depth = DEFAULT_DELTA_DEPTH) {
   const deleted = [];
   const unindexed = [];
   const changes = [];
+  const unattributed = [];
   for (const df of [...diff.files].sort((a, b) => byStr(a.path, b.path))) {
     const carry = {
       ...df.oldPath !== void 0 ? { oldPath: df.oldPath } : {},
@@ -23838,7 +24368,9 @@ function computeDelta(graph, symbols, diff, depth = DEFAULT_DELTA_DEPTH) {
     }
     let hunks = diff.hunks.get(df.path) ?? [];
     if (!hunks.length && df.status === "added" && !df.binary) hunks = [{ start: 1, end: Math.max(node.lines, 1) }];
-    const syms = df.binary ? [] : symbolsInHunks(defsByFile.get(df.path) ?? [], hunks);
+    const partly = !df.binary && diff.partlyStaged?.has(df.path) === true;
+    if (partly) unattributed.push(df.path);
+    const syms = df.binary || partly ? [] : symbolsInHunks(defsByFile.get(df.path) ?? [], hunks, ENDS_BY_INDENT.test(df.path));
     changes.push({
       path: df.path,
       status: df.status,
@@ -23847,6 +24379,11 @@ function computeDelta(graph, symbols, diff, depth = DEFAULT_DELTA_DEPTH) {
       hunks: hunks.map((h) => ({ start: h.start, end: h.end })),
       symbols: syms
     });
+  }
+  if (unattributed.length) {
+    notes.push(
+      `${unattributed.length} staged file(s) also have unstaged changes (${unattributed.slice(0, 5).join(", ")}${unattributed.length > 5 ? ", \u2026" : ""}) \u2014 their changed symbols are not named; commit or stash the unstaged part to get them`
+    );
   }
   const changedRels = new Set(changes.filter((c2) => c2.status !== "deleted").map((c2) => c2.path));
   const explained = new Set(broken.map((b) => `${b.from}\0${b.spec}`));
@@ -24071,7 +24608,8 @@ function readDeltaDiff(repo, opts = {}) {
     }
   }
   const hunks = files.length && failed22 === void 0 ? diffHunks(repo, spec, onError) : /* @__PURE__ */ new Map();
-  return failed22 !== void 0 ? { error: failed22 } : { base, files, hunks, notes };
+  const partlyStaged = opts.staged && files.length && failed22 === void 0 ? unstagedFiles(repo, onError) : void 0;
+  return failed22 !== void 0 ? { error: failed22 } : { base, files, hunks, ...partlyStaged?.size ? { partlyStaged } : {}, notes };
 }
 function emptyDelta(diff, depth = DEFAULT_DELTA_DEPTH) {
   return { base: diff.base, depth, changes: [], modules: [], dangling: [], broken: [], deleted: [], unindexed: [], notes: diff.notes };
@@ -24127,6 +24665,7 @@ var HIGH_MIN;
 var MEDIUM_MIN;
 var OPEN_CAP;
 var DEFAULT_DELTA_DEPTH;
+var ENDS_BY_INDENT;
 var init_delta = __esm({
   "src/delta.ts"() {
     "use strict";
@@ -24163,6 +24702,7 @@ var init_delta = __esm({
     MEDIUM_MIN = 30;
     OPEN_CAP = 3;
     DEFAULT_DELTA_DEPTH = 2;
+    ENDS_BY_INDENT = /\.(?:pyi?|scala|sc)$/;
   }
 });
 function externalName(lang, kind, spec) {
@@ -24312,7 +24852,7 @@ function oversizedNaming(scan2, name2) {
     if (o.size > MAX_PROBE_BYTES || classify(o.rel, extname4(o.rel).toLowerCase()) !== "code") continue;
     let text2;
     try {
-      text2 = readFileSync17(join25(scan2.root, o.rel), "utf8");
+      text2 = readFileSync17(join26(scan2.root, o.rel), "utf8");
     } catch {
       continue;
     }
@@ -24392,10 +24932,15 @@ var init_concise = __esm({
     "use strict";
   }
 });
+function writeData(path, data, flag) {
+  if (typeof data !== "function") return writeFileSync4(path, data, { flag });
+  writeFileSync4(path, "", { flag });
+  for (const piece of data()) writeFileSync4(path, piece, { flag: "a" });
+}
 function replaceFile(path, data) {
   const temp = `${path}.tmp-${process.pid}-${randomUUID()}`;
   try {
-    writeFileSync4(temp, data, { flag: "wx" });
+    writeData(temp, data, "wx");
     renameSync4(temp, path);
   } catch (error) {
     rmSync4(temp, { force: true });
@@ -24406,8 +24951,8 @@ function replaceOrRewrite(path, data) {
   try {
     replaceFile(path, data);
   } catch (error) {
-    if (isLink(path)) throw error;
-    writeFileSync4(path, data);
+    if (isLink(path) || FULL.has(error.code ?? "")) throw error;
+    writeData(path, data, "w");
   }
 }
 function isLink(path) {
@@ -24415,13 +24960,15 @@ function isLink(path) {
 }
 function refuseLinks(dir, names) {
   for (const name2 of names) {
-    const path = join26(dir, name2);
+    const path = join27(dir, name2);
     if (isLink(path)) throw new Error(`${path} is a symbolic link, to ${readlinkSync2(path)}: index files are not written through a link \u2014 remove it and retry`);
   }
 }
+var FULL;
 var init_replace_file = __esm({
   "src/replace-file.ts"() {
     "use strict";
+    FULL = /* @__PURE__ */ new Set(["ENOSPC", "EDQUOT", "EFBIG"]);
   }
 });
 function readEmbeddingsFile(path) {
@@ -24462,7 +25009,7 @@ async function memoizedEmbeddingIndex(key, build2) {
 function memoizedEmbedModel(modelDir) {
   let stat;
   try {
-    stat = statSync9(join27(modelDir, "model.json"));
+    stat = statSync9(join28(modelDir, "model.json"));
   } catch {
     return void 0;
   }
@@ -24763,7 +25310,7 @@ var init_watch = __esm({
         const barrier = this.barrier;
         if (!barrier) return Promise.resolve(void 0);
         const name2 = `barrier-${++barrier.seq}`;
-        const file = join28(barrier.dir, name2);
+        const file = join29(barrier.dir, name2);
         return new Promise((resolvePromise) => {
           const finish2 = (value) => {
             clearTimeout(timer);
@@ -24783,7 +25330,7 @@ var init_watch = __esm({
       openBarrier() {
         let dir;
         try {
-          dir = mkdtempSync3(join28(tmpdir(), "codeindex-watch-"));
+          dir = mkdtempSync3(join29(tmpdir(), "codeindex-watch-"));
           const barrier = {
             dir,
             seq: 0,
@@ -24813,7 +25360,7 @@ var init_watch = __esm({
           }
         });
         const info2 = ".git/info";
-        if (existsSync11(join28(this.repo, info2)) && statSync10(join28(this.repo, info2)).isDirectory()) {
+        if (existsSync11(join29(this.repo, info2)) && statSync10(join29(this.repo, info2)).isDirectory()) {
           visited.add(info2);
           this.add(info2);
         }
@@ -24831,7 +25378,7 @@ var init_watch = __esm({
           return;
         }
         try {
-          const watcher = watchFs(rel2 ? join28(this.repo, rel2) : this.repo, (event, filename) => this.onEvent(rel2, event, filename));
+          const watcher = watchFs(rel2 ? join29(this.repo, rel2) : this.repo, (event, filename) => this.onEvent(rel2, event, filename));
           watcher.on("error", () => {
             this.events++;
             this.forget(rel2);
@@ -24950,9 +25497,9 @@ function capResponse(text2, tool, repo, maxBytes, wholeRepo = true, onWire) {
   const bytes = onWire ?? textBytes;
   if (bytes <= maxBytes) return text2;
   const artifactName = wholeRepo && Object.hasOwn(ARTIFACT_FOR, tool) ? ARTIFACT_FOR[tool] : void 0;
-  const artifact = artifactName ? join29(repo, INDEX_DIR, artifactName) : void 0;
+  const artifact = artifactName ? join30(repo, INDEX_DIR, artifactName) : void 0;
   const state = artifact ? artifactState(artifact, text2, textBytes) : void 0;
-  const refresh = `codeindex index --repo ${shellQuote(repo)} --out ${shellQuote(join29(repo, INDEX_DIR))}`;
+  const refresh = `codeindex index --repo ${shellQuote(repo)} --out ${shellQuote(join30(repo, INDEX_DIR))}`;
   return JSON.stringify(
     {
       truncated: true,
@@ -26262,7 +26809,7 @@ async function callTool(name2, args2, repo, progress, walkRepo = async (r) => ({
     const fn = name2 === "replace_symbol_body" ? replaceSymbolBody : name2 === "insert_after_symbol" ? insertAfterSymbol : insertBeforeSymbol;
     const file = str(args2.file);
     const result = fn(scan2, namePath, body2, file === void 0 ? void 0 : indexedFile(scan2, repo, file), { line: line2, strict: args2.strict === true });
-    sessionForgetFile(join30(scan2.root, result.file));
+    sessionForgetFile(join31(scan2.root, result.file));
     return JSON.stringify(result, null, 2);
   }
   if (name2 === "write_memory") {
@@ -26412,7 +26959,7 @@ async function callTool(name2, args2, repo, progress, walkRepo = async (r) => ({
       if (model) {
         const index = await memoizedEmbeddingIndex(
           { mode: "static", identity: `${modelDir}#${model.modelId}`, scan: scan2 },
-          (previous) => buildEmbeddingIndex(scan2, model, { previous: previous ?? readEmbeddingsFile(join30(repo, INDEX_DIR, "embeddings.bin")) })
+          (previous) => buildEmbeddingIndex(scan2, model, { previous: previous ?? readEmbeddingsFile(join31(repo, INDEX_DIR, "embeddings.bin")) })
         );
         return answer(explainSemantic(scan2, query, index, { ...lexOpts, model }), "static");
       }
@@ -26534,7 +27081,7 @@ async function callTool(name2, args2, repo, progress, walkRepo = async (r) => ({
       const unreadable = new Error(`cannot read rules config ${configPath}`);
       let abs;
       try {
-        abs = realpathSync8(isAbsolute9(configPath) ? configPath : join30(repo, configPath));
+        abs = realpathSync8(isAbsolute9(configPath) ? configPath : join31(repo, configPath));
       } catch {
         throw unreadable;
       }
@@ -27415,7 +27962,7 @@ function gitGrepUniverseIsWalks(cwd, scope) {
 }
 function submodulesAround(cwd) {
   for (let dir = resolve11(cwd); ; dir = dirname8(dir)) {
-    const modules = join31(dir, ".gitmodules");
+    const modules = join32(dir, ".gitmodules");
     if (existsSync12(modules)) {
       let text2;
       try {
@@ -27425,7 +27972,7 @@ function submodulesAround(cwd) {
       }
       return [...text2.matchAll(/^\s*path\s*=\s*(.+?)\s*$/gm)].map((m) => resolve11(dir, m[1]));
     }
-    if (existsSync12(join31(dir, ".git")) || dirname8(dir) === dir) return [];
+    if (existsSync12(join32(dir, ".git")) || dirname8(dir) === dir) return [];
   }
 }
 function rewriteCommand(cmd, bin = "codeindex", cwd) {
@@ -29345,7 +29892,7 @@ function warnPathFlags(flags2) {
   if (scope === ".." || scope.startsWith("../") || isAbsolute10(scope)) {
     process.stderr.write(`codeindex: warning: --scope ${flags2.scope} is outside --repo ${flags2.repo} \u2014 nothing matches
 `);
-  } else if (scope && !/[*?[]/.test(scope) && !existsSync13(join32(flags2.repo, scope))) {
+  } else if (scope && !/[*?[]/.test(scope) && !existsSync13(join33(flags2.repo, scope))) {
     process.stderr.write(`codeindex: warning: --scope ${flags2.scope} does not exist under ${flags2.repo} \u2014 nothing matches
 `);
   }
@@ -29651,15 +30198,15 @@ ${HELP}`);
     const outDir = flags2.out;
     mkdirSync4(outDir, { recursive: true });
     refuseLinks(outDir, INDEX_ARTIFACTS);
-    const cachePath = join32(outDir, "cache.json");
+    const cachePath = join33(outDir, "cache.json");
     await warmPresentGrammars();
     const modelDir = resolveEmbedModelDir(flags2.repo);
     const { model, error: modelError } = tryLoadEmbedModel(modelDir);
     if (modelError) process.stderr.write(`codeindex: ${modelError} \u2014 embeddings.bin skipped; re-run \`codeindex embed pull\`
 `);
-    const graphPath = join32(outDir, "graph.json");
-    const symbolsPath = join32(outDir, "symbols.json");
-    const embedPath = join32(outDir, "embeddings.bin");
+    const graphPath = join33(outDir, "graph.json");
+    const symbolsPath = join33(outDir, "symbols.json");
+    const embedPath = join33(outDir, "embeddings.bin");
     const artifactSha = (path) => {
       try {
         return sha1(readFileSync22(path));
@@ -29691,7 +30238,7 @@ ${HELP}`);
     });
     const extraction = extractionProfile(scan2.files, flags2.maxCalls, grammarReady, { profile: persisted?.meta.extraction });
     if (scan2.files.length === 0) warnEmptyScan(flags2);
-    const freshnessPath = join32(outDir, FRESHNESS_FILE);
+    const freshnessPath = join33(outDir, FRESHNESS_FILE);
     const writeFreshness = (out2) => {
       let cacheStat;
       try {
@@ -29709,28 +30256,26 @@ ${HELP}`);
       if (current !== text2) replaceOrRewrite(freshnessPath, text2);
     };
     const writeCache = (out2) => {
-      const files = /* @__PURE__ */ Object.create(null);
-      for (const f of scan2.files) {
-        const entry2 = { hash: f.hash, record: f, size: f.size };
-        const mtime = scan2.mtimes.get(f.rel);
-        if (mtime !== void 0) entry2.mtimeMs = mtime;
-        files[f.rel] = entry2;
-      }
-      replaceOrRewrite(
-        cachePath,
-        JSON.stringify({
-          schemaVersion: SCHEMA_VERSION,
-          extractorVersion: EXTRACTOR_VERSION,
-          engineVersion: ENGINE_VERSION,
-          commit: scan2.commit,
-          graphSha1: out2.graphSha1,
-          symbolsSha1: out2.symbolsSha1,
-          embed: out2.embed,
-          extraction,
-          linkTargets: renderLinkTargets(out2.linkTargets),
-          files
-        }) + "\n"
-      );
+      const files = function* () {
+        for (const f of scan2.files) {
+          const entry2 = { hash: f.hash, record: f, size: f.size };
+          const mtime = scan2.mtimes.get(f.rel);
+          if (mtime !== void 0) entry2.mtimeMs = mtime;
+          yield [f.rel, entry2];
+        }
+      };
+      const head = {
+        schemaVersion: SCHEMA_VERSION,
+        extractorVersion: EXTRACTOR_VERSION,
+        engineVersion: ENGINE_VERSION,
+        commit: scan2.commit,
+        graphSha1: out2.graphSha1,
+        symbolsSha1: out2.symbolsSha1,
+        embed: out2.embed,
+        extraction,
+        linkTargets: renderLinkTargets(out2.linkTargets)
+      };
+      replaceOrRewrite(cachePath, () => cacheText(head, files()));
       writeFreshness(out2);
     };
     const embedUnchanged = embedFresh(meta.embed);
@@ -29810,7 +30355,12 @@ ${HELP}`);
   } else if (cmd === "graph") {
     emit(await readArtifactBytes("graph") ?? renderGraphJson(await readGraph()), flags2.out);
   } else if (cmd === "symbols") {
-    emit(await readArtifactBytes("symbols") ?? renderSymbolsJson((await readArtifacts()).symbols), flags2.out);
+    const bytes = await readArtifactBytes("symbols");
+    const build2 = async () => {
+      const scan2 = await readScan();
+      return renderSymbolsJson(buildSymbolIndex(scan2, symbolRefsFor(scan2)));
+    };
+    emit(bytes ?? await build2(), flags2.out);
   } else if (cmd === "scip") {
     const scan2 = await readScan();
     const bytes = renderScip(scan2, { projectRoot: flags2.projectRoot });
@@ -29941,7 +30491,7 @@ ${HELP}`);
     const opts = { depth: flags2.depth, maxPaths: flags2.limit };
     let result;
     if (flags2.files) {
-      const { graph } = await readArtifacts();
+      const graph = await readGraph();
       const known = new Set(graph.files.map((f) => f.rel));
       const [a, b] = [from, to].map((arg) => {
         const rel2 = resolveFileArg(flags2.repo, arg, (r) => known.has(r));
@@ -29984,7 +30534,7 @@ ${HELP}`);
       if (endpoint) {
         let fused;
         try {
-          const cacheFile = existsSync13(join32(indexDirPath(flags2.repo, indexDir), "cache.json")) ? join32(indexDirPath(flags2.repo, indexDir), "embed-cache", `endpoint-${sha1(embedEndpointUrl(maskUrl(endpoint))).slice(0, 12)}.bin`) : void 0;
+          const cacheFile = existsSync13(join33(indexDirPath(flags2.repo, indexDir), "cache.json")) ? join33(indexDirPath(flags2.repo, indexDir), "embed-cache", `endpoint-${sha1(embedEndpointUrl(maskUrl(endpoint))).slice(0, 12)}.bin`) : void 0;
           const modelId = cacheFile ? await endpointModelId() : void 0;
           const previous = cacheFile ? readEmbeddingsFile(cacheFile) : void 0;
           const index = await buildEndpointIndex(scan2, { previous, modelId });
@@ -30008,7 +30558,7 @@ ${HELP}`);
           );
           lexical();
         } else {
-          const previous = readEmbeddingsFile(join32(indexDirPath(flags2.repo, indexDir), "embeddings.bin"));
+          const previous = readEmbeddingsFile(join33(indexDirPath(flags2.repo, indexDir), "embeddings.bin"));
           const index = buildEmbeddingIndex(scan2, model, { previous });
           answer(explainSemantic(scan2, flags2.positional, index, { ...searchOpts, model }));
         }
@@ -30071,17 +30621,17 @@ ${HELP}`);
       mkdirSync4(flags2.out, { recursive: true });
       refuseLinks(flags2.out, ["embeddings.bin"]);
       const scan2 = await readScan();
-      const index = buildEmbeddingIndex(scan2, model, { previous: readEmbeddingsFile(join32(flags2.out, "embeddings.bin")) });
-      replaceOrRewrite(join32(flags2.out, "embeddings.bin"), serializeEmbeddings(index));
+      const index = buildEmbeddingIndex(scan2, model, { previous: readEmbeddingsFile(join33(flags2.out, "embeddings.bin")) });
+      replaceOrRewrite(join33(flags2.out, "embeddings.bin"), serializeEmbeddings(index));
       process.stderr.write(`codeindex: ${index.records.length} embedding records \u2192 ${flags2.out}/embeddings.bin (model ${model.modelId})
 `);
     } else if (sub === "pull") {
       const { url, sha256 } = resolveEmbedPullUrl();
-      const destDir = process.env.CODEINDEX_EMBED_DIR ?? join32(flags2.repo, ".codeindex", "models");
-      if (process.env.CODEINDEX_EMBED_DIR === void 0) refuseLinks(join32(flags2.repo, ".codeindex"), ["models"]);
+      const destDir = process.env.CODEINDEX_EMBED_DIR ?? join33(flags2.repo, ".codeindex", "models");
+      if (process.env.CODEINDEX_EMBED_DIR === void 0) refuseLinks(join33(flags2.repo, ".codeindex"), ["models"]);
       mkdirSync4(destDir, { recursive: true });
       refuseLinks(destDir, ["model.json"]);
-      process.stderr.write(`codeindex: fetching model from ${maskUrl(url)} \u2192 ${join32(destDir, "model.json")}
+      process.stderr.write(`codeindex: fetching model from ${maskUrl(url)} \u2192 ${join33(destDir, "model.json")}
 `);
       let body2;
       try {
@@ -30102,8 +30652,8 @@ ${HELP}`);
         process.exitCode = 1;
         return;
       }
-      replaceOrRewrite(join32(destDir, "model.json"), body2);
-      process.stderr.write(`codeindex: model written to ${join32(destDir, "model.json")}
+      replaceOrRewrite(join33(destDir, "model.json"), body2);
+      process.stderr.write(`codeindex: model written to ${join33(destDir, "model.json")}
 `);
     } else {
       throw new Error("embed needs a subcommand: status | build | pull | serve");
@@ -30126,7 +30676,7 @@ ${HELP}`);
     const cacheDir = sharedGrammarsCacheDir();
     if (sub === "status") {
       const info2 = resolveGrammarsTier();
-      const present = (name2) => info2.dirs.some((d) => existsSync13(join32(d, name2)));
+      const present = (name2) => info2.dirs.some((d) => existsSync13(join33(d, name2)));
       const runtimePresent = present("web-tree-sitter.wasm");
       const target = resolveGrammarsPullTarget();
       const resolvedIn = (keys) => [...keys].filter((k) => present(`${k}.wasm`)).sort();
@@ -30170,13 +30720,13 @@ ${HELP}`);
     if (report.errors > 0) process.exitCode = 1;
   } else if (cmd === "workspaces") {
     const info2 = detectWorkspaces(flags2.repo);
-    const check = flags2.check ? checkWorkspaceDeps(info2, (await readArtifacts()).graph) : void 0;
+    const check = flags2.check ? checkWorkspaceDeps(info2, await readGraph()) : void 0;
     emit(JSON.stringify(workspaceReport(info2, check), null, 2) + "\n", flags2.out);
     if (check && !check.ok) process.exitCode = 1;
   } else if (cmd === "churn") {
     const res = gitChurn(flags2.repo, { since: flags2.since });
     const filter = scanPathFilter(flags2.repo, scanOptions(flags2));
-    const keep = filter && ((rel2) => filter({ rel: rel2, abs: join32(flags2.repo, rel2), directory: false }));
+    const keep = filter && ((rel2) => filter({ rel: rel2, abs: join33(flags2.repo, rel2), directory: false }));
     const sorted = {};
     for (const k of [...res.churn.keys()].sort()) if (!keep || keep(k)) sorted[k] = res.churn.get(k);
     emit(JSON.stringify({ ok: res.ok, ...historyStatus(res), churn: sorted }, null, 2) + "\n", flags2.out);
@@ -30189,7 +30739,7 @@ ${HELP}`);
     const hotspots2 = rankHotspots(scan2, res.churn, flags2.limit);
     emit(JSON.stringify({ churnOk: res.ok, ...historyStatus(res), hotspots: hotspots2 }, null, 2) + "\n", flags2.out);
   } else if (cmd === "coupling") {
-    const { graph } = await readArtifacts();
+    const graph = await readGraph();
     const res = changeCoupling(flags2.repo, {
       since: flags2.since,
       graph,
@@ -30286,7 +30836,7 @@ ${HELP}`);
   }
 }
 init_text();
-var VERSION = "7.16.20";
+var VERSION = "7.16.22";
 var SCHEMA_VERSION2 = 5;
 var ENRICH_MARKER = "<!-- ui:enrich -->";
 function isEnrichedBody(body2) {
@@ -30903,9 +31453,9 @@ function successors(entries, goneOld, prevModules, hashes) {
   return out2;
 }
 function syncEntries(outDir, entries, prevModules, hashes) {
-  const encDir = join34(outDir, "encyclopedia");
-  const orphanDir = join34(encDir, "_orphaned");
-  const entryPath = (slug) => join34(encDir, `${slug}.md`);
+  const encDir = join35(outDir, "encyclopedia");
+  const orphanDir = join35(encDir, "_orphaned");
+  const entryPath = (slug) => join35(encDir, `${slug}.md`);
   const currentSlugs = new Set(entries.map((e) => e.slug));
   const consumed = /* @__PURE__ */ new Set();
   const notes = [];
@@ -30933,7 +31483,7 @@ function syncEntries(outDir, entries, prevModules, hashes) {
           notes.push(`migrated prose from "${best.slug}" \u2192 "${e.slug}" (member overlap ${best.score.toFixed(2)})`);
         }
       }
-      const parked = join34(orphanDir, `${e.slug}.md`);
+      const parked = join35(orphanDir, `${e.slug}.md`);
       const parkedText = migrated ? void 0 : readIfExists(parked);
       if (parkedText && parseRegions(parkedText).ok) {
         migrated = humanBodies(parkedText);
@@ -30945,7 +31495,7 @@ function syncEntries(outDir, entries, prevModules, hashes) {
     const merged = mergeEntry(e.spec, existing, migrated);
     if (merged.conflict) notes.push(`${e.slug}: ${merged.conflict}`);
     writeFileIfChanged(path, merged.content);
-    if (restored.includes(e.slug)) removeFile(join34(orphanDir, `${e.slug}.md`));
+    if (restored.includes(e.slug)) removeFile(join35(orphanDir, `${e.slug}.md`));
     humanKeys[e.slug] = merged.humanKeys;
     const digest = proseDigest(merged.regions);
     if (digest) proseDigests[e.slug] = digest;
@@ -30965,9 +31515,9 @@ function syncEntries(outDir, entries, prevModules, hashes) {
     const hasProse2 = !parsed2.ok || parsed2.regions.some((r) => r.type === "human" && r.body.trim() !== "" && !stubs.has(r.body));
     if (hasProse2) {
       let name2 = old;
-      const taken = readIfExists(join34(orphanDir, `${name2}.md`));
+      const taken = readIfExists(join35(orphanDir, `${name2}.md`));
       if (taken !== void 0 && taken !== text2) name2 = `${old}-${shortHash(text2)}`;
-      moveFile(path, join34(orphanDir, `${name2}.md`));
+      moveFile(path, join35(orphanDir, `${name2}.md`));
       notes.push(`orphaned prose for removed module "${old}" \u2192 encyclopedia/_orphaned/${name2}.md`);
     } else {
       removeFile(path);
@@ -30978,17 +31528,17 @@ function syncEntries(outDir, entries, prevModules, hashes) {
 }
 function indexPaths(outDir) {
   return {
-    index: join35(outDir, "INDEX.md"),
-    graph: join35(outDir, "graph.json"),
-    manifest: join35(outDir, "manifest.json"),
-    mermaid: join35(outDir, "graph.mmd"),
-    encyclopedia: join35(outDir, "encyclopedia"),
-    vectors: join35(outDir, "vectors.json"),
-    symbols: join35(outDir, "symbols.json"),
-    cache: join35(outDir, "cache.json"),
-    search: join35(outDir, "search.jsonl"),
-    callers: join35(outDir, "callers.jsonl"),
-    gitignore: join35(outDir, ".gitignore")
+    index: join36(outDir, "INDEX.md"),
+    graph: join36(outDir, "graph.json"),
+    manifest: join36(outDir, "manifest.json"),
+    mermaid: join36(outDir, "graph.mmd"),
+    encyclopedia: join36(outDir, "encyclopedia"),
+    vectors: join36(outDir, "vectors.json"),
+    symbols: join36(outDir, "symbols.json"),
+    cache: join36(outDir, "cache.json"),
+    search: join36(outDir, "search.jsonl"),
+    callers: join36(outDir, "callers.jsonl"),
+    gitignore: join36(outDir, ".gitignore")
   };
 }
 function indexExists(outDir) {
@@ -31046,13 +31596,13 @@ function indexedRepo(outDir, manifest = loadManifest(outDir)) {
   if (out2 && !isAbsolute11(out2)) {
     const root = resolve13(outDir, ...out2.split(/[\\/]/).map(() => ".."));
     const files = Object.keys(fileHashes);
-    if (resolve13(root, out2) === resolve13(outDir) && (!files.length || files.some((rel2) => existsSync15(join35(root, rel2))) || hasOtherContent(root, out2))) return root;
+    if (resolve13(root, out2) === resolve13(outDir) && (!files.length || files.some((rel2) => existsSync15(join36(root, rel2))) || hasOtherContent(root, out2))) return root;
   }
   return existsSync15(repo) ? repo : void 0;
 }
 function hasOtherContent(root, out2) {
   const parts2 = out2.split(/[\\/]/);
-  return parts2.some((part, i2) => readdirSync5(join35(root, ...parts2.slice(0, i2))).some((name2) => name2 !== part && (name2 === ".git" || !name2.startsWith("."))));
+  return parts2.some((part, i2) => readdirSync5(join36(root, ...parts2.slice(0, i2))).some((name2) => name2 !== part && (name2 === ".git" || !name2.startsWith("."))));
 }
 function loadSymbols(outDir) {
   const raw = readIfExists(indexPaths(outDir).symbols);
@@ -31064,15 +31614,15 @@ function loadSymbols(outDir) {
     return void 0;
   }
 }
-var HEAD_END = '"files":{';
-var PIECE = 1 << 24;
-function* cacheText(head, files) {
-  let piece = `${JSON.stringify(head).slice(0, -1)},${HEAD_END}`;
+var HEAD_END2 = '"files":{';
+var PIECE2 = 1 << 24;
+function* cacheText2(head, files) {
+  let piece = `${JSON.stringify(head).slice(0, -1)},${HEAD_END2}`;
   let sep102 = "\n";
   for (const [rel2, entry2] of files) {
     piece += `${sep102}${JSON.stringify(rel2)}:${JSON.stringify(entry2)}`;
     sep102 = ",\n";
-    if (piece.length >= PIECE) {
+    if (piece.length >= PIECE2) {
       yield piece;
       piece = "";
     }
@@ -31082,19 +31632,19 @@ function* cacheText(head, files) {
 `;
 }
 function saveCache(outDir, head, files) {
-  writeFilePieces(indexPaths(outDir).cache, cacheText(head, files));
+  writeFilePieces(indexPaths(outDir).cache, cacheText2(head, files));
 }
 function parseCache(bytes) {
   const headEnd2 = bytes.indexOf(10);
   const head = bytes.subarray(0, Math.max(0, headEnd2)).toString("utf8");
-  if (!head.endsWith(HEAD_END)) return JSON.parse(bytes.toString("utf8"));
+  if (!head.endsWith(HEAD_END2)) return JSON.parse(bytes.toString("utf8"));
   const end = bytes.lastIndexOf("\n}}\n");
   if (end < headEnd2) throw new SyntaxError("cache.json: cut short");
   const files = /* @__PURE__ */ Object.create(null);
   for (let from = headEnd2 + 1; from < end; ) {
     let to = end;
-    if (end - from > PIECE) {
-      to = bytes.lastIndexOf(10, from + PIECE);
+    if (end - from > PIECE2) {
+      to = bytes.lastIndexOf(10, from + PIECE2);
       if (to < from) to = bytes.indexOf(10, from);
     }
     const entries = JSON.parse(`{${bytes.subarray(from, to === end ? to : to - 1).toString("utf8")}}`);
@@ -31809,7 +32359,7 @@ function cutClaim(claim) {
 }
 var EXCERPT_MAX = 800;
 function readExcerpt(repo, c2) {
-  const lines = readText(join36(repo, c2.path)).split("\n");
+  const lines = readText(join37(repo, c2.path)).split("\n");
   const s = Math.max(1, c2.start ?? 1) - 1;
   const e = c2.start === void 0 ? lines.length : Math.max(c2.start, c2.end ?? c2.start);
   const range = lines.slice(s, e).join("\n");
@@ -31844,7 +32394,7 @@ function bindClaimIds(pairs) {
   return pairs.map((p) => ({ ...p, claimId: `${p.claimId}-${shortHash(content.get(p.claimId))}` }));
 }
 function unreadableClaimCitations(answerText, repo) {
-  const cited = (c2) => meansFile(c2) || existsSync16(join36(repo, c2.path));
+  const cited = (c2) => meansFile(c2) || existsSync16(join37(repo, c2.path));
   return [...new Set(claimPairs(answerText).flatMap(({ parse: parse2 }) => parseCitations(parse2).filter((c2) => cited(c2) && !readExcerpt(repo, c2)).map((c2) => c2.raw)))];
 }
 function citationlessClaims(text2) {
@@ -31928,7 +32478,7 @@ function reduceVerdicts(verdicts) {
   };
 }
 function loadVerify(dir) {
-  const p = join36(dir, "VERIFY.json");
+  const p = join37(dir, "VERIFY.json");
   if (!existsSync16(p)) return void 0;
   try {
     return JSON.parse(readFileSync25(p, "utf8"));
@@ -31937,7 +32487,7 @@ function loadVerify(dir) {
   }
 }
 function sharedEmbedCacheDir() {
-  return join37(dirname12(dirname12(sharedGrammarsCacheDir())), "models");
+  return join38(dirname12(dirname12(sharedGrammarsCacheDir())), "models");
 }
 function resolveEmbedTier(repo) {
   const url = resolveEmbedEndpoint();
@@ -31958,7 +32508,7 @@ function tierModelId(tier) {
 }
 function cachedModelDir() {
   const dir = sharedEmbedCacheDir();
-  return existsSync17(join37(dir, "model.json")) ? dir : void 0;
+  return existsSync17(join38(dir, "model.json")) ? dir : void 0;
 }
 var QUANT2 = 127;
 var QUANT_SQ = QUANT2 * QUANT2;
@@ -32324,7 +32874,7 @@ function loadEnrichedProse(outDir, graph) {
   const enc = indexPaths(outDir).encyclopedia;
   const out2 = /* @__PURE__ */ new Map();
   for (const m of graph.modules) {
-    const text2 = readIfExists(join38(enc, `${m.slug}.md`));
+    const text2 = readIfExists(join39(enc, `${m.slug}.md`));
     if (!text2) continue;
     const bodies = [...humanBodies(text2).values()].filter(isEnrichedBody);
     if (!bodies.length) continue;
@@ -32704,7 +33254,7 @@ function runCheck(outDir, repo, opts = {}) {
   removed.sort(byStr);
   const enc = indexPaths(outDir).encyclopedia;
   for (const m of graph.modules) {
-    if (readIfExists(join39(enc, `${m.slug}.md`)) === void 0) {
+    if (readIfExists(join40(enc, `${m.slug}.md`)) === void 0) {
       errors.push(`module "${m.slug}" has no encyclopedia entry`);
     }
   }
@@ -32717,7 +33267,7 @@ function runCheck(outDir, repo, opts = {}) {
   }
   const fileLines = fileLineTable(graph);
   for (const m of graph.modules) {
-    const text2 = readIfExists(join39(enc, `${m.slug}.md`));
+    const text2 = readIfExists(join40(enc, `${m.slug}.md`));
     if (!text2) continue;
     const parsed2 = parseRegions(text2);
     if (!parsed2.ok) {
@@ -32816,7 +33366,7 @@ function checkAnswer(outDir, answerPath, opts = {}) {
     const cited = [...new Set(cc.resolved.map((c2) => c2.path))];
     const drifted = cited.filter((rel2) => {
       const recorded = manifest.fileHashes[rel2];
-      return recorded !== void 0 && sha1(readText(join39(repoRoot2, rel2))) !== recorded;
+      return recorded !== void 0 && sha1(readText(join40(repoRoot2, rel2))) !== recorded;
     });
     if (drifted.length) {
       warnings.push(
@@ -32931,7 +33481,7 @@ function runStatus(outDir) {
     let total = 0;
     let filled = 0;
     let prose = "none";
-    const text2 = readIfExists(join40(enc, `${m.slug}.md`));
+    const text2 = readIfExists(join41(enc, `${m.slug}.md`));
     if (text2) {
       const parsed2 = parseRegions(text2);
       if (parsed2.ok) {
@@ -33053,7 +33603,7 @@ function runDelta(outDir, repo, opts) {
       }
       if (include2 && !include2(f.path)) continue;
       if (exclude2 && exclude2(f.path)) continue;
-      const abs = join41(repo, f.path);
+      const abs = join42(repo, f.path);
       let text2;
       try {
         const st = statSync16(abs);
@@ -33122,7 +33672,7 @@ var ASK_FILE_CAP = 20;
 function gatherEvidence(repo, rels, headLines = HEAD_LINES) {
   const out2 = [];
   for (const rel2 of rels) {
-    const content = readText(join42(repo, rel2));
+    const content = readText(join43(repo, rel2));
     if (!content) continue;
     const lines = content.split(/\r?\n/);
     const code = extractCode(rel2, extname6(rel2).toLowerCase(), content);
@@ -33281,7 +33831,7 @@ function prepareGrammars(opts = {}) {
 }
 
 // src/extract/index.ts
-import { join as join43 } from "path";
+import { join as join44 } from "path";
 
 // src/json.ts
 import { chmodSync as chmodSync2, existsSync as existsSync18, mkdirSync as mkdirSync6, realpathSync as realpathSync9, renameSync as renameSync6, rmSync as rmSync7, statSync as statSync17, writeFileSync as writeFileSync9 } from "fs";
@@ -36941,15 +37491,15 @@ function resolveLocalModule(ctx, fromRel, spec) {
   if (rel2 !== void 0) return tryTarget(rel2);
   if (!isLocalSpecifier(spec)) return void 0;
   const ws = workspaceDirOf(ctx, fromRel);
-  const join59 = (dir, p) => dir ? `${dir}/${p}` : p;
+  const join60 = (dir, p) => dir ? `${dir}/${p}` : p;
   let rest;
   let roots;
   if (spec.startsWith("$lib")) {
     rest = spec.slice(4).replace(/^\//, "");
-    roots = [join59(ws, "src/lib")];
+    roots = [join60(ws, "src/lib")];
   } else {
     rest = spec.replace(/^(?:@\/|~~?\/|#\/?)/, "");
-    roots = [join59(ws, "src"), ws, join59(ws, "app")];
+    roots = [join60(ws, "src"), ws, join60(ws, "app")];
   }
   for (const root of roots) {
     const hit = tryTarget(root ? rest ? `${root}/${rest}` : root : rest);
@@ -39533,7 +40083,7 @@ function runExtractors(repo, files, readText3, opts = {}) {
   const isTest = opts.isTest ?? codeindex_engine_exports.isTestPath;
   const texts = /* @__PURE__ */ new Map();
   const read = (rel2) => {
-    if (!texts.has(rel2)) texts.set(rel2, readText3(join43(repo, rel2)));
+    if (!texts.has(rel2)) texts.set(rel2, readText3(join44(repo, rel2)));
     return texts.get(rel2);
   };
   const ctx = createRepoContext(files, read);
@@ -39585,7 +40135,7 @@ function runExtractors(repo, files, readText3, opts = {}) {
     }
   }
   for (const [rel2, rows] of pending) {
-    const text2 = readText3(join43(repo, rel2));
+    const text2 = readText3(join44(repo, rel2));
     if (text2 === void 0) continue;
     const extent = extentFinder(rel2, text2);
     for (const row2 of rows) row2.end = extent(row2.line);
@@ -39595,27 +40145,27 @@ function runExtractors(repo, files, readText3, opts = {}) {
 
 // src/ignore.ts
 import { existsSync as existsSync19, readFileSync as readFileSync27, realpathSync as realpathSync10 } from "fs";
-import { basename as basename12, dirname as dirname15, join as join45, relative as relative13, resolve as resolve16 } from "path";
+import { basename as basename12, dirname as dirname15, join as join46, relative as relative13, resolve as resolve16 } from "path";
 
 // src/paths.ts
-import { join as join44 } from "path";
+import { join as join45 } from "path";
 var VIEW_DIR = ".ultraview";
 var INDEX_DIR_NAME = ".ultraindex";
 var GENERATED_FILES = ["facts.json", "view.json", "index.html", "hook.log", "ask.log", "conversations/*.draft.json"];
 function viewPaths(repo) {
-  const dir = join44(repo, VIEW_DIR);
+  const dir = join45(repo, VIEW_DIR);
   return {
     repo,
-    index: join44(repo, INDEX_DIR_NAME),
+    index: join45(repo, INDEX_DIR_NAME),
     dir,
-    facts: join44(dir, "facts.json"),
-    view: join44(dir, "view.json"),
-    html: join44(dir, "index.html"),
-    model: join44(dir, "model.json"),
-    gitignore: join44(dir, ".gitignore"),
-    timeline: join44(dir, "timeline.jsonl"),
-    changes: join44(dir, "changes"),
-    hookLog: join44(dir, "hook.log")
+    facts: join45(dir, "facts.json"),
+    view: join45(dir, "view.json"),
+    html: join45(dir, "index.html"),
+    model: join45(dir, "model.json"),
+    gitignore: join45(dir, ".gitignore"),
+    timeline: join45(dir, "timeline.jsonl"),
+    changes: join45(dir, "changes"),
+    hookLog: join45(dir, "hook.log")
   };
 }
 
@@ -39642,7 +40192,7 @@ function ensureViewGitignore(repo) {
   if (after !== before) writeFileAtomic(abs, after);
 }
 function privacyOf(repo, file) {
-  const abs = join45(repo, file);
+  const abs = join46(repo, file);
   const [dir, rel2] = existsSync19(abs) ? [dirname15(realpathSync10(abs)), basename12(realpathSync10(abs))] : existsSync19(dirname15(abs)) ? [realpathSync10(dirname15(abs)), basename12(abs)] : [realpathSync10(repo), file];
   if (!codeindex_engine_exports.isGitWorktree(dir)) return { state: "private" };
   const git = (args2) => codeindex_engine_exports.sh("git", ["-C", dir, ...args2]);
@@ -40525,7 +41075,7 @@ function assembleView(inp) {
 // src/model/load.ts
 import { createHash as createHash5 } from "crypto";
 import { existsSync as existsSync20, readdirSync as readdirSync7, readFileSync as readFileSync28 } from "fs";
-import { basename as basename13, join as join46, resolve as resolve18 } from "path";
+import { basename as basename13, join as join47, resolve as resolve18 } from "path";
 
 // src/model/validate.ts
 var str2 = (extra = {}) => ({ t: "string", ...extra });
@@ -40770,7 +41320,7 @@ function fileSha256(abs) {
   }
 }
 function readAgentJson(repo, rel2, validate, problems, stem4) {
-  const { value, problems: syntax } = parseJson(readFileSync28(join46(repo, rel2), "utf8"));
+  const { value, problems: syntax } = parseJson(readFileSync28(join47(repo, rel2), "utf8"));
   const found = syntax.length ? syntax : validate(value);
   const id = value?.id;
   if (!found.length && stem4 !== void 0 && id !== stem4) found.push({ path: "id", message: `"${String(id)}" must match the file name (${stem4}.json)` });
@@ -40778,7 +41328,7 @@ function readAgentJson(repo, rel2, validate, problems, stem4) {
   return found.length ? void 0 : value;
 }
 function readDir(repo, dirRel, validate, problems) {
-  const abs = join46(repo, dirRel);
+  const abs = join47(repo, dirRel);
   if (!existsSync20(abs)) return [];
   const out2 = [];
   for (const name2 of readdirSync7(abs).filter((n) => n.endsWith(".json")).sort()) {
@@ -40788,7 +41338,7 @@ function readDir(repo, dirRel, validate, problems) {
   return out2;
 }
 function readTimeline(repo, problems = []) {
-  const abs = join46(repo, TIMELINE_FILE);
+  const abs = join47(repo, TIMELINE_FILE);
   if (!existsSync20(abs)) return [];
   const out2 = [];
   readFileSync28(abs, "utf8").split("\n").forEach((line2, i2) => {
@@ -40801,12 +41351,12 @@ function readTimeline(repo, problems = []) {
   return out2;
 }
 function changeIds(repo) {
-  const abs = join46(repo, CHANGES_DIR);
+  const abs = join47(repo, CHANGES_DIR);
   if (!existsSync20(abs)) return [];
   return readdirSync7(abs).filter((n) => n.endsWith(".json")).map((n) => basename13(n, ".json")).sort();
 }
 function readChange(repo, id) {
-  const { value } = parseJson(readFileSync28(join46(repo, CHANGES_DIR, `${id}.json`), "utf8"));
+  const { value } = parseJson(readFileSync28(join47(repo, CHANGES_DIR, `${id}.json`), "utf8"));
   const c2 = value;
   return c2 && c2.schema === CHANGE_SCHEMA && c2.id === id && Array.isArray(c2.nodes) && c2.counts && c2.base && c2.head ? c2 : void 0;
 }
@@ -40826,7 +41376,7 @@ function readModuleProse(indexDir, graph) {
   for (const slug of [...enriched.keys()].sort()) {
     let text2;
     try {
-      text2 = readFileSync28(join46(dir, `${slug}.md`), "utf8");
+      text2 = readFileSync28(join47(dir, `${slug}.md`), "utf8");
     } catch {
       continue;
     }
@@ -40869,7 +41419,7 @@ function loadViewInputs(repo, overrides = {}) {
   const timeline = readTimeline(repo, problems);
   const currentHashes = /* @__PURE__ */ new Map();
   for (const item of [...flows, ...lenses]) {
-    for (const path of Object.keys(item.sources ?? {})) if (!currentHashes.has(path)) currentHashes.set(path, fileSha256(join46(repo, path)));
+    for (const path of Object.keys(item.sources ?? {})) if (!currentHashes.has(path)) currentHashes.set(path, fileSha256(join47(repo, path)));
   }
   const proseStale = (runStatus(paths.index)?.modules ?? []).filter((m) => m.prose === "stale").map((m) => m.slug);
   const workspaces = codeindex_engine_exports.detectWorkspaces(repo).packages.map((p) => ({ name: p.name, dir: p.dir }));
@@ -40986,7 +41536,7 @@ async function buildMap(opts) {
 
 // src/changes.ts
 import { existsSync as existsSync24, readFileSync as readFileSync30, rmSync as rmSync10 } from "fs";
-import { basename as basename16, join as join48, posix as posix9, relative as relative14, resolve as resolve21, sep as sep10 } from "path";
+import { basename as basename16, join as join49, posix as posix9, relative as relative14, resolve as resolve21, sep as sep10 } from "path";
 
 // src/mermaid.ts
 var MERMAID_MAX_NODES = 40;
@@ -41047,7 +41597,7 @@ function mermaidFlowchart(pick, opts = {}) {
 // src/staged.ts
 import { constants, copyFileSync, cpSync, existsSync as existsSync22, lstatSync as lstatSync8, mkdirSync as mkdirSync7, mkdtempSync as mkdtempSync4, readFileSync as readFileSync29, realpathSync as realpathSync11, rmSync as rmSync8, writeFileSync as writeFileSync10 } from "fs";
 import { tmpdir as tmpdir2 } from "os";
-import { basename as basename15, dirname as dirname16, join as join47 } from "path";
+import { basename as basename15, dirname as dirname16, join as join48 } from "path";
 var isOurs = (p) => [VIEW_DIR, INDEX_DIR_NAME].some((d) => p === d || p.startsWith(`${d}/`));
 function listing(repo, args2) {
   const r = codeindex_engine_exports.sh("git", ["-C", repo, ...args2]);
@@ -41070,15 +41620,15 @@ async function stagedTree(repo, opts = {}) {
   if (!unstaged.size && model === onDisk && !listing(repo, ["ls-files", "--others", "--exclude-standard", "-z"]).length)
     return { tree: repo, cleanup: () => {
     } };
-  const root = mkdtempSync4(join47(realpathSync11(tmpdir2()), "ultraview-staged-"));
+  const root = mkdtempSync4(join48(realpathSync11(tmpdir2()), "ultraview-staged-"));
   const cleanup = () => rmSync8(root, { recursive: true, force: true });
   try {
-    const tree = join47(root, basename15(repo) || "repo");
+    const tree = join48(root, basename15(repo) || "repo");
     mkdirSync7(tree);
     const max = loadManifest(paths.index)?.scan?.maxBytes ?? 1024 * 1024;
     for (const [rel2, blob] of stagedBlobs2(repo)) {
-      const from = join47(repo, rel2);
-      const to = join47(tree, rel2);
+      const from = join48(repo, rel2);
+      const to = join48(tree, rel2);
       const st = unstaged.has(rel2) ? void 0 : lstatSync8(from, { throwIfNoEntry: false });
       if (st ? !st.isFile() || st.size > max : Number(codeindex_engine_exports.sh("git", ["-C", repo, "cat-file", "-s", blob]).stdout) > max) continue;
       mkdirSync7(dirname16(to), { recursive: true });
@@ -41089,10 +41639,10 @@ async function stagedTree(repo, opts = {}) {
         writeFileSync10(to, text2);
       }
     }
-    if (indexExists(paths.index)) cpSync(paths.index, join47(tree, INDEX_DIR_NAME), { recursive: true });
+    if (indexExists(paths.index)) cpSync(paths.index, join48(tree, INDEX_DIR_NAME), { recursive: true });
     if (model !== void 0) {
-      mkdirSync7(join47(tree, VIEW_DIR));
-      writeFileSync10(join47(tree, MODEL_FILE), model);
+      mkdirSync7(join48(tree, VIEW_DIR));
+      writeFileSync10(join48(tree, MODEL_FILE), model);
     }
     await buildMap({ repo: tree, ...opts.ast !== void 0 ? { ast: opts.ast } : {} });
     return { tree, cleanup };
@@ -41594,7 +42144,7 @@ function readDiff(repo, mode, base, head) {
 }
 function contentHash(repo, rel2) {
   try {
-    return codeindex_engine_exports.sha1(readFileSync30(join48(repo, rel2)));
+    return codeindex_engine_exports.sha1(readFileSync30(join49(repo, rel2)));
   } catch {
     return "";
   }
@@ -41756,7 +42306,7 @@ function changeSetOf(repoArg, git, opts = {}, treeArg = repoArg) {
     const sources = /* @__PURE__ */ new Map();
     const sourceOf2 = (rel2) => {
       if (!sources.has(rel2)) {
-        const text2 = readSource2(join48(tree, rel2));
+        const text2 = readSource2(join49(tree, rel2));
         sources.set(rel2, text2 === void 0 ? void 0 : { extent: extentFinder(rel2, text2), quiet: blankOrCommentOnly(rel2, text2) });
       }
       return sources.get(rel2);
@@ -41933,11 +42483,11 @@ function recordChange(repoArg, change, opts = {}) {
     const errors = summaryProblems(opts.summary, loadGraph(viewPaths(repo).index));
     if (errors.length) return { ok: false, errors };
   }
-  const dir = join48(repo, CHANGES_DIR);
+  const dir = join49(repo, CHANGES_DIR);
   const half = recordedAs(repo, change.fingerprint);
   const finishing = !!half && !half.complete;
   let id = finishing ? half.id : change.id;
-  if (!finishing) for (let i2 = 2; existsSync24(join48(dir, `${id}.json`)); i2++) id = `${change.id}-${i2}`;
+  if (!finishing) for (let i2 = 2; existsSync24(join49(dir, `${id}.json`)); i2++) id = `${change.id}-${i2}`;
   const recorded = finishing ? latestChange(repo) : { ...change, id };
   const entry2 = {
     at: recorded.at,
@@ -41954,11 +42504,11 @@ function recordChange(repoArg, change, opts = {}) {
   const invalid2 = validateTimelineEntry(entry2);
   if (invalid2.length) return { ok: false, errors: invalid2 };
   const file = `${CHANGES_DIR}/${id}.json`;
-  if (!finishing) writeFileAtomic(join48(repo, file), stableJson(recorded));
+  if (!finishing) writeFileAtomic(join49(repo, file), stableJson(recorded));
   try {
     appendTimeline(repo, entry2);
   } catch (e) {
-    if (!finishing) rmSync10(join48(repo, file), { force: true });
+    if (!finishing) rmSync10(join49(repo, file), { force: true });
     throw new Error(`the timeline could not be written, nothing was recorded: ${e.message}`);
   }
   refreshViewChanges(repo);
@@ -42108,11 +42658,11 @@ function formatChange(change) {
 
 // src/check.ts
 import { existsSync as existsSync27, readFileSync as readFileSync34 } from "fs";
-import { join as join51, resolve as resolve26 } from "path";
+import { join as join52, resolve as resolve26 } from "path";
 
 // src/chat.ts
 import { existsSync as existsSync26, readdirSync as readdirSync8, readFileSync as readFileSync33 } from "fs";
-import { join as join50, resolve as resolve25 } from "path";
+import { join as join51, resolve as resolve25 } from "path";
 
 // src/lens-terms.ts
 var SYNONYM_WEIGHT = 0.6;
@@ -42623,7 +43173,7 @@ function indexStaleness(repoArg) {
 
 // src/save.ts
 import { existsSync as existsSync25, readFileSync as readFileSync32, statSync as statSync20 } from "fs";
-import { join as join49, relative as relative15, resolve as resolve24, sep as sep11 } from "path";
+import { join as join50, relative as relative15, resolve as resolve24, sep as sep11 } from "path";
 
 // src/show.ts
 import { resolve as resolve23 } from "path";
@@ -42794,7 +43344,7 @@ function prepare(kind, repo, input, ids = liveIds(repo)) {
   }
   if (errors.length) return { item, sources: {}, repairs, errors };
   const sources = {};
-  for (const rel2 of [...cited].sort()) sources[rel2] = fileSha256(join49(repo, rel2));
+  for (const rel2 of [...cited].sort()) sources[rel2] = fileSha256(join50(repo, rel2));
   return { item, sources, repairs, errors: [] };
 }
 function prepareLens(repoArg, input, ids) {
@@ -42811,7 +43361,7 @@ function save(kind, repoArg, input, opts) {
   const file = `${kind.dir}/${item.id}.json`;
   if (prepared.errors.length) return fail(prepared.errors, { file, id: item.id });
   const sources = { ...prepared.sources, ...opts.sources };
-  const abs = join49(repo, file);
+  const abs = join50(repo, file);
   let replaced = false;
   if (existsSync25(abs)) {
     const prev = parseJson(readFileSync32(abs, "utf8")).value;
@@ -42867,7 +43417,7 @@ function assertId(id) {
 }
 function readConversation(repoArg, id) {
   assertId(id);
-  const abs = join50(resolve25(repoArg), conversationFile(id));
+  const abs = join51(resolve25(repoArg), conversationFile(id));
   if (!existsSync26(abs)) return void 0;
   const { value, problems } = parseJson(readFileSync33(abs, "utf8"));
   const found = problems.length ? problems : validateConversation(value);
@@ -42882,7 +43432,7 @@ function loadConversation(repo, id) {
   return r.conversation;
 }
 function conversationIds(repoArg) {
-  const dir = join50(resolve25(repoArg), CONVERSATIONS_DIR);
+  const dir = join51(resolve25(repoArg), CONVERSATIONS_DIR);
   if (!existsSync26(dir)) return [];
   return readdirSync8(dir).filter((n) => n.endsWith(".json") && isChatId(n.slice(0, -".json".length))).map((n) => n.slice(0, -".json".length)).sort();
 }
@@ -42900,7 +43450,7 @@ function staleTurns(repoArg, c2) {
   const repo = resolve25(repoArg);
   const out2 = [];
   c2.turns.forEach((t, i2) => {
-    if (Object.entries(t.sources).some(([rel2, sha2]) => fileSha256(join50(repo, rel2)) !== sha2)) out2.push(i2);
+    if (Object.entries(t.sources).some(([rel2, sha2]) => fileSha256(join51(repo, rel2)) !== sha2)) out2.push(i2);
   });
   return out2;
 }
@@ -42939,9 +43489,9 @@ function chatNew(repoArg, opts = {}) {
   if (typeof title !== "string") throw new Error(title.error);
   const id = opts.id ?? proposeChatId(repo, title);
   assertId(id);
-  if (existsSync26(join50(repo, conversationFile(id)))) throw new Error(`${conversationFile(id)} already exists`);
+  if (existsSync26(join51(repo, conversationFile(id)))) throw new Error(`${conversationFile(id)} already exists`);
   const c2 = { id, title, createdAt: (opts.now ?? /* @__PURE__ */ new Date()).toISOString(), turns: [] };
-  writeFileAtomic(join50(repo, conversationFile(id)), stableJson(c2));
+  writeFileAtomic(join51(repo, conversationFile(id)), stableJson(c2));
   return c2;
 }
 function checkContext(v) {
@@ -43153,8 +43703,8 @@ function saveTurn(repoArg, input, opts = {}) {
     ...conv.turns.length === 0 && conv.title === DEFAULT_CHAT_TITLE ? { title: cut(oneLine(lens.question), CHAT_TITLE_MAX) } : {},
     turns: [...conv.turns, turn]
   } : { id: thread, title: typeof title === "string" ? title : DEFAULT_CHAT_TITLE, createdAt: turn.at, turns: [turn] };
-  if (created && existsSync26(join50(repo, file))) return fail([{ path: "id", message: `${file} already exists` }]);
-  writeFileAtomic(join50(repo, file), stableJson(next));
+  if (created && existsSync26(join51(repo, file))) return fail([{ path: "id", message: `${file} already exists` }]);
+  writeFileAtomic(join51(repo, file), stableJson(next));
   return { ok: true, thread, file, index: next.turns.length - 1, created, turn, repairs, errors: [] };
 }
 function contextView(repoArg) {
@@ -43193,7 +43743,7 @@ function promoteTurn(repoArg, id, n, opts) {
   if (!Number.isInteger(n) || !t) throw new Error(`${id} has no turn ${n} (it holds ${c2.turns.length}; turns count from 1)`);
   const lensId = opts.lensId ?? opts.proposeId(t.question);
   const file = `${LENSES_DIR}/${lensId}.json`;
-  if (!opts.force && existsSync26(join50(repo, file)) && staleTurns(repo, c2).includes(n - 1)) {
+  if (!opts.force && existsSync26(join51(repo, file)) && staleTurns(repo, c2).includes(n - 1)) {
     const message = `turn ${n} of ${id} is stale (a file it cites changed) and ${file} already holds an answer: ask again, or pass --force to replace it`;
     return { ok: false, file, id: lensId, sources: {}, replaced: false, repairs: [], errors: [{ path: "sources", message }] };
   }
@@ -43291,7 +43841,7 @@ function checkMap(repoArg, opts = {}) {
   };
   const sources = /* @__PURE__ */ new Map();
   const readCited = (rel2) => {
-    if (!sources.has(rel2)) sources.set(rel2, lineTable2.has(rel2) && existsSync27(join51(repo, rel2)) ? readFileSync34(join51(repo, rel2), "utf8") : void 0);
+    if (!sources.has(rel2)) sources.set(rel2, lineTable2.has(rel2) && existsSync27(join52(repo, rel2)) ? readFileSync34(join52(repo, rel2), "utf8") : void 0);
     return sources.get(rel2);
   };
   const weak = (file, path, text2) => {
@@ -43415,7 +43965,7 @@ function checkMap(repoArg, opts = {}) {
 }
 
 // src/dossier.ts
-import { join as join52, resolve as resolve27 } from "path";
+import { join as join53, resolve as resolve27 } from "path";
 var DOSSIER_BUDGET = 6e3;
 var CHARS_PER_TOKEN4 = 4;
 var KEY_FILES = 8;
@@ -43427,7 +43977,7 @@ var cmp10 = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 var CITE_RULE = "Every sentence you write cites the file it rests on as `[path:line]` (or `[path:start-end]`); `ultraview check` fails a dead citation and an uncited sentence.";
 function readLines(repo, rel2) {
   try {
-    return codeindex_engine_exports.readText(join52(repo, rel2)).split(/\r?\n/);
+    return codeindex_engine_exports.readText(join53(repo, rel2)).split(/\r?\n/);
   } catch {
     return void 0;
   }
@@ -43884,7 +44434,7 @@ function exportView(repoArg, opts = {}) {
 
 // src/hook.ts
 import { existsSync as existsSync28, readFileSync as readFileSync35 } from "fs";
-import { join as join53, resolve as resolve29 } from "path";
+import { join as join54, resolve as resolve29 } from "path";
 var HOOK_AGENTS = ["claude"];
 var LOCAL_SETTINGS_FILE = ".claude/settings.local.json";
 var SHARED_SETTINGS_FILE = ".claude/settings.json";
@@ -43999,7 +44549,7 @@ function oursIn(stop2) {
   return out2;
 }
 function readSettings(repo, file) {
-  const abs = join53(repo, file);
+  const abs = join54(repo, file);
   if (!existsSync28(abs)) return { file, abs, before: "", unit: "  " };
   const before = readFileSync35(abs, "utf8");
   let value;
@@ -44137,14 +44687,14 @@ function uninstallHook(repoArg, opts = {}) {
 // src/render.ts
 import { spawn as spawn2 } from "child_process";
 import { existsSync as existsSync29, readFileSync as readFileSync36 } from "fs";
-import { dirname as dirname18, join as join54, relative as relative16, resolve as resolve30 } from "path";
+import { dirname as dirname18, join as join55, relative as relative16, resolve as resolve30 } from "path";
 import { fileURLToPath as fileURLToPath3 } from "url";
 var DATA_TAG = '<script type="application/json" id="ultraview-data">';
 var ENV_TAG = '<script type="application/json" id="ultraview-env">';
 var CHATS_TAG = '<script type="application/json" id="ultraview-chats">';
 function viewerTemplatePath() {
   const here = dirname18(fileURLToPath3(import.meta.url));
-  const candidates = [join54(here, "../assets/viewer.html"), join54(here, "../skills/ultraview/assets/viewer.html")];
+  const candidates = [join55(here, "../assets/viewer.html"), join55(here, "../skills/ultraview/assets/viewer.html")];
   const found = candidates.find((c2) => existsSync29(c2));
   if (!found) throw new Error(`viewer not found (looked in ${candidates.map((c2) => relative16(process.cwd(), c2) || c2).join(", ")}): run \`pnpm run build\``);
   return found;
@@ -44223,12 +44773,12 @@ function openFile(file, platform = process.platform) {
 import { spawn as spawn3 } from "child_process";
 import { accessSync as accessSync2, closeSync as closeSync4, constants as constants2, existsSync as existsSync31, mkdtempSync as mkdtempSync5, openSync as openSync4, readFileSync as readFileSync38, rmSync as rmSync11, statSync as statSync22, writeSync } from "fs";
 import { tmpdir as tmpdir3 } from "os";
-import { delimiter, dirname as dirname19, join as join56, resolve as resolve32 } from "path";
+import { delimiter, dirname as dirname19, join as join57, resolve as resolve32 } from "path";
 import { fileURLToPath as fileURLToPath4 } from "url";
 
 // src/lens.ts
 import { existsSync as existsSync30, readdirSync as readdirSync9, readFileSync as readFileSync37, statSync as statSync21 } from "fs";
-import { join as join55, resolve as resolve31 } from "path";
+import { join as join56, resolve as resolve31 } from "path";
 var LENS_BUDGET = 6e3;
 var CHARS_PER_TOKEN5 = 4;
 var FIND_K = 6;
@@ -44240,13 +44790,13 @@ var AROUND = 8;
 var ID_MAX = 48;
 var cmp12 = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 function savedQuestions(repo) {
-  const dir = join55(repo, LENSES_DIR);
+  const dir = join56(repo, LENSES_DIR);
   const out2 = /* @__PURE__ */ new Map();
   if (!existsSync30(dir)) return out2;
   for (const name2 of readdirSync9(dir).filter((n) => n.endsWith(".json")).sort()) {
     let question;
     try {
-      const v = JSON.parse(readFileSync37(join55(dir, name2), "utf8"));
+      const v = JSON.parse(readFileSync37(join56(dir, name2), "utf8"));
       if (typeof v.question === "string") question = v.question;
     } catch {
     }
@@ -44303,7 +44853,7 @@ function detailText(repo, n, files) {
     if (!files.has(rel2)) {
       let text3;
       try {
-        text3 = codeindex_engine_exports.readText(join55(repo, rel2));
+        text3 = codeindex_engine_exports.readText(join56(repo, rel2));
       } catch {
         text3 = void 0;
       }
@@ -44485,7 +45035,7 @@ function numbered(lines, from, to) {
 }
 function readLines2(repo, rel2) {
   try {
-    return codeindex_engine_exports.readText(join55(repo, rel2)).split(/\r?\n/);
+    return codeindex_engine_exports.readText(join56(repo, rel2)).split(/\r?\n/);
   } catch {
     return void 0;
   }
@@ -44703,7 +45253,7 @@ function lensList(repoArg) {
   const lenses = live.view.lenses.map((l) => {
     let saved;
     try {
-      saved = statSync21(join55(repo, LENSES_DIR, `${l.id}.json`)).mtime.toISOString();
+      saved = statSync21(join56(repo, LENSES_DIR, `${l.id}.json`)).mtime.toISOString();
     } catch {
       saved = void 0;
     }
@@ -44746,7 +45296,7 @@ function findOnPath(name2, pathEnv, platform = process.platform) {
   for (const dir of (pathEnv ?? "").split(platform === "win32" ? ";" : delimiter)) {
     if (!dir) continue;
     for (const ext of exts) {
-      const abs = join56(dir, name2 + ext);
+      const abs = join57(dir, name2 + ext);
       try {
         if (!statSync22(abs).isFile()) continue;
         if (platform !== "win32") accessSync2(abs, constants2.X_OK);
@@ -44911,7 +45461,7 @@ function agentInvocation(agent, ctx) {
       ]
     };
   }
-  const lastMessageFile = join56(ctx.tmpDir, "last-message.txt");
+  const lastMessageFile = join57(ctx.tmpDir, "last-message.txt");
   return {
     cmd: agent.path,
     args: [
@@ -45056,9 +45606,9 @@ async function runAgent(req, label, prompt, fail, accept) {
   } catch (e) {
     return fail(`cannot write under ${VIEW_DIR}: ${e.message}`);
   }
-  const tmpDir = mkdtempSync5(join56(tmpdir3(), "ultraview-ask-"));
+  const tmpDir = mkdtempSync5(join57(tmpdir3(), "ultraview-ask-"));
   const inv = agentInvocation(agent, { script: ultraviewScript(), repo, tmpDir, ...req.model ? { model: req.model } : {} });
-  const log = openAskLog(join56(repo, ASK_LOG));
+  const log = openAskLog(join57(repo, ASK_LOG));
   const cmdLine = [inv.cmd, ...inv.args].map((a) => /\s/.test(a) ? JSON.stringify(a) : a).join(" ");
   log.write(`=== ${(/* @__PURE__ */ new Date()).toISOString()} ${label} (${agent.name})
 question: ${req.question}
@@ -45237,7 +45787,7 @@ async function chatAgent(req) {
 
 // src/explain.ts
 import { existsSync as existsSync32, readFileSync as readFileSync39, statSync as statSync23 } from "fs";
-import { join as join57, posix as posix10 } from "path";
+import { join as join58, posix as posix10 } from "path";
 
 // src/explain-strings.ts
 var en = {
@@ -45396,7 +45946,7 @@ var siteCache;
 function loadFileCalls(root) {
   if (!root) return /* @__PURE__ */ new Map();
   const index = viewPaths(root).index;
-  const file = join57(index, "cache.json");
+  const file = join58(index, "cache.json");
   const key = existsSync32(file) ? `${file}:${statSync23(file).mtimeMs}` : "none";
   if (siteCache?.key === key) return siteCache.sites;
   const sites = /* @__PURE__ */ new Map();
@@ -45491,7 +46041,7 @@ function loadManifests(root, nodes) {
     if (base !== "package.json" && base !== "pyproject.toml") continue;
     let text2;
     try {
-      text2 = readFileSync39(join57(root, rel2), "utf8");
+      text2 = readFileSync39(join58(root, rel2), "utf8");
     } catch {
       continue;
     }
@@ -46339,7 +46889,7 @@ function formatExplanation(x) {
 import { existsSync as existsSync33, readdirSync as readdirSync10, readFileSync as readFileSync40, statSync as statSync24, watch } from "fs";
 import { createServer } from "http";
 import { isIP } from "net";
-import { dirname as dirname20, join as join58, relative as relative17, resolve as resolve33, sep as sep12 } from "path";
+import { dirname as dirname20, join as join59, relative as relative17, resolve as resolve33, sep as sep12 } from "path";
 var SERVE_PORT = 4178;
 var SERVE_HOST = "127.0.0.1";
 var SERVE_DEBOUNCE_MS = 150;
@@ -46460,10 +47010,10 @@ data: ${JSON.stringify(data)}
     for (const c2 of clients) c2.write(": ping\n\n");
   }, opts.heartbeatMs ?? HEARTBEAT_MS);
   heartbeat.unref();
-  const chatDir = join58(paths.dir, CHAT_DIR);
+  const chatDir = join59(paths.dir, CHAT_DIR);
   const chatStamp = (id) => {
     try {
-      return readFileSync40(join58(chatDir, `${id}.json`), "utf8");
+      return readFileSync40(join59(chatDir, `${id}.json`), "utf8");
     } catch {
       return void 0;
     }
@@ -46529,18 +47079,18 @@ data: ${JSON.stringify(data)}
       } catch {
       }
     };
-    for (const f of ["model.json", "facts.json", "timeline.jsonl"]) stamp(join58(paths.dir, f), f);
+    for (const f of ["model.json", "facts.json", "timeline.jsonl"]) stamp(join59(paths.dir, f), f);
     for (const d of AGENT_DIRS) {
-      const abs = join58(paths.dir, d);
+      const abs = join59(paths.dir, d);
       let names = [];
       try {
         names = readdirSync10(abs).sort();
       } catch {
         continue;
       }
-      for (const n of names) stamp(join58(abs, n), `${d}/${n}`);
+      for (const n of names) stamp(join59(abs, n), `${d}/${n}`);
     }
-    for (const f of ["graph.json", "manifest.json"]) stamp(join58(paths.index, f), `index/${f}`);
+    for (const f of ["graph.json", "manifest.json"]) stamp(join59(paths.index, f), `index/${f}`);
     return parts2.join("\n");
   };
   let signature = agentSignature();
@@ -46554,7 +47104,7 @@ data: ${JSON.stringify(data)}
     }
     for (const n of names) {
       try {
-        const st = statSync24(join58(chatDir, n));
+        const st = statSync24(join59(chatDir, n));
         parts2.push(`${n}:${st.size}:${st.mtimeMs}`);
       } catch {
       }
@@ -46616,7 +47166,7 @@ data: ${JSON.stringify(data)}
       const name2 = file.split(/[\\/]/).pop();
       if (IGNORED_VIEW_FILES.has(name2) || name2.endsWith(".tmp")) return;
       if (AGENT_DIRS.includes(name2)) {
-        const sub = join58(paths.dir, name2);
+        const sub = join59(paths.dir, name2);
         if (existsSync33(sub)) watchDir(sub, false, onViewDirEvent);
       }
       if (name2 === CHAT_DIR) {
@@ -46642,7 +47192,7 @@ data: ${JSON.stringify(data)}
   }
   if (!watchDir(paths.dir, false, onViewDirEvent)) warn(`cannot watch ${paths.dir}: live updates are off`);
   if (existsSync33(chatDir)) watchDir(chatDir, false, onChatDirEvent);
-  for (const d of AGENT_DIRS) if (existsSync33(join58(paths.dir, d))) watchDir(join58(paths.dir, d), false, onViewDirEvent);
+  for (const d of AGENT_DIRS) if (existsSync33(join59(paths.dir, d))) watchDir(join59(paths.dir, d), false, onViewDirEvent);
   watchDir(paths.index, false, () => {
     scheduleRefresh();
     scheduleCheck();
@@ -46655,12 +47205,12 @@ data: ${JSON.stringify(data)}
   });
   if (!watchedRecursively) {
     const dirs = /* @__PURE__ */ new Set([repo]);
-    for (const f of state.loaded.inputs.graph.files) dirs.add(dirname20(join58(repo, f.rel)));
+    for (const f of state.loaded.inputs.graph.files) dirs.add(dirname20(join59(repo, f.rel)));
     if (dirs.size <= WATCH_DIRS_MAX) {
       for (const d of [...dirs].sort())
         watchDir(d, false, (file) => {
           if (file === null) return scheduleCheck();
-          const rel2 = relative17(repo, join58(d, file)).split(sep12).join("/");
+          const rel2 = relative17(repo, join59(d, file)).split(sep12).join("/");
           if (isSource(rel2)) scheduleCheck();
         });
     } else {
@@ -46670,7 +47220,7 @@ data: ${JSON.stringify(data)}
   }
   let symCache;
   const symbolGraph = () => {
-    const graphFile = join58(paths.index, "graph.json");
+    const graphFile = join59(paths.index, "graph.json");
     const key = existsSync33(graphFile) ? String(statSync24(graphFile).mtimeMs) : "none";
     if (symCache?.key === key) return symCache.graph;
     const scan2 = loadManifest(paths.index)?.scan;
