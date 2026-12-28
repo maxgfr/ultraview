@@ -47779,7 +47779,7 @@ function readStatus(repoArg, probes = PROBES) {
 }
 
 // src/version.ts
-var ULTRAVIEW_VERSION = "1.14.11";
+var ULTRAVIEW_VERSION = "1.14.12";
 
 // src/cli.ts
 var EXIT_OK = 0;
