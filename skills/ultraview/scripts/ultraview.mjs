@@ -30836,7 +30836,7 @@ ${HELP}`);
   }
 }
 init_text();
-var VERSION = "7.16.22";
+var VERSION = "7.16.23";
 var SCHEMA_VERSION2 = 5;
 var ENRICH_MARKER = "<!-- ui:enrich -->";
 function isEnrichedBody(body2) {
